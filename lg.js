@@ -5,6 +5,7 @@
 // L'appli suit les morts, les potions, les amoureux, le chasseur, et annonce la victoire.
 (() => {
 const V = $('lgView');
+stableHTML(V);
 const KEY = 'lg_v1';
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const rnd = n => { const lim = Math.floor(0x100000000 / n) * n, a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
@@ -187,8 +188,9 @@ function night() {
     body = box('corbeau', 'Le Corbeau se réveille', 'Corbeau, qui désignes-tu ? (facultatif)') +
       pick(al.filter(i => roleOf(i) !== 'corbeau'), 'raven', g.raven) + nextBtn('Le Corbeau se rendort');
   } else if (cur === 'loups') {
+    const prey = al.filter(i => !isWolf(i));   // il peut ne rester que des loups (le Loup Blanc doit encore les éliminer)
     body = box('loup', 'Les Loups-Garous se réveillent', 'Loups-Garous, choisissez votre victime.') +
-      pick(al.filter(i => !isWolf(i)), 'wolf', g.victim) + nextBtn('Les loups se rendorment', g.victim !== null);
+      (prey.length ? pick(prey, 'wolf', g.victim) : '<p class="lg-muted">Il ne reste plus que des loups : pas de victime cette nuit.</p>') + nextBtn('Les loups se rendorment', g.victim !== null || !prey.length);
   } else if (cur === 'grandloup') {
     body = box('grandloup', 'Le Grand Méchant Loup se réveille', 'Grand Méchant Loup, choisis une seconde victime.') +
       pick(al.filter(i => !isWolf(i) && i !== g.victim), 'gm', g.gmVictim) + nextBtn('Le Grand Méchant Loup se rendort');

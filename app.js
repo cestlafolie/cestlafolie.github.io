@@ -19,6 +19,15 @@ function rafBatch(fn) {
   return () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; fn(); }); };
 }
 
+// Ne remplace le contenu d'un écran que s'il a vraiment changé : en ligne, chaque message reçu
+// redessine l'écran, et un bouton remplacé pendant qu'on le touche ne réagit pas.
+function stableHTML(el) {
+  const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  let last = null;
+  Object.defineProperty(el, 'innerHTML', { configurable: true, get() { return d.get.call(this); },
+    set(v) { v = String(v); if (v === last && this.firstChild) return; last = v; d.set.call(this, v); } });
+}
+
 // Anime un nombre affiché d'une valeur à une autre
 function tweenText(el, to, fmt, ms = 450) {
   const from = +el.dataset.val || 0;

@@ -27,6 +27,7 @@ const MW_PAIRS = {
 // (Mystère White, et le jeu Anime qui a son propre onglet). Chaque instance a ses propres données et ses propres mots.
 function createUndercover(CFG) {
 const ROOT = CFG.root;
+stableHTML(ROOT);
 const K = CFG.key;   // préfixe des données enregistrées et des canaux
 
 // ---------- mots (paires originales) ----------
@@ -238,8 +239,9 @@ function endScreen(players, civil, under, win, guess, isLocal, canReplay = true,
     <div class="mw-box"><p class="mw-label">Les rôles</p><ul class="mw-roles">${players.map(p => `<li class="mw-r-${p.role}${p.alive ? '' : ' out'}">${rolePic(p.role, 'xs')}<span>${esc(p.name)}</span><b>${ROLE[p.role]}</b></li>`).join('')}</ul></div>
     ${canReplay ? `<button class="mw-go" data-act="${isLocal ? 'l-replay' : 'o-replay'}">Rejouer</button>` : `<p class="mw-muted mw-center">L’hôte peut relancer une partie.</p>`}
     <button class="mw-link" data-act="${isLocal ? 'l-edit' : 'o-lobby'}">${isLocal ? 'Modifier les joueurs' : canReplay ? 'Retour au salon' : ''}</button>`;
-  if (!isLocal && !canReplay) ROOT.querySelector('.mw-link').remove();
-  confettiBurst();
+  if (!isLocal && !canReplay) ROOT.querySelector('.mw-link')?.remove();
+  const endKey = civil + '|' + under + '|' + players.map(p => p.name + p.role).join();   // confettis une seule fois par partie
+  if (ROOT._confetti !== endKey) { ROOT._confetti = endKey; confettiBurst(); }
 }
 function confettiBurst() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
