@@ -327,7 +327,7 @@ function handle(d) {
     O.alive[d.pid] = false;
     const v = O.votes[O.r]; if (v) { delete v[d.pid]; Object.keys(v).forEach(k => { if (v[k] === d.pid) delete v[k]; }); }
     if (O.phase === 'guess' && O.last && O.last.out === d.pid) O.phase = 'play';
-    if (O.phase !== 'guess') O.last = { out: d.pid, role: d.role, gone: true, tie: false, guess: null, ok: null };
+    if (O.phase !== 'guess') O.last = { out: d.pid, role: d.role, gone: true, kick: !!d.kick, tie: false, guess: null, ok: null };
   }
   else if (d.k === 'guess' && O.phase === 'guess' && O.last && d.pid === O.last.out) { O.last.guess = String(d.text || '').slice(0, 30); }
   else if (d.k === 'wg' && O.phase === 'guess' && O.last) { O.last.ok = !!d.ok; O.last.guess = d.text; O.phase = 'play'; }
@@ -497,9 +497,9 @@ function game() {
   let top = '';
   if (O.last) {
     if (O.last.tie) top = `<div class="mw-note">Égalité au vote : on revote.</div>`;
-    else if (O.last.gone) top = `<div class="mw-reveal mw-${O.last.role} mw-small">${rolePic(O.last.role, 'sm')}<span>${esc(nameOf(O.last.out))} a quitté la partie. C’était</span><b>${ROLE[O.last.role]}</b><em></em></div>`;
+    else if (O.last.gone) top = `<div class="mw-reveal mw-${O.last.role} mw-small">${rolePic(O.last.role, 'sm')}<span>${esc(nameOf(O.last.out))} ${O.last.kick ? 'a été retiré de la partie' : 'a quitté la partie'}. C’était</span><b>${ROLE[O.last.role]}</b><em></em></div>`;
     else if (O.last.role) {
-      const extra = O.last.role === 'white' ? (O.phase === 'guess' ? ' — il tente de deviner le mot…' : O.last.ok === false ? ` — il a proposé « ${esc(O.last.guess)} » : raté !` : '') : '';
+      const extra = O.last.role === 'white' ? (O.phase === 'guess' ? ' — il tente de deviner le mot…' : O.last.ok === false ? (O.last.guess ? ` — il a proposé « ${esc(O.last.guess)} » : raté !` : ' — pas de réponse.') : '') : '';
       top = `<div class="mw-reveal mw-${O.last.role} mw-small">${rolePic(O.last.role, 'sm')}<span>${esc(nameOf(O.last.out))} était</span><b>${ROLE[O.last.role]}</b><em>${extra}</em></div>`;
     }
   }
@@ -509,13 +509,20 @@ function game() {
     action = O.last.guess !== null ? `<p class="mw-muted mw-center">Réponse envoyée…</p>` :
       `<div class="mw-box"><p class="mw-label">Dernière chance : devine le mot des Civils</p><form class="mw-add" data-form="oguess" autocomplete="off"><input name="g" maxlength="30" placeholder="Le mot des Civils" enterkeyhint="done"><button>Valider</button></form></div>`;
   } else if (O.phase === 'guess') {
-    action = `<p class="mw-muted mw-center">${esc(nameOf(O.last.out))} essaie de deviner le mot…</p>`;
+    action = `<p class="mw-muted mw-center">${esc(nameOf(O.last.out))} essaie de deviner le mot…</p>` +
+      (me.host ? `<button class="mw-link" data-act="o-skipguess">Passer sans la réponse de ${esc(nameOf(O.last.out))}</button>` : '');
   } else if (!aliveMe) {
     action = `<div class="mw-note">Tu es éliminé : regarde la suite sans rien dire !</div><p class="mw-muted mw-center">Votes : ${voted} / ${aliveIds.length}</p>`;
   } else {
     action = `<div class="mw-box"><p class="mw-label">Vote ${myVote ? '— tu peux encore changer' : ': qui éliminer ?'}</p>
       <div class="mw-pick">${aliveIds.filter(p => p !== me.pid).map(p => `<button class="${myVote === p ? 'on' : ''}" data-act="o-vote" data-p="${esc(p)}">${esc(nameOf(p))}</button>`).join('')}</div>
       <p class="mw-muted mw-center">${voted} / ${aliveIds.length} ont voté${voted === aliveIds.length ? ' — dépouillement…' : ''}</p></div>`;
+  }
+  // qui n'a pas encore voté (téléphone verrouillé, Safari fermé…) : l'hôte peut le retirer pour débloquer le vote
+  const waiting = O.phase === 'play' ? aliveIds.filter(p => !v[p]) : [];
+  if (waiting.length && voted) {
+    action += `<p class="mw-muted mw-center">En attente de : ${waiting.map(p => esc(nameOf(p))).join(', ')}</p>`;
+    if (me.host) action += `<div class="mw-kick">${waiting.filter(p => p !== me.pid).map(p => `<button class="mw-link" data-act="o-kick" data-p="${esc(p)}">Retirer ${esc(nameOf(p))} (ne répond plus)</button>`).join('')}</div>`;
   }
   ROOT.innerHTML = `${netHTML()}<p class="mw-kicker">Partie ${esc(me.code)}, tour ${O.r + 1}</p>
     ${top}${mine}
@@ -566,6 +573,12 @@ ROOT.addEventListener('click', e => {
   if (a === 'o-vote') { send({ k: 'vote', r: O.r, pid: me.pid, t: b.dataset.p }); (O.votes[O.r] = O.votes[O.r] || {})[me.pid] = b.dataset.p; buzz(8); return render(); }
   if (a === 'o-replay') return hostStart();
   if (a === 'o-lobby') { if (me.host && O.phase !== 'end' && !confirm('Arrêter la partie et revenir au salon ?')) return; if (me.host) send({ k: 'lobby', scores: hostRank() }); return; }
+  if (a === 'o-kick') {
+    const p = b.dataset.p, sec = hostSecret();
+    if (!me.host || !sec || !sec.roles[p] || !O.alive[p] || !confirm('Retirer ' + nameOf(p) + ' de la partie ? Son rôle sera révélé.')) return;
+    O._gone = O._gone || {}; O._gone[p] = O.gid; send({ k: 'gone', pid: p, role: sec.roles[p], kick: true }); return;
+  }
+  if (a === 'o-skipguess') { if (!me.host || O.phase !== 'guess' || !O.last || O.last.guess !== null || !confirm('Passer sans attendre sa réponse ?')) return; O.last.guess = ''; hostTick(); return render(); }
   if (a === 'o-reset') { if (!confirm('Remettre tous les points à zéro ?')) return; const r = store.get(roomKey(me.code), {}); r.scores = {}; store.set(roomKey(me.code), r); O.scores = []; send({ k: 'scores', scores: [] }); return render(); }
   if (a === 'o-leave') { if (confirm('Quitter la partie ?')) leaveRoom(); return; }
 });

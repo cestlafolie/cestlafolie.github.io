@@ -871,3 +871,5 @@ body[data-tab="anime"],html:has(body[data-tab="anime"]){background:#17151d}
 .anime .an-sub.on{background:#f5f3ff}
 .an-tile-n{font-size:var(--fs,.98rem);white-space:nowrap;max-height:176px}
 .h-mw{background:#fff}
+.mw-kick{display:flex;flex-direction:column;align-items:center}
+.mw-kick .mw-link{margin:2px auto}
