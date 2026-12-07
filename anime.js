@@ -372,11 +372,11 @@ const total = Object.values(QUIZ).reduce((t, l) => t + l.length, 0);
 function quizHome() {
   const b = best();
   const tile = (a, ac, sub) => `
-    <button class="an-tile${a === MIX ? ' an-tile-mix' : ''}" data-anime="${esc(a)}" style="--ac:${ac}">
-      <span class="an-tile-n">${esc(a)}</span>
+    <button class="an-tile${a === MIX ? ' an-tile-mix' : ''}" data-anime="${esc(a)}" style="--ac:${ac};--fs:${a.length > 16 ? .78 : a.length > 12 ? .86 : .98}rem">
+      <span class="an-tile-n">${esc(a.replace(/’/g, 'ʼ'))}</span>
       <span class="an-tile-s">${b[a] != null ? 'Record : ' + b[a] + ' / ' + PER_GAME : sub}</span>
     </button>`;
-  QV.innerHTML = `<p class="an-k">Choisis un anime</p><div class="an-grid">${tile(MIX, MIX_COLOR, 'Tous les animes · ' + total + ' questions')}${Object.keys(QUIZ).map(a => tile(a, COLORS[a], QUIZ[a].length + ' questions')).join('')}</div>`;
+  QV.innerHTML = `<div class="an-grid">${tile(MIX, MIX_COLOR, 'Tous les animes, ' + total + ' questions')}${Object.keys(QUIZ).map(a => tile(a, COLORS[a], QUIZ[a].length + ' q.')).join('')}</div>`;
 }
 // 10 questions par partie, en priorité celles qu'on n'a pas vues depuis longtemps
 function start(anime) {

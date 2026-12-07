@@ -39,7 +39,7 @@ function tally() {
   }
   return { ballots, last, rounds, max };
 }
-const verdict = (o, n) => o > n ? 'Adopté' : n > o ? 'Rejeté' : 'Égalité · rejeté';   // égalité = rejet
+const verdict = (o, n) => o > n ? 'Adopté' : n > o ? 'Rejeté' : 'Égalité, rejeté';   // égalité = rejet
 
 // ---- affichage
 function setLive(on, txt) { const el = $('voteLive'); el.classList.toggle('on', on); el.lastElementChild.textContent = txt; }
@@ -216,7 +216,7 @@ async function unlock(pw) {
 async function setAdmin(pkcs8) {
   adminKey = pkcs8 ? await crypto.subtle.importKey('pkcs8', pkcs8, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']) : null;
   $('adminWrap').classList.toggle('open', !!adminKey);
-  $('btnAdmin').textContent = adminKey ? 'admin · actif' : 'admin';
+  $('btnAdmin').textContent = adminKey ? 'admin actif' : 'admin';
   render();
 }
 

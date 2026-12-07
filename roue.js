@@ -12,6 +12,7 @@ const PALETTE = ['#ff4d6d', '#ffb703', '#3a86ff', '#06d6a0', '#8338ec', '#fb5607
 const TEAM = ['#ff4d6d', '#06d6a0', '#3a86ff', '#ffb703', '#8338ec', '#fb5607', '#00bbf9', '#f15bb5'];
 const MAX = 40, MAX_BYTES = 3800;   // ntfy.sh limite un message à 4 Ko
 
+const mine = new Set();   // identifiants de nos propres envois : leur écho ne doit pas écraser un état plus récent
 let st = load(), running = false, pending = null, remoteSeen = false, dirty = false, lastDrawId = null;
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -52,7 +53,7 @@ const live = liveTopic(TOPIC, {
   onStatus: s => { setSync(s); if (s === 'on' && dirty && live && live.isReady()) publishState(); },
   onReady: () => { if ((!remoteSeen && st.players.length) || dirty) publishState(); },   // le serveur a oublié : on renvoie la copie locale
   onMessage: (d, m, ready) => {
-    if (d.k === 'state' && d.s) { remoteSeen = true; apply(sanitize(d.s)); }
+    if (d.k === 'state' && d.s) { remoteSeen = true; if (d.id && mine.has(d.id)) return; apply(sanitize(d.s)); }
     else if (d.k === 'draw' && d.s && Array.isArray(d.seq)) {
       remoteSeen = true;
       const fresh = ready && m.time > Date.now() / 1000 - 20;
@@ -72,7 +73,8 @@ function payload(extra) {
   return bytes > MAX_BYTES ? null : msg;
 }
 function publishState() {
-  const msg = payload({ k: 'state' });
+  const id = Date.now().toString(36) + rnd(1e6).toString(36); mine.add(id);
+  const msg = payload({ k: 'state', id });
   if (!msg) return toast('Liste trop longue pour être partagée');
   live.publish(msg).then(() => { dirty = false; }).catch(() => { dirty = true; toast('Pas de connexion : modification gardée sur ce téléphone'); });
 }

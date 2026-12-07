@@ -45,7 +45,7 @@ function tweenText(el, to, fmt, ms = 450) {
     document.querySelectorAll('.module').forEach(m => m.classList.toggle('active', m === mod));
     tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
     const title = mod.dataset.title || name;
-    $('topTitle').textContent = title; document.title = title === 'Accueil' ? 'C’est la folie' : title + ' · C’est la folie';
+    $('topTitle').textContent = title; document.title = title === 'Accueil' ? 'C’est la folie' : title + ' – C’est la folie';
     document.body.dataset.tab = name;
     if (push) window.scrollTo(0, 0);
     if (push && location.hash.slice(1).split('/')[0] !== name) history.replaceState(null, '', '#' + name);

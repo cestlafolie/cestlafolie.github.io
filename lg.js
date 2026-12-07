@@ -443,7 +443,7 @@ function playerView() {
       <form class="lg-form" data-f="join" autocomplete="off"><input name="code" maxlength="4" placeholder="CODE" value="${esc(code)}" autocapitalize="characters" class="lg-code-in"><input name="name" maxlength="16" placeholder="Ton prénom" value="${esc((me && me.name) || store.get('mw_name', ''))}"><button class="lg-go">Rejoindre</button></form>`;
     return;
   }
-  const net = `<p class="lg-net ${P.net || ''}"><i></i>${P.net === 'on' ? 'Connecté' : 'Connexion…'} · partie ${esc(P.code)}</p>`;
+  const net = `<p class="lg-net ${P.net || ''}"><i></i>${P.net === 'on' ? 'Connecté' : 'Connexion…'}, partie ${esc(P.code)}</p>`;
   if (!P.card) { V.innerHTML = net + `<div class="lg-pass"><span>Bienvenue ${esc(me.name)}</span><b>En attente…</b></div><p class="lg-muted" style="text-align:center">Le meneur va distribuer les cartes.</p><button class="lg-link" data-a="pl-leave">Quitter la partie</button>`; return; }
   const r = ROLES[P.card.role], st = P.st, myIdx = P.pids ? P.pids.indexOf(me.pid) : P.names ? P.names.indexOf(me.name) : -1, dead = st && myIdx >= 0 && st.alive && !st.alive[myIdx];
   V.innerHTML = net + (st ? `<div class="${/^Nuit/.test(st.phase) ? 'lg-night' : 'lg-day'}"><span>${st.winner ? 'Fin de partie' : 'En cours'}</span><b>${esc(st.winner ? ({ village: 'Le village gagne', loups: 'Les Loups-Garous gagnent', amoureux: 'Les amoureux gagnent', loupblanc: 'Le Loup Blanc gagne', personne: 'Personne ne survit' })[st.winner] : st.phase)}</b></div>` : '') +

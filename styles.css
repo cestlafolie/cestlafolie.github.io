@@ -819,3 +819,55 @@ img.lg-ico.sm{width:30px!important}
 .anime .mw-rank li i{background:#f5f3ff;color:#14102a}
 .anime .mw-rank li.mw-first{background:linear-gradient(90deg,#ff7a00,#e5383b);border-color:transparent;color:#fff}
 .anime .mw-rank li em{background:rgba(107,203,119,.2);color:#8fe3a0}
+
+/* =====================================================================
+   Passe « moins générique » : couleurs unies, pas de petites capitales espacées,
+   chaque écran ancré dans un objet de soirée jeux (tapis, tranches de mangas, cartes).
+   ===================================================================== */
+/* étiquettes : casse normale, pas d'espacement de lettres */
+.h-kicker,.tabs-t,.mw-kicker,.mw-label,.mw-word span,.mw-end span,.mw-words span,.mw-codebox span,.an-k,.lg-k,.lg-night span,.lg-day span,.lg-end span,.lg-code span{text-transform:none;letter-spacing:0;font-size:.92rem;font-weight:700}
+.tabs-t{display:none}
+
+/* Accueil : tapis de jeu vert, uni */
+body[data-tab="accueil"]{background:#1e3d31}
+html:has(body[data-tab="accueil"]){background:#1e3d31}
+.h-kicker{display:none}
+.h-title{margin-top:4px}
+.h-go,.h-soon{display:none}
+.h-anime{background:#17151d;border:1px solid rgba(255,255,255,.14)}
+.h-anime-ico{background:#ff7a00}
+.h-lg{background:#121a33}
+
+/* menu : couleurs unies */
+.sidenav{background:#14211b}
+.mark .mark-logo{background:#e9c46a;color:#14211b;box-shadow:none}
+.tab.active::before{background:#e9c46a}
+.ti{background:var(--t1);box-shadow:none}
+
+/* Mystère White : papier blanc, titre d'un seul bloc */
+body[data-tab="mw"],html:has(body[data-tab="mw"]){background:#fff}
+.mw-title span{display:inline;background:none;color:inherit;padding:0;transform:none;margin:0}
+.mw-word span,.mw-label,.mw-kicker{color:#5d5a52}
+
+/* Anime : fond uni, les animes rangés comme des tranches de mangas */
+body[data-tab="anime"],html:has(body[data-tab="anime"]){background:#17151d}
+.an-grid{grid-template-columns:repeat(4,1fr);gap:6px;align-items:end}
+.an-tile,.an-tile:last-child:nth-child(odd){grid-column:auto;min-height:0;height:212px;padding:10px 0 12px;border-radius:3px 3px 2px 2px;background:var(--ac);box-shadow:inset 0 -26px 0 rgba(0,0,0,.18),inset 3px 0 0 rgba(255,255,255,.12);justify-content:space-between;align-items:center;transform:none}
+.an-tile:nth-child(3n+2){height:198px}.an-tile:nth-child(4n+3){height:220px}
+.an-tile::before{display:none}
+.an-tile-n{writing-mode:vertical-rl;font-size:.98rem;line-height:1;text-shadow:none;max-height:150px;overflow:hidden}
+.an-tile-s{font-size:.7rem;font-weight:800;color:rgba(255,255,255,.9);white-space:nowrap}
+.an-tile-mix{grid-column:1/-1!important;height:auto!important;min-height:76px;padding:14px 16px!important;align-items:flex-start!important;justify-content:flex-end!important;background:#f5f3ff!important;box-shadow:none!important;border:none;border-radius:3px}
+.an-tile-mix .an-tile-n{writing-mode:horizontal-tb;color:#17151d;font-size:1.15rem;max-height:none}
+.an-tile-mix .an-tile-s{color:#4a4466}
+.an-score{background:var(--ac)}
+.anime .mw-hero .mw-title span{background:none}
+.anime .mw-yellow{background:#ff7a00}
+.anime .mw-mint{background:#5b5fef}
+.anime .mw-go.mw-dark,.anime .mw-secret summary,.anime .mw-codebox,.anime .mw-rank li.mw-first{background:#ff7a00}
+.anime .mw-pass{background:#2a2738}
+.anime .mw-card,.anime .mw-go,.anime .mw-box,.anime .mw-rules,.anime .mw-word,.anime .mw-pass,.anime .mw-reveal,.anime .mw-end,.anime .mw-codebox,.an-next,.an-big,.anime .mw-secret summary{box-shadow:none}
+.an-avatar{background:var(--ac);box-shadow:0 0 0 4px rgba(255,255,255,.12)}
+.anime .an-sub.on{background:#f5f3ff}
+.an-tile-n{font-size:var(--fs,.98rem);white-space:nowrap;max-height:176px}
+.h-mw{background:#fff}

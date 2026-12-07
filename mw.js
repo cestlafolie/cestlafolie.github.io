@@ -197,7 +197,7 @@ function localPlay() {
 }
 function localVote() {
   const g = L.game;
-  ROOT.innerHTML = `<p class="mw-kicker">Tour ${g.round} · vote</p><h3 class="mw-h">Qui éliminer ?</h3>
+  ROOT.innerHTML = `<p class="mw-kicker">Tour ${g.round}, vote</p><h3 class="mw-h">Qui éliminer ?</h3>
     <p class="mw-muted">Discutez, votez à main levée, puis touchez la personne éliminée.</p>
     <div class="mw-pick">${g.players.map((p, i) => p.alive ? `<button data-act="l-out" data-i="${i}">${esc(p.name)}</button>` : '').join('')}</div>
     <button class="mw-link" data-act="l-back-play">‹ Retour</button>`;
@@ -515,7 +515,7 @@ function game() {
       <div class="mw-pick">${aliveIds.filter(p => p !== me.pid).map(p => `<button class="${myVote === p ? 'on' : ''}" data-act="o-vote" data-p="${esc(p)}">${esc(nameOf(p))}</button>`).join('')}</div>
       <p class="mw-muted mw-center">${voted} / ${aliveIds.length} ont voté${voted === aliveIds.length ? ' — dépouillement…' : ''}</p></div>`;
   }
-  ROOT.innerHTML = `${netHTML()}<p class="mw-kicker">Partie ${esc(me.code)} · tour ${O.r + 1}</p>
+  ROOT.innerHTML = `${netHTML()}<p class="mw-kicker">Partie ${esc(me.code)}, tour ${O.r + 1}</p>
     ${top}${mine}
     ${orderHTML(O.order.map(nameOf), O.order.map(p => O.alive[p]), 'Ordre de parole')}
     ${action}
