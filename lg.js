@@ -412,7 +412,7 @@ function hostLeave() { if (H.chan) H.chan.close(); H.chan = null; S.online = nul
 async function hostStart(roles) {
   const pl = H.players.slice(), gid = Date.now().toString(36) + rnd(1e6).toString(36), box = {};
   for (let i = 0; i < pl.length; i++) box[pl[i].pid] = await seal(S.online.priv, pl[i].pub, { role: roles[i] });
-  const msg = { k: 'start', gid, hostPub: S.online.pub, box, names: pl.map(p => p.name) };
+  const msg = { k: 'start', gid, hostPub: S.online.pub, box, names: pl.map(p => p.name), pids: pl.map(p => p.pid) };
   if (enc(JSON.stringify(msg)).length > 3900) return toast('Trop de joueurs pour une partie en ligne');
   try { await H.chan.publish(msg); } catch { return toast('Pas de connexion, réessaie'); }
   S.g = newGame(pl.map(p => p.name), roles, 'cards'); S.g.gid = gid; S.g.pids = pl.map(p => p.pid);
@@ -445,7 +445,7 @@ function playerView() {
   }
   const net = `<p class="lg-net ${P.net || ''}"><i></i>${P.net === 'on' ? 'Connecté' : 'Connexion…'} · partie ${esc(P.code)}</p>`;
   if (!P.card) { V.innerHTML = net + `<div class="lg-pass"><span>Bienvenue ${esc(me.name)}</span><b>En attente…</b></div><p class="lg-muted" style="text-align:center">Le meneur va distribuer les cartes.</p><button class="lg-link" data-a="pl-leave">Quitter la partie</button>`; return; }
-  const r = ROLES[P.card.role], st = P.st, myIdx = P.names ? P.names.indexOf(me.name) : -1, dead = st && myIdx >= 0 && st.alive && !st.alive[myIdx];
+  const r = ROLES[P.card.role], st = P.st, myIdx = P.pids ? P.pids.indexOf(me.pid) : P.names ? P.names.indexOf(me.name) : -1, dead = st && myIdx >= 0 && st.alive && !st.alive[myIdx];
   V.innerHTML = net + (st ? `<div class="${/^Nuit/.test(st.phase) ? 'lg-night' : 'lg-day'}"><span>${st.winner ? 'Fin de partie' : 'En cours'}</span><b>${esc(st.winner ? ({ village: 'Le village gagne', loups: 'Les Loups-Garous gagnent', amoureux: 'Les amoureux gagnent', loupblanc: 'Le Loup Blanc gagne', personne: 'Personne ne survit' })[st.winner] : st.phase)}</b></div>` : '') +
     (dead ? `<div class="lg-death">${icon(P.card.role, 'sm')}<span>Tu es mort. Ne dis plus rien !</span></div>` : '') +
     `<button class="lg-cardbtn" data-a="pl-show">${P.shown ? `<div class="lg-card lg-c-${r.camp}">${icon(P.card.wild ? 'loup' : P.card.role, 'big')}<b>${P.card.wild ? 'Loup-Garou' : r.n}</b><p>${P.card.wild ? 'Tu étais l’Enfant Sauvage : ton modèle est mort, tu chasses désormais avec les loups.' : r.d}</p></div><span>Toucher pour cacher</span>` : `<div class="lg-back-card">${icon('loup', 'big')}<b>Ta carte</b></div><span>Toucher pour voir ton rôle (sans que les autres regardent)</span>`}</button>` +
@@ -464,7 +464,7 @@ async function playerJoin(code, name) {
     onReady: () => { P.chan.publish({ k: 'join', pid: me.pid, name: me.name, pub: me.pub }).catch(() => {}); render(); },
     onMessage: d => {
       if (d.k === 'start' && d.box && d.box[me.pid]) {
-        P.gid = d.gid; P.names = d.names; P.st = null; P.shown = false;
+        P.gid = d.gid; P.names = d.names; P.pids = Array.isArray(d.pids) ? d.pids : null; P.st = null; P.shown = false;
         unseal(me.priv, d.hostPub, d.box[me.pid]).then(x => { if (P.gid === d.gid) { P.card = x; buzz([15, 40, 15]); render(); } }).catch(() => toast('Impossible de lire ta carte'));
       } else if (d.k === 'card' && d.gid === P.gid && d.box && d.box[me.pid]) {
         unseal(me.priv, d.hostPub, d.box[me.pid]).then(x => { P.card = x; P.shown = false; buzz([30, 60, 30]); toast(x.wild ? 'Ton modèle est mort : tu deviens Loup-Garou !' : 'Ta carte a changé : regarde-la'); render(); }).catch(() => {});

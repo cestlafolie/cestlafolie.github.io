@@ -425,6 +425,7 @@ body[data-tab="anime"] .burger span{background:#f5f3ff}
 .an-tile{position:relative;overflow:hidden;min-height:108px;padding:14px;border-radius:18px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;background:linear-gradient(150deg,var(--ac),color-mix(in srgb,var(--ac) 40%,#14102a));box-shadow:0 10px 24px color-mix(in srgb,var(--ac) 30%,transparent);transition:transform .15s}
 .an-tile::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 15%,rgba(255,255,255,.35) 0 2px,transparent 3px) 0 0/14px 14px;opacity:.5}
 .an-tile:active{transform:scale(.96)}
+.an-tile-mix{grid-column:1/-1;min-height:84px;border:1.5px solid rgba(255,255,255,.16)}
 .an-tile-n{position:relative;font:400 1.08rem/1.1 "Archivo Black",sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.2)}
 .an-tile-s{position:relative;font:700 .78rem "Manrope",sans-serif;color:rgba(255,255,255,.85)}
 .an-tile:last-child:nth-child(odd){grid-column:1/-1;min-height:84px}
