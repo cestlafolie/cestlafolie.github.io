@@ -206,6 +206,8 @@ function liveTopic(url, { onMessage, onStatus, onReady, active }) {
   };
 }
 // ===== Codes de partie : 4 chiffres, tapés au clavier numérique =====
+// partie finie depuis longtemps (le serveur oublie tout après 12 h) ou code de l'ancienne version, en lettres : on ne la rouvre pas
+const deadRoom = (code, at) => !/^\d{4}$/.test(code || '') || (at > 0 && Date.now() - at > 12 * 3600e3);
 const newCode = () => String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000);
 const codeInput = (cls, value) => `<input name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Code" value="${value}" class="${cls}" aria-label="Code de la partie, 4 chiffres">`;
 document.addEventListener('input', e => {

@@ -435,7 +435,7 @@ function netHTML() { const s = O.net || 'wait'; return `<p class="mw-net ${s}"><
 
 function onlineEntry() {
   const hp = decodeURIComponent(location.hash.slice(1)).split('/');
-  const code = hp[0] === CFG.tab ? (hp[1] || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) : '';
+  const code = hp[0] === CFG.tab ? (hp[1] || '').replace(/\D/g, '').slice(0, 4) : '';
   const lastName = store.get('mw_name', '');
   ROOT.innerHTML = `${backBtn()}
     <div class="mw-box">
@@ -458,11 +458,11 @@ function onlineEntry() {
 async function enterRoom(code, name, host) {
   name = name.trim().replace(/\s+/g, ' ').slice(0, 18);
   if (!name) return toast('Indique ton prénom');
-  if (!/^[A-Z0-9]{4}$/.test(code)) return toast('Le code fait 4 chiffres');
+  if (!/^\d{4}$/.test(code)) return toast('Le code fait 4 chiffres');
   store.set('mw_name', name);
   let r = store.get(roomKey(code), null);
   if (!r || !r.priv) { const k = await genKeys(); r = { pid: rnd(1e9).toString(36) + rnd(1e9).toString(36), priv: k.priv, pub: k.pub }; }
-  r.name = name; r.host = host || !!r.host; store.set(roomKey(code), r);
+  r.name = name; r.host = host || !!r.host; r.at = Date.now(); store.set(roomKey(code), r);
   me = Object.assign({ code }, r);
   store.set(K + '_cur', code);
   if (location.hash.slice(1).split('/')[0] === CFG.tab) history.replaceState(null, '', '#' + CFG.tab + '/' + code);
@@ -622,7 +622,7 @@ ROOT.addEventListener('submit', e => {
     L.players.push(v); Object.assign(L, defaults(L.players.length)); saveL(); render();
     const inp = ROOT.querySelector('[data-form="lp"] input'); if (inp) inp.focus();
   } else if (kind === 'lguess') localGuess(f.g.value);
-  else if (kind === 'join') { fresh = false; enterRoom(f.code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), f.name.value, false); }
+  else if (kind === 'join') { fresh = false; enterRoom(f.code.value.replace(/\D/g, ''), f.name.value, false); }
   else if (kind === 'create') { fresh = true; enterRoom(newCode(), f.name.value, true); }
   else if (kind === 'oguess') { const t = f.g.value.trim(); if (!t) return; const l = O.last; l.guess = t; render(); send({ k: 'guess', pid: me.pid, text: t }).then(ok => { if (!ok && l.ok === null) { l.guess = null; render(); } }); }
 });
@@ -630,6 +630,7 @@ ROOT.addEventListener('submit', e => {
 // téléphone verrouillé ou Safari quitté : le mot se cache, personne ne le voit au déverrouillage
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
+  if (me) { const r = store.get(roomKey(me.code), null); if (r) { r.at = Date.now(); store.set(roomKey(me.code), r); } }   // partie encore active
   const d = ROOT.querySelector('.mw-secret'); if (d) d.open = false;
   if (mode === 'local' && L.game && L.game.step === 'deal' && L.game.shown) { L.game.shown = false; saveL(); render(); }
 });
@@ -637,9 +638,13 @@ document.addEventListener('visibilitychange', () => {
 // ---------- démarrage ----------
 // lien d'invitation (#mw/CODE) : on passe directement en mode « un téléphone par joueur »
 const hashParts = decodeURIComponent(location.hash.slice(1)).split('/');
-const inviteCode = hashParts[0] === CFG.tab ? (hashParts[1] || '').toUpperCase() : '';
+// ménage : parties de l'ancienne version ou de la veille
+try { Object.keys(localStorage).filter(k => k.startsWith(K + '_room_')).forEach(k => { const c = k.slice((K + '_room_').length); if (deadRoom(c, (store.get(k, {}) || {}).at)) { store.del(k); if (store.get(K + '_cur', null) === c) store.del(K + '_cur'); if (hashParts[0] === CFG.tab && hashParts[1] === c) hashParts.pop(); } }); } catch {}
+if (hashParts[0] === CFG.tab && hashParts[1] && deadRoom(hashParts[1])) hashParts.pop();
+if (hashParts[0] === CFG.tab && hashParts.length === 1) history.replaceState(null, '', '#' + CFG.tab);
+const inviteCode = hashParts[0] === CFG.tab ? hashParts[1] || '' : '';
 const cur = store.get(K + '_cur', null);
-if (inviteCode && /^[A-Z0-9]{4}$/.test(inviteCode)) {
+if (inviteCode) {
   mode = 'online'; store.set(K + '_mode', mode);
   const r = store.get(roomKey(inviteCode), null);
   if (r && r.name) enterRoom(inviteCode, r.name, !!r.host); else render();

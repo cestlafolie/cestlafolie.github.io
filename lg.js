@@ -57,7 +57,7 @@ function suggest(n) {
 // ---------- état ----------
 let S = store.get(KEY, null) || { players: [], cfg: null, custom: false, g: null };
 if (!('mode' in S)) S.mode = null;   // null = choix, 'local' = un téléphone, 'host' = narrateur en ligne, 'player' = joueur en ligne
-const save = () => store.set(KEY, S);
+const save = () => { S.at = Date.now(); store.set(KEY, S); };
 const inGame = () => S.mode === 'local' ? S.players.filter(p => p !== S.narr) : S.players;   // le narrateur ne reçoit pas de carte
 const n = () => inGame().length;
 const cfg = () => (S.custom && S.cfg) ? Object.assign(suggest(0), Object.fromEntries(Object.keys(suggest(0)).map(k => [k, 0])), S.cfg) : suggest(n());
@@ -440,13 +440,13 @@ const clearCard = () => Object.assign(P, { card: null, st: null, names: null, pi
 const netLine = () => `<p class="lg-net ${R.net || ''}"><i></i>${R.net === 'on' ? 'Connecté' : R.net === 'offline' ? 'Hors ligne' : 'Connexion…'}, partie ${esc(S.online.code)}</p>`;
 
 function entry() {   // créer ou rejoindre
-  const code = (decodeURIComponent(location.hash.slice(1)).split('/')[1] || '').toUpperCase().slice(0, 4), name = store.get('mw_name', ''), create = S.mode === 'host';
+  const code = (decodeURIComponent(location.hash.slice(1)).split('/')[1] || '').replace(/\D/g, '').slice(0, 4), name = store.get('mw_name', ''), create = S.mode === 'host';
   V.innerHTML = `<button class="lg-back" data-a="m-back">‹ Changer de mode</button>
     <h3 class="lg-h">${create ? 'Créer une partie' : 'Rejoindre la partie'}</h3>
     <form class="lg-form" data-f="${create ? 'create' : 'join'}" autocomplete="off">${create ? '' : codeInput('lg-code-in', esc(code))}<input name="name" maxlength="16" placeholder="Ton prénom" value="${esc(name)}"><button class="lg-go">${create ? 'Créer et inviter' : 'Rejoindre'}</button></form>`;
 }
 async function joinRoom(code, name, create) {
-  code = String(code).toUpperCase().replace(/[^A-Z0-9]/g, ''); name = String(name).trim().replace(/\s+/g, ' ').slice(0, 16);
+  code = String(code).replace(/\D/g, ''); name = String(name).trim().replace(/\s+/g, ' ').slice(0, 16);
   if (code.length !== 4) return toast('Le code fait 4 chiffres'); if (!name) return toast('Indique ton prénom');
   const known = store.get('lg_ids', {})[code], k = known || Object.assign({ pid: rnd(1e9).toString(36) + rnd(1e9).toString(36) }, await keys());
   S.online = { code, name, pid: k.pid, priv: k.priv, pub: k.pub }; S.mode = create ? 'host' : 'player'; S.g = null; fresh = create;
@@ -565,11 +565,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) retu
 
 // démarrage : lien d'invitation, ou reprise après rechargement
 {
-  const hp = decodeURIComponent(location.hash.slice(1)).split('/'), code = hp[0] === 'lg' && /^[A-Z0-9]{4}$/i.test(hp[1] || '') ? hp[1].toUpperCase() : '';
-  const old = store.get('lg_me', null);   // ancienne version du site
-  if (S.mode === 'player' && !S.online && old && old.priv) S.online = { code: old.code, name: old.name, pid: old.pid, priv: old.priv, pub: old.pub };
+  const hp = decodeURIComponent(location.hash.slice(1)).split('/');
+  // partie de l'ancienne version (code en lettres) ou de la veille : on ne la rouvre pas
+  if (S.online && deadRoom(S.online.code, S.at)) { if (hp[1] === S.online.code) hp.pop(); S.online = null; S.g = null; S.mode = null; }
+  if (hp[0] === 'lg' && hp[1] && deadRoom(hp[1])) hp.pop();
+  if (hp[0] === 'lg' && hp.length === 1) history.replaceState(null, '', '#lg');
+  const code = hp[0] === 'lg' ? hp[1] || '' : '';
   if (S.online && !S.online.pid) S.online = Object.assign({ pid: rnd(1e9).toString(36) + rnd(1e9).toString(36), name: store.get('mw_name', '') || 'Narrateur' }, S.online);
-  if (old) store.set('lg_me', null);
+  try { localStorage.removeItem('lg_me'); } catch {}   // ancienne version du site
   if (code && !(S.online && S.online.code === code)) { S.mode = 'player'; S.online = null; S.g = null; }
   if (S.mode === 'local' || !S.mode) S.online = null;
   save();
