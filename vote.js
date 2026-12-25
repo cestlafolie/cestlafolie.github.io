@@ -26,8 +26,6 @@ const me = (() => {
   return v;
 })();
 
-const publish = obj => fetch(TOPIC, { method: 'POST', body: JSON.stringify(obj) }).then(r => { if (!r.ok) throw new Error(r.status); });
-
 // ---- calcul du résultat à partir de l'historique
 function tally() {
   let max = 0, ballots = new Map(), last = null, rounds = 0;
@@ -101,17 +99,19 @@ function render() {
 const scheduleRender = rafBatch(render);
 
 // ---- réception des messages
+const ballotIds = new Set();   // un bulletin envoyé deux fois (réseau coupé) ne compte qu'une fois, même si la manche a changé
 function handle(d) {
   if (d.k === 'reset') timeline.push({ k: 'reset' });
   else if (d.k === 'players' && Number.isInteger(d.n) && d.n >= 0 && d.n <= 99) timeline.push({ k: 'players', n: d.n });
-  else if (d.k === 'v' && (d.v === 'oui' || d.v === 'non') && typeof d.u === 'string' && d.u.length <= 40) timeline.push({ k: 'v', u: d.u, v: d.v });
+  else if (d.k === 'v' && (d.v === 'oui' || d.v === 'non') && typeof d.u === 'string' && d.u.length <= 40) {
+    if (typeof d.b === 'string') { if (ballotIds.has(d.b)) return; ballotIds.add(d.b); }
+    timeline.push({ k: 'v', u: d.u, v: d.v });
+  }
   else return;
   scheduleRender();
 }
 
 // ---- connexion temps réel
-// Le serveur POUSSE chaque message dès qu'il arrive (quasi instantané, pas d'attente).
-// Toutes les 0,5 s on vérifie que la connexion est vivante ; sinon on la relance tout de suite.
 const CACHE = 'badgheure_vote_cache', MAX_AGE = 11 * 3600;   // ntfy garde les messages 12 h
 let cache = [];
 
@@ -136,56 +136,23 @@ function restoreCache() {   // affiche tout de suite le dernier état connu, ava
 }
 function pulseDot() { const i = $('voteLive').firstElementChild; i.classList.remove('tick'); void i.offsetWidth; i.classList.add('tick'); i.addEventListener('animationend', () => i.classList.remove('tick'), { once: true }); }
 
-// Deux connexions ouvertes en parallèle : si l'une tombe, l'autre reçoit déjà les messages
-// (aucune coupure), et celle qui est tombée se relance aussitôt (0 s, puis 0,1 s, 0,2 s…).
-// Les doublons sont ignorés grâce à l'identifiant unique de chaque message.
-const LINKS = 2;
-const links = Array.from({ length: LINKS }, () => ({ es: null, last: 0, fails: 0, retryAt: 0 }));
-const isOpen = l => l.es && l.es.readyState === 1;
-function updateStatus() {
-  const n = links.filter(isOpen).length;
-  if (n) { setLive(true, 'en direct'); if (!live) setTimeout(() => live = true, 1200); }
-  else setLive(false, navigator.onLine === false ? 'hors ligne' : 'reconnexion');
-}
-function open(l) {
-  if (l.es) l.es.close();
-  l.last = Date.now();
-  const es = l.es = new EventSource(TOPIC + '/sse?since=all');
-  const alive = () => { if (l.es === es) l.last = Date.now(); };
-  es.onopen = () => { if (l.es !== es) return; l.fails = 0; alive(); updateStatus(); };
-  es.addEventListener('keepalive', alive);
-  es.addEventListener('open', alive);
-  es.onmessage = ev => { alive(); try { ingest(JSON.parse(ev.data), false); } catch {} };
-  es.onerror = () => {
-    if (l.es !== es) return;
-    es.close(); l.fails++;
-    l.retryAt = Date.now() + (l.fails === 1 ? 0 : Math.min(100 * 2 ** (l.fails - 2), 3000));
-    updateStatus();
-    if (l.fails === 1) open(l);            // 1re tentative : immédiate
-  };
-}
-function connectAll(force) { links.forEach(l => { if (force || !isOpen(l)) { l.fails = 0; open(l); } }); }
-// surveillance toutes les 0,1 s
-setInterval(() => {
-  if (document.hidden) return;
-  const now = Date.now();
-  links.forEach(l => {
-    if (!l.es || (l.es.readyState === 2 && now >= l.retryAt)) open(l);
-    else if (l.es.readyState === 1 && now - l.last > 70000) open(l);   // connexion muette
-  });
-}, 100);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) connectAll(false); });
-addEventListener('online', () => connectAll(true));
-addEventListener('offline', updateStatus);
+// Connexion (voir liveTopic dans app.js) : ouverte seulement quand l'onglet du vote est affiché
+const conn = liveTopic(TOPIC, {
+  active: () => onTabNow('vote'),
+  onStatus: s => setLive(s === 'on', s === 'on' ? 'en direct' : s === 'offline' ? 'hors ligne' : 'connexion'),
+  onReady: () => { live = true; },
+  onMessage: (d, m) => ingest(m, false),
+});
+const publish = obj => conn.publish(obj);
 
 // ---- voter
 document.querySelectorAll('.vote-btn').forEach(b => b.onclick = async () => {
   if (b.disabled) return;
   pending = { v: b.dataset.v, idx: timeline.length }; buzz(); render();
   try {
-    await publish({ k: 'v', v: b.dataset.v, u: me });
+    await publish({ k: 'v', v: b.dataset.v, u: me, b: Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(36)).join('') });
     setTimeout(() => { if (pending) { pending = null; scheduleRender(); } }, 10000);
-  } catch { pending = null; render(); toast('Échec de l’envoi, réessaie'); }
+  } catch (e) { pending = null; render(); netFail(e); }
 });
 
 // ---- admin
@@ -233,7 +200,7 @@ $('btnAdminOut').onclick = () => { store.del('badgheure_admin'); setAdmin(null);
 async function sendPlayers(n) {
   n = Math.max(0, Math.min(99, Math.round(n || 0)));
   $('votePlayers').value = n || '';
-  try { await adminPublish({ k: 'players', n }); toast(n ? n + ' joueurs' : 'Pas de limite'); } catch { toast('Raté, réessaie'); }
+  try { await adminPublish({ k: 'players', n }); toast(n ? n + ' joueurs' : 'Pas de limite'); } catch (e) { netFail(e); }
 }
 let plTimer = null;
 const stepPlayers = delta => { const el = $('votePlayers'); el.value = Math.max(0, Math.min(99, (+el.value || 0) + delta)) || ''; clearTimeout(plTimer); plTimer = setTimeout(() => sendPlayers(+el.value), 600); };
@@ -242,12 +209,11 @@ $('plPlus').onclick = () => adminKey && stepPlayers(1);
 $('votePlayers').onchange = e => { if (adminKey) { clearTimeout(plTimer); sendPlayers(+e.target.value); } };
 $('btnVoteReset').onclick = async () => {
   if (!adminKey || !confirm('Tout remettre à zéro pour tout le monde ?')) return;
-  try { await adminPublish({ k: 'reset' }); toast('Remis à zéro'); buzz(); } catch { toast('Raté, réessaie'); }
+  try { await adminPublish({ k: 'reset' }); toast('Remis à zéro'); buzz(); } catch (e) { netFail(e); }
 };
 
 // ---- démarrage
 { const s = store.get('badgheure_admin'); if (s) setAdmin(b64(s)).catch(() => store.del('badgheure_admin')); }
 restoreCache();
 render();
-connectAll(true);
 })();

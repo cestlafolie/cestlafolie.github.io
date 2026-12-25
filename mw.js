@@ -291,27 +291,45 @@ async function open_(privJwk, pubB64, box) {
 
 function freshState() { return { players: [], cfg: { nU: 1, nW: 0, cats: [] }, phase: 'lobby', gid: null, order: [], alive: {}, r: 0, votes: {}, mine: null, last: null, end: null, guessSent: false, hostPub: null }; }
 const roomKey = code => K + '_room_' + code;
-const send = obj => chan ? chan.publish(Object.assign({ gid: O && O.gid }, obj)).catch(() => toast('Pas de connexion, réessaie')) : null;
+// renvoie true si le message est parti (après plusieurs essais si besoin)
+const send = obj => {
+  if (!chan) return Promise.resolve(false);
+  const o = O;
+  return chan.publish(Object.assign({ gid: O && O.gid }, obj)).then(() => true, e => {
+    netFail(e);
+    o._resSent = o._endSent = o._wgSent = null; o._gone = {};   // l'hôte redonnera ses décisions quand le réseau reviendra
+    return false;
+  });
+};
+// réglages : un seul message quand l'hôte a fini de toucher aux boutons
+let cfgT = null;
+const sendCfg = () => { clearTimeout(cfgT); const o = O; cfgT = setTimeout(() => { if (O === o && O.phase === 'lobby') send({ k: 'cfg', cfg: O.cfg }); }, 500); };
 
 function connect(code) {
   if (chan) chan.close();
   O = freshState();
   chan = liveTopic(topicOf(code), {
-    onStatus: s => { O.net = s; const el = ROOT.querySelector('.mw-net'); if (el) { el.className = 'mw-net ' + s; el.lastElementChild.textContent = s === 'on' ? 'Connecté' : s === 'offline' ? 'Hors ligne' : 'Connexion…'; } },
+    active: () => onTabNow(CFG.tab) || (me && me.host),   // l'hôte arbitre : il reste connecté même s'il regarde un autre jeu
+    onStatus: s => { O.net = s; if (s === 'on' && O.ready) hostTick(); const el = ROOT.querySelector('.mw-net'); if (el) { el.className = 'mw-net ' + s; el.lastElementChild.textContent = s === 'on' ? 'Connecté' : s === 'offline' ? 'Hors ligne' : 'Connexion…'; } },
     onReady: () => { O.ready = true; ensureJoined(); hostTick(); onlineRender(); },
     onMessage: (d) => { handle(d); if (O.ready) { hostTick(); onlineRender(); } },
   });
 }
 function ensureJoined() {
-  if (!O.players.some(p => p.pid === me.pid)) send({ k: 'join', pid: me.pid, name: me.name, pub: me.pub });
+  if (!O.players.some(p => p.pid === me.pid && p.name === me.name && p.pub === me.pub)) send({ k: 'join', pid: me.pid, name: me.name, pub: me.pub });
 }
 function handle(d) {
   if (d.k === 'join' && typeof d.pid === 'string' && typeof d.name === 'string' && typeof d.pub === 'string') {
     const p = O.players.find(x => x.pid === d.pid);
     if (p) { p.name = d.name.slice(0, 18); p.pub = d.pub; } else if (O.players.length < 20) O.players.push({ pid: d.pid, name: d.name.slice(0, 18), pub: d.pub });
   } else if (d.k === 'leave') { O.players = O.players.filter(p => p.pid !== d.pid); }
-  else if (d.k === 'cfg' && d.cfg) { O.cfg = { nU: +d.cfg.nU || 0, nW: +d.cfg.nW || 0, cats: Array.isArray(d.cfg.cats) ? d.cfg.cats.filter(c => CATS.includes(c)) : [] }; }
+  else if (d.k === 'cfg' && d.cfg) {
+    if (me.host && O.ready) return;   // l'hôte a déjà ses propres réglages, peut-être plus récents
+    O.cfg = { nU: +d.cfg.nU || 0, nW: +d.cfg.nW || 0, cats: Array.isArray(d.cfg.cats) ? d.cfg.cats.filter(c => CATS.includes(c)) : [] };
+    if (me.host) { const x = defaults(O.players.length); O._manual = x.nU !== O.cfg.nU || x.nW !== O.cfg.nW; }   // page rechargée : on garde les réglages choisis à la main
+  }
   else if (d.k === 'start' && d.gid && Array.isArray(d.order) && d.box) {
+    if (d.gid === O.gid) return;   // reçu deux fois
     Object.assign(O, { phase: 'play', gid: d.gid, order: d.order, alive: Object.fromEntries(d.order.map(p => [p, true])), r: 0, votes: {}, mine: null, last: null, end: null, guessSent: false, hostPub: d.hostPub, box: d.box[me.pid] || null, names: d.names || {} });
     if (O.box) open_(me.priv, d.hostPub, O.box).then(x => { if (O.gid === d.gid) { O.mine = x; onlineRender(); } }).catch(() => { O.mine = { err: true }; onlineRender(); });
   }
@@ -345,7 +363,7 @@ function hostTick() {
     // tant que l'hôte n'a pas touché aux réglages (ou s'ils deviennent impossibles), on applique ceux conseillés
     if (n >= 3 && O._cfgN !== n && (!O._manual || !valid(n, O.cfg.nU, O.cfg.nW))) {
       O._cfgN = n; const d = defaults(n);
-      if (d.nU !== O.cfg.nU || d.nW !== O.cfg.nW) { O.cfg = Object.assign({}, O.cfg, d); send({ k: 'cfg', cfg: O.cfg }); }
+      if (d.nU !== O.cfg.nU || d.nW !== O.cfg.nW) { O.cfg = Object.assign({}, O.cfg, d); sendCfg(); }
     }
     return;
   }
@@ -393,7 +411,10 @@ function hostScore(sec, win) {
 }
 async function hostStart() {
   const players = O.players.slice(), n = players.length, { nU, nW, cats } = O.cfg;
+  if (O._starting) return;
   if (!valid(n, nU, nW)) return toast('Réglages impossibles pour ' + n + ' joueurs');
+  const o = O; o._starting = true;   // un double appui ne distribue pas deux fois
+  try {
   const d = deal(n, nU, nW, cats), gid = Date.now().toString(36) + rnd(1e6).toString(36);
   const roles = {}, box = {}, names = {};
   players.forEach((p, i) => { roles[p.pid] = d.roles[i]; names[p.pid] = p.name; });
@@ -401,7 +422,8 @@ async function hostStart() {
   const r = store.get(roomKey(me.code), {}); r.secret = { gid, roles, civil: d.civil, under: d.under }; store.set(roomKey(me.code), r);
   const msg = { k: 'start', gid, order: d.order.map(i => players[i].pid), hostPub: me.pub, box, names };
   if (new TextEncoder().encode(JSON.stringify(msg)).length > 3900) return toast('Trop de joueurs pour une partie en ligne');
-  chan.publish(msg).catch(() => toast('Pas de connexion, réessaie'));
+  await send(msg);
+  } finally { setTimeout(() => { o._starting = false; }, 1500); }
 }
 
 // ----- écrans du mode en ligne -----
@@ -443,13 +465,11 @@ async function enterRoom(code, name, host) {
   if (location.hash.slice(1).split('/')[0] === CFG.tab) history.replaceState(null, '', '#' + CFG.tab + '/' + code);
   connect(code);
   onlineRender();
-  if (O.ready) ensureJoined();
-  // le nom a pu changer : on se réannonce
-  setTimeout(() => { if (O && O.ready) send({ k: 'join', pid: me.pid, name: me.name, pub: me.pub }); }, 50);
 }
 function leaveRoom() {
   if (chan && me) chan.publish({ k: 'leave', pid: me.pid }).catch(() => {});
   if (chan) chan.close(); chan = null; O = null; me = null;
+  keepAwake(K, false);
   store.del(K + '_cur'); if (location.hash.slice(1).split('/')[0] === CFG.tab) history.replaceState(null, '', '#' + CFG.tab);
   render();
 }
@@ -468,6 +488,7 @@ function keepUI(fn) {
 }
 function onlineRender() { keepUI(onlineRender_); }
 function onlineRender_() {
+  keepAwake(K, !!(me && me.host && O && (O.phase === 'play' || O.phase === 'guess')));
   if (!me) return onlineEntry();
   if (!O.ready) { ROOT.innerHTML = `${netHTML()}<p class="mw-muted mw-center mw-pad">Connexion à la partie ${esc(me.code)}…</p>`; return; }
   if (O.phase === 'lobby') return lobby();
@@ -516,7 +537,7 @@ function game() {
   } else {
     action = `<div class="mw-box"><p class="mw-label">Vote ${myVote ? '— tu peux encore changer' : ': qui éliminer ?'}</p>
       <div class="mw-pick">${aliveIds.filter(p => p !== me.pid).map(p => `<button class="${myVote === p ? 'on' : ''}" data-act="o-vote" data-p="${esc(p)}">${esc(nameOf(p))}</button>`).join('')}</div>
-      <p class="mw-muted mw-center">${voted} / ${aliveIds.length} ont voté${voted === aliveIds.length ? ' — dépouillement…' : ''}</p></div>`;
+      <p class="mw-muted mw-center">${voted} / ${aliveIds.length} ont voté${voted === aliveIds.length ? (me.host ? ', dépouillement…' : ', dépouillement… Le téléphone de l’hôte doit être allumé.') : ''}</p></div>`;
   }
   // qui n'a pas encore voté (téléphone verrouillé, Safari fermé…) : l'hôte peut le retirer pour débloquer le vote
   const waiting = O.phase === 'play' ? aliveIds.filter(p => !v[p]) : [];
@@ -553,7 +574,7 @@ ROOT.addEventListener('click', e => {
     else { const k = a.slice(0, 2), up = a.endsWith('+'); cfg[k] = Math.max(0, Math.min(k === 'nW' ? 2 : maxImp(n), cfg[k] + (up ? 1 : -1))); }
     if (mode === 'local') { saveL(); return render(); }
     if (a !== 'cat') O._manual = true;
-    send({ k: 'cfg', cfg: O.cfg }); return render();
+    sendCfg(); return render();
   }
   // mode un seul téléphone
   if (a === 'lp-del') { L.players.splice(+b.dataset.i, 1); Object.assign(L, defaults(L.players.length)); saveL(); return render(); }
@@ -570,7 +591,13 @@ ROOT.addEventListener('click', e => {
   // mode un téléphone par joueur
   if (a === 'o-share') { const url = b.dataset.url; if (navigator.share) navigator.share({ title: CFG.name, text: 'Rejoins ma partie de ' + CFG.name + ' : code ' + me.code, url }).catch(() => {}); else navigator.clipboard?.writeText(url).then(() => toast('Lien copié')).catch(() => toast(url)); return; }
   if (a === 'o-start') return hostStart();
-  if (a === 'o-vote') { send({ k: 'vote', r: O.r, pid: me.pid, t: b.dataset.p }); (O.votes[O.r] = O.votes[O.r] || {})[me.pid] = b.dataset.p; buzz(8); return render(); }
+  if (a === 'o-vote') {
+    const o = O, r = O.r, t = b.dataset.p, v = O.votes[r] = O.votes[r] || {};
+    if (v[me.pid] === t) return;
+    v[me.pid] = t; buzz(8); render();
+    send({ k: 'vote', r, pid: me.pid, t }).then(ok => { if (!ok && O === o && v[me.pid] === t) { delete v[me.pid]; render(); } });   // pas parti : on ne fait pas croire qu'il est compté
+    return;
+  }
   if (a === 'o-replay') return hostStart();
   if (a === 'o-lobby') { if (me.host && O.phase !== 'end' && !confirm('Arrêter la partie et revenir au salon ?')) return; if (me.host) send({ k: 'lobby', scores: hostRank() }); return; }
   if (a === 'o-kick') {
@@ -594,7 +621,14 @@ ROOT.addEventListener('submit', e => {
   } else if (kind === 'lguess') localGuess(f.g.value);
   else if (kind === 'join') enterRoom(f.code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), f.name.value, false);
   else if (kind === 'create') { let c = ''; for (let i = 0; i < 4; i++) c += CODE_CHARS[rnd(CODE_CHARS.length)]; enterRoom(c, f.name.value, true); }
-  else if (kind === 'oguess') { const t = f.g.value.trim(); if (!t) return; O.last.guess = t; send({ k: 'guess', pid: me.pid, text: t }); render(); }
+  else if (kind === 'oguess') { const t = f.g.value.trim(); if (!t) return; const l = O.last; l.guess = t; render(); send({ k: 'guess', pid: me.pid, text: t }).then(ok => { if (!ok && l.ok === null) { l.guess = null; render(); } }); }
+});
+
+// téléphone verrouillé ou Safari quitté : le mot se cache, personne ne le voit au déverrouillage
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  const d = ROOT.querySelector('.mw-secret'); if (d) d.open = false;
+  if (mode === 'local' && L.game && L.game.step === 'deal' && L.game.shown) { L.game.shown = false; saveL(); render(); }
 });
 
 // ---------- démarrage ----------

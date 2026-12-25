@@ -369,7 +369,10 @@ const best = () => store.get('anime_best', {});
 
 const MIX = 'Mélange', MIX_COLOR = '#4a4466', PER_GAME = 10;
 const total = Object.values(QUIZ).reduce((t, l) => t + l.length, 0);
+// quiz en cours, gardé si le téléphone recharge la page (verrouillage long, Safari quitté)
+const keepQuiz = () => store.set('anime_quiz', Q && Object.assign({ at: Date.now() }, Q));
 function quizHome() {
+  Q = null; keepQuiz();
   const b = best();
   const tile = (a, ac, sub) => `
     <button class="an-tile${a === MIX ? ' an-tile-mix' : ''}" data-anime="${esc(a)}" style="--ac:${ac};--fs:${a.length > 16 ? .78 : a.length > 12 ? .86 : .98}rem">
@@ -389,6 +392,7 @@ function start(anime) {
 }
 function question() {
   const it = Q.qs[Q.i], ac = COLORS[it.a];
+  keepQuiz();
   QV.innerHTML = `<div class="an-q" style="--ac:${ac}">
     <div class="an-top"><button class="an-x" data-q="quit" aria-label="Quitter">×</button><div class="an-bar"><i style="width:${Q.i / Q.qs.length * 100}%"></i></div><span>${Q.i + 1}/${Q.qs.length}</span></div>
     <p class="an-k">${esc(it.a)}</p>
@@ -400,14 +404,19 @@ function pick(k) {
   if (Q.picked !== null) return;
   const it = Q.qs[Q.i]; Q.picked = k;
   const ok = it.opts[k] === it.good; if (ok) Q.score++;
-  QV.querySelectorAll('.an-opt').forEach((b, j) => { b.disabled = true; if (it.opts[j] === it.good) b.classList.add('good'); else if (j === k) b.classList.add('bad'); });
+  keepQuiz(); showPick(k);
   buzz(ok ? 12 : [30, 40, 30]);
+}
+function showPick(k) {
+  const it = Q.qs[Q.i];
+  QV.querySelectorAll('.an-opt').forEach((b, j) => { b.disabled = true; if (it.opts[j] === it.good) b.classList.add('good'); else if (j === k) b.classList.add('bad'); });
   QV.querySelector('.an-next').hidden = false;
 }
 function next() {
   Q.i++; Q.picked = null;
   if (Q.i < Q.qs.length) return question();
   const b = best(); if (b[Q.anime] == null || Q.score > b[Q.anime]) { b[Q.anime] = Q.score; store.set('anime_best', b); }
+  store.set('anime_quiz', null);
   const s = Q.score, n = Q.qs.length, r = s / n, msg = s === n ? 'Parfait, tu es un vrai otaku !' : r >= .8 ? 'Excellent !' : r >= .5 ? 'Pas mal du tout.' : 'Il va falloir revoir quelques épisodes…';
   QV.innerHTML = `<div class="an-score" style="--ac:${COLORS[Q.anime] || MIX_COLOR}"><p class="an-k">${esc(Q.anime)}</p><b>${s}<small>/${n}</small></b><p>${msg}</p></div>
     <button class="an-big" data-q="again">Rejouer</button><button class="an-link" data-q="home">Choisir un autre anime</button>`;
@@ -421,5 +430,9 @@ QV.addEventListener('click', e => {
   else if (a === 'again') start(Q.anime);
   else if (a === 'home' || a === 'quit') { Q = null; quizHome(); }
 });
-quizHome();
+{
+  const q = store.get('anime_quiz', null);
+  if (q && Array.isArray(q.qs) && q.qs[q.i] && Date.now() - q.at < 3 * 3600e3) { const k = q.picked; Q = q; question(); if (k !== null) { Q.picked = k; showPick(k); } }
+  else quizHome();
+}
 })();

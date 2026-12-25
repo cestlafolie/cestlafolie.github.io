@@ -1,6 +1,7 @@
 // ===== Module : tirage au sort (grille lumineuse), partagé entre tous les téléphones =====
-// - L'état (joueurs, mode, nombre d'équipes, option, dernier résultat) est diffusé en direct via ntfy.sh :
-//   à chaque modification, le téléphone envoie l'état complet ; le dernier reçu fait foi.
+// - Chaque téléphone envoie ses modifications une par une (« ajouter Ana ») via ntfy.sh. Tous les appliquent dans
+//   l'ordre du serveur : même si plusieurs personnes modifient en même temps, rien ne se perd et tout le monde
+//   arrive au même résultat. La liste complète est jointe (s), pour ceux qui arrivent en cours de route.
 // - Un tirage envoie la séquence de la lumière + le résultat : l'animation se joue en même temps partout.
 // - Chaque téléphone garde une copie locale. ntfy.sh oublie les messages après 12 h : si le serveur
 //   n'a plus rien, la copie locale est renvoyée automatiquement.
@@ -12,8 +13,9 @@ const PALETTE = ['#ff4d6d', '#ffb703', '#3a86ff', '#06d6a0', '#8338ec', '#fb5607
 const TEAM = ['#ff4d6d', '#06d6a0', '#3a86ff', '#ffb703', '#8338ec', '#fb5607', '#00bbf9', '#f15bb5'];
 const MAX = 40, MAX_BYTES = 3800;   // ntfy.sh limite un message à 4 Ko
 
-const mine = new Set();   // identifiants de nos propres envois : leur écho ne doit pas écraser un état plus récent
-let st = load(), running = false, pending = null, remoteSeen = false, dirty = false, lastDrawId = null;
+let st = load(), running = false;     // st : ce qui est affiché
+let cur = null;                       // état confirmé par le serveur (null = rien reçu)
+const waiting = new Map();            // nos envois pas encore revenus du serveur : id → { op, msg, failed }
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -49,36 +51,48 @@ function setSync(state) {
   const el = $('rSync'); el.className = 'r-sync ' + state;
   el.lastElementChild.textContent = state === 'on' ? 'Partagé en direct avec tous les téléphones' : state === 'offline' ? 'Hors ligne — modifications gardées sur ce téléphone' : 'Connexion…';
 }
-const live = liveTopic(TOPIC, {
-  onStatus: s => { setSync(s); if (s === 'on' && dirty && live && live.isReady()) publishState(); },
-  onReady: () => { if ((!remoteSeen && st.players.length) || dirty) publishState(); },   // le serveur a oublié : on renvoie la copie locale
-  onMessage: (d, m, ready) => {
-    if (d.k === 'state' && d.s) { remoteSeen = true; if (d.id && mine.has(d.id)) return; apply(sanitize(d.s)); }
-    else if (d.k === 'draw' && d.s && Array.isArray(d.seq)) {
-      remoteSeen = true;
-      const fresh = ready && m.time > Date.now() / 1000 - 20;
-      if (d.id === lastDrawId) return;                       // c'est notre propre tirage, déjà animé
-      if (fresh && !running) playDraw(d.seq.filter(Number.isInteger), sanitize(d.s), d.w);
-      else apply(sanitize(d.s));
-    }
-  },
-});
-function apply(s) {
-  if (running) { pending = s; return; }
+const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+const OPS = {
+  add: (s, o) => { if (typeof o.name === 'string' && s.players.length < MAX && !s.players.some(p => same(p.name, o.name))) s.players.push({ name: o.name, out: false }); },
+  del: (s, o) => { s.players = s.players.filter(p => p.name !== o.name); },
+  out: (s, o) => { const p = s.players.find(x => x.name === o.name); if (p) p.out = !!o.v; },
+  mode: (s, o) => { s.mode = o.v; }, remove: (s, o) => { s.remove = !!o.v; }, teams: (s, o) => { s.teams = o.v; },
+  back: s => { s.players.forEach(p => p.out = false); },
+  clear: s => { s.players = []; s.last = null; },
+  draw: (s, o) => { s.last = o.last; if (o.out) OPS.out(s, { name: o.out, v: true }); },
+};
+function applyOp(s, op) { const n = clone(s); if (op && Object.hasOwn(OPS, op.t)) OPS[op.t](n, op); return sanitize(n); }
+// affichage = état confirmé + nos modifications en route
+function refresh() {
+  if (running) return;                                       // pendant l'animation, rien ne bouge ; on se met à jour à la fin
+  let s = cur || st; if (cur) waiting.forEach(w => { s = applyOp(s, w.op); });
   st = s; save(); renderAll();
 }
-function payload(extra) {
-  const msg = Object.assign({ s: st }, extra);
-  const bytes = new TextEncoder().encode(JSON.stringify(msg)).length;
-  return bytes > MAX_BYTES ? null : msg;
+const newId = () => Date.now().toString(36) + rnd(1e6).toString(36);
+function post(id) {
+  const w = waiting.get(id); w.failed = false;
+  live.publish(w.msg).catch(e => { w.failed = true; netFail(e); });
 }
-function publishState() {
-  const id = Date.now().toString(36) + rnd(1e6).toString(36); mine.add(id);
-  const msg = payload({ k: 'state', id });
-  if (!msg) return toast('Liste trop longue pour être partagée');
-  live.publish(msg).then(() => { dirty = false; }).catch(() => { dirty = true; toast('Pas de connexion : modification gardée sur ce téléphone'); });
+const live = liveTopic(TOPIC, {
+  active: () => onTabNow('roue'),
+  onStatus: s => { setSync(s); if (s === 'on') waiting.forEach((w, id) => { if (w.failed) post(id); }); },
+  onReady: () => { if (!cur && st.players.length) live.publish({ k: 'state', s: st }).catch(netFail); },   // le serveur a oublié : on renvoie la copie locale
+  onMessage: (d, m, ready) => {
+    if (!d.s || !['op', 'state', 'draw'].includes(d.k)) return;
+    const own = waiting.delete(d.id);
+    cur = cur && d.op ? applyOp(cur, d.op) : sanitize(d.s);
+    if (d.k === 'draw' && !own && ready && !running && Array.isArray(d.seq) && m.time > Date.now() / 1000 - 20)
+      playDraw(d.seq.filter(Number.isInteger), d.op && d.op.last);
+    else refresh();
+  },
+});
+function send(op, extra) {   // extra : le tirage (séquence de la lumière)
+  const id = newId(), msg = Object.assign({ k: 'op', id, op, s: applyOp(st, op) }, extra);
+  if (new TextEncoder().encode(JSON.stringify(msg)).length > MAX_BYTES) { toast('Liste trop longue pour être partagée'); return false; }
+  waiting.set(id, { op, msg }); post(id);
+  return true;
 }
-function commit() { save(); renderAll(); publishState(); }
+function commit(op) { if (send(op)) { st = applyOp(st, op); save(); renderAll(); } }
 
 // ---- grille
 function drawGrid() {
@@ -124,22 +138,20 @@ async function chase(seq) {
 }
 
 // ---- jouer un tirage (le sien ou celui reçu d'un autre téléphone)
-async function playDraw(seq, next, winnerIdx, own) {
+async function playDraw(seq, last) {
   running = true; renderControls();
   $('rResultWrap').classList.remove('open');
   cells().forEach(c => { c.classList.remove('hot', 'won', 'lost'); c.style.removeProperty('--t'); c.removeAttribute('data-team'); });
   $('rStage').classList.add('running');
   await chase(seq);
-  if (Number.isInteger(winnerIdx)) {
-    cells().forEach((c, k) => { c.classList.remove('hot'); c.classList.add(k === winnerIdx ? 'won' : 'lost'); });
+  const win = last && last.type === 'solo' ? active().findIndex(p => p.name === last.name) : -1;
+  if (win >= 0) {
+    cells().forEach((c, k) => { c.classList.remove('hot'); c.classList.add(k === win ? 'won' : 'lost'); });
     await wait(reduce() ? 0 : 900);              // on laisse voir la case gagnante avant de la retirer
   }
   $('rStage').classList.remove('running');
   running = false;
-  // tirage d'un autre téléphone : un état reçu pendant l'animation est plus récent, on le garde.
-  // notre propre tirage : un état reçu pendant l'animation peut être l'écho d'une ancienne modification, on l'ignore.
-  st = (!own && pending) ? pending : next; pending = null;
-  save(); buzz([18, 50, 18]); renderAll(); confetti();
+  buzz([18, 50, 18]); refresh(); confetti();
 }
 
 // ---- confettis
@@ -209,9 +221,9 @@ function renderPlayers() {
     const nm = document.createElement('span'); nm.textContent = p.name;
     name.append(av, nm);
     name.title = p.out ? 'Remettre dans le tirage' : 'Sortir du tirage';
-    name.onclick = () => { if (running) return; const q = st.players.find(x => x.name === p.name); if (q) { q.out = !q.out; commit(); } };
+    name.onclick = () => { if (running) return; commit({ t: 'out', name: p.name, v: !p.out }); };
     const x = document.createElement('button'); x.className = 'r-chip-x'; x.setAttribute('aria-label', 'Supprimer ' + p.name); x.textContent = '×';
-    x.onclick = () => { if (running) return; st.players = st.players.filter(q => q.name !== p.name); commit(); };
+    x.onclick = () => { if (running) return; commit({ t: 'del', name: p.name }); };
     c.append(name, x); chips.appendChild(c);
   });
   const n = active().length;
@@ -239,37 +251,32 @@ $('rAdd').onsubmit = e => {
   if (!name || running) return;
   if (st.players.length >= MAX) return toast('Maximum ' + MAX + ' joueurs');
   if (st.players.some(p => p.name.toLowerCase() === name.toLowerCase())) return toast(name + ' est déjà dans la liste');
-  st.players.push({ name, out: false });
-  inp.value = ''; commit(); buzz(8);
+  inp.value = ''; buzz(8);
+  commit({ t: 'add', name });
 };
-document.querySelectorAll('.r-mode-b').forEach(b => b.onclick = () => { if (running || st.mode === b.dataset.mode) return; st.mode = b.dataset.mode; commit(); });
-$('rRemove').onchange = e => { if (running) { e.target.checked = st.remove; return; } st.remove = e.target.checked; commit(); };
-$('rTeamMinus').onclick = () => { if (running) return; st.teams = Math.max(2, Math.min(st.teams, active().length, 8) - 1); commit(); };
-$('rTeamPlus').onclick = () => { if (running) return; st.teams = Math.min(8, Math.max(2, active().length), Math.min(st.teams, 8) + 1); commit(); };
-$('rBack').onclick = () => { if (running) return; st.players.forEach(p => p.out = false); commit(); };
-$('rClear').onclick = () => { if (running || !confirm('Effacer toute la liste de joueurs, pour tout le monde ?')) return; st = Object.assign(blank(), { mode: st.mode, teams: st.teams, remove: st.remove }); commit(); };
+document.querySelectorAll('.r-mode-b').forEach(b => b.onclick = () => { if (running || st.mode === b.dataset.mode) return; commit({ t: 'mode', v: b.dataset.mode }); });
+$('rRemove').onchange = e => { if (running) { e.target.checked = st.remove; return; } commit({ t: 'remove', v: e.target.checked }); };
+$('rTeamMinus').onclick = () => { if (running) return; const t = Math.max(2, Math.min(st.teams, active().length, 8) - 1); commit({ t: 'teams', v: t }); };
+$('rTeamPlus').onclick = () => { if (running) return; const t = Math.min(8, Math.max(2, active().length), Math.min(st.teams, 8) + 1); commit({ t: 'teams', v: t }); };
+$('rBack').onclick = () => { if (running) return; commit({ t: 'back' }); };
+$('rClear').onclick = () => { if (running || !confirm('Effacer toute la liste de joueurs, pour tout le monde ?')) return; commit({ t: 'clear' }); };
 
 $('rSpin').onclick = () => {
   const list = active(), n = list.length;
   if (running || !n) return;
-  const next = clone(st); let seq, w;
+  let seq, op;
   if (st.mode === 'solo') {
-    w = rnd(n); seq = makeSeq(w, 26 + rnd(8), n);
-    next.last = { type: 'solo', name: list[w].name };
-    if (st.remove) next.players.forEach(p => { if (p.name === list[w].name) p.out = true; });
+    const w = rnd(n), name = list[w].name; seq = makeSeq(w, 26 + rnd(8), n);
+    op = { t: 'draw', last: { type: 'solo', name }, out: st.remove ? name : null };
   } else {
-    const k = Math.max(2, Math.min(st.teams, n, 8));
+    const k = Math.max(2, Math.min(st.teams, n, 8)), teams = Array.from({ length: k }, () => []);
     seq = makeSeq(rnd(n), 16, n);
-    const teams = Array.from({ length: k }, () => []);
     shuffle(list).forEach((p, idx) => teams[idx % k].push(p.name));
-    next.last = { type: 'teams', teams };
+    op = { t: 'draw', last: { type: 'teams', teams } };
   }
-  lastDrawId = Date.now().toString(36) + rnd(1e6).toString(36);
-  const msg = Object.assign({ k: 'draw', id: lastDrawId, seq, w, s: next });
-  if (new TextEncoder().encode(JSON.stringify(msg)).length <= MAX_BYTES)
-    live.publish(msg).catch(() => { dirty = true; toast('Pas de connexion : tirage gardé sur ce téléphone'); });
+  if (!send(op, { k: 'draw', seq })) return;
   buzz(10);
-  playDraw(seq, next, w, true);
+  playDraw(seq, op.last);
 };
 
 setSync('wait');

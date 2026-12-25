@@ -2,12 +2,12 @@
 const $ = id => document.getElementById(id);
 
 let toastTimer = null;
-function toast(msg) {
+function toast(msg, ms = 2000) {
   const t = $('toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 
 // Petite vibration sur mobile (ignorée si non supportée)
@@ -48,6 +48,11 @@ function tweenText(el, to, fmt, ms = 450) {
   const side = $('side'), scrim = $('scrim');
   const tabs = [...document.querySelectorAll('.tab')];
   const close = () => { side.classList.remove('open'); scrim.classList.remove('show'); };
+  // Dernier jeu ouvert : relancé depuis l'écran d'accueil du téléphone, le site revient sur la partie en cours
+  function remember() { try { localStorage.setItem('last_tab', JSON.stringify({ t: document.body.dataset.tab, at: Date.now() })); } catch {} }
+  function recall() { try { const l = JSON.parse(localStorage.getItem('last_tab')); return l && Date.now() - l.at < 3 * 3600e3 && document.getElementById('mod-' + l.t) ? l.t : ''; } catch { return ''; } }
+  addEventListener('pagehide', remember);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) remember(); });
   function show(name, push) {
     const mod = document.getElementById('mod-' + name) || document.querySelector('.module');
     name = mod.id.slice(4);
@@ -55,10 +60,12 @@ function tweenText(el, to, fmt, ms = 450) {
     tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
     const title = mod.dataset.title || name;
     $('topTitle').textContent = title; document.title = title === 'Accueil' ? 'C’est la folie' : title + ' – C’est la folie';
-    document.body.dataset.tab = name;
+    const moved = document.body.dataset.tab !== name;
+    document.body.dataset.tab = name; remember();
     if (push) window.scrollTo(0, 0);
     if (push && location.hash.slice(1).split('/')[0] !== name) history.replaceState(null, '', '#' + name);
     close();
+    if (moved) dispatchEvent(new Event('tabchange'));   // les jeux ouvrent ou ferment leur connexion
   }
   tabs.forEach(t => t.onclick = () => show(t.dataset.tab, true));
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go, true));
@@ -68,6 +75,7 @@ function tweenText(el, to, fmt, ms = 450) {
   // l'adresse peut contenir une précision après « / » (ex. #mw/ABCD = rejoindre la partie ABCD)
   const tabOf = () => decodeURIComponent(location.hash.slice(1)).split('/')[0];
   addEventListener('hashchange', () => show(tabOf()));
+  if (!tabOf() && recall()) history.replaceState(null, '', '#' + recall());
   show(tabOf() || tabs[0].dataset.tab);
 
   // Gestes : glisser depuis le bord gauche pour ouvrir, glisser le menu vers la gauche pour fermer
@@ -97,59 +105,109 @@ function tweenText(el, to, fmt, ms = 450) {
   });
 })();
 
+// ===== Écran allumé : pour celui qui mène la partie (hôte, narrateur) =====
+// Sans ça, son téléphone se verrouille tout seul et toute la partie l'attend.
+const keepAwake = (() => {
+  const wants = new Set(); let lock = null, asking = false;
+  async function sync() {
+    if (!navigator.wakeLock || document.hidden || asking) return;
+    if (!wants.size) { if (lock) { const l = lock; lock = null; l.release().catch(() => {}); } return; }
+    if (lock) return;
+    asking = true;
+    try { const l = await navigator.wakeLock.request('screen'); lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; }); } catch {}
+    asking = false;
+    if (!wants.size) sync();
+  }
+  document.addEventListener('visibilitychange', sync);
+  return (who, on) => { if (wants.has(who) === !!on) return; on ? wants.add(who) : wants.delete(who); sync(); };
+})();
 
 // ===== Canal temps réel partagé (ntfy.sh) =====
-// Deux connexions en parallèle (aucune coupure si l'une tombe), relance immédiate,
-// surveillance toutes les 0,5 s. Chaque message n'est traité qu'une fois (identifiant unique).
-function liveTopic(url, { onMessage, onStatus, onReady }) {
-  const seen = new Set(), links = [{}, {}];
-  let ready = false, readyT = null, closed = false;
-  const isOpen = l => l.es && l.es.readyState === 1;
-  const status = () => onStatus && onStatus(links.some(isOpen) ? 'on' : navigator.onLine === false ? 'offline' : 'wait');
-  function open(l) {
-    if (closed) return;
-    if (l.es) l.es.close();
-    l.last = Date.now();
-    const es = l.es = new EventSource(url + '/sse?since=all');
-    const alive = () => { if (l.es === es) l.last = Date.now(); };
-    es.onopen = () => {
-      if (l.es !== es) return; l.fails = 0; alive(); status();
-      // « prêt » = l'historique a fini d'arriver (plus de message depuis 1,2 s)
-      if (!ready) { clearTimeout(readyT); readyT = setTimeout(() => { ready = true; onReady && onReady(); }, 1200); }
-    };
-    es.addEventListener('keepalive', alive);
-    es.onmessage = ev => {
+// ntfy.sh limite chaque adresse internet, donc chaque Wi-Fi : 30 connexions ouvertes, 60 requêtes d'affilée
+// (puis une toutes les 5 s) et 250 messages par jour. D'où : une seule connexion par téléphone, seulement pour
+// le jeu affiché (option active), et des relances de plus en plus espacées.
+// Téléphone verrouillé ou Safari quitté : la connexion est morte mais paraît ouverte. Au retour on la rouvre
+// toujours, et le serveur renvoie tout l'historique ; chaque message n'est traité qu'une fois (identifiant unique).
+function liveTopic(url, { onMessage, onStatus, onReady, active }) {
+  const seen = new Set(), wakers = new Set();
+  let es = null, last = 0, openedAt = 0, fails = 0, retryAt = 0;
+  let ready = false, readyT = null, closed = false, lastTick = Date.now(), tail = Promise.resolve();
+  const wanted = () => !closed && (!active || active());
+  const isOpen = () => !!es && es.readyState === 1;
+  const status = () => onStatus && onStatus(isOpen() ? 'on' : navigator.onLine === false ? 'offline' : 'wait');
+  // « prêt » = l'historique a fini d'arriver (plus de message depuis 1,2 s)
+  const settle = () => { if (ready) return; clearTimeout(readyT); readyT = setTimeout(() => { ready = true; onReady && onReady(); }, 1200); };
+  function drop() { if (es) { es.close(); es = null; } }
+  function open() {
+    drop();
+    if (!wanted()) return;
+    last = openedAt = Date.now();
+    const s = es = new EventSource(url + '/sse?since=all');
+    const alive = () => { if (es === s) last = Date.now(); };
+    s.onopen = () => { if (es !== s) return; fails = 0; alive(); status(); settle(); };
+    s.addEventListener('keepalive', alive);
+    s.onmessage = ev => {
       alive();
       let m; try { m = JSON.parse(ev.data); } catch { return; }
       if (!m.id || seen.has(m.id)) return; seen.add(m.id);
-      if (!ready) { clearTimeout(readyT); readyT = setTimeout(() => { ready = true; onReady && onReady(); }, 1200); }
+      settle();
       let d; try { d = JSON.parse(m.message); } catch { return; }
       onMessage(d, m, ready);
     };
-    es.onerror = () => {
-      if (l.es !== es) return;
-      es.close(); l.fails = (l.fails || 0) + 1;
-      l.retryAt = Date.now() + (l.fails === 1 ? 0 : Math.min(100 * 2 ** (l.fails - 2), 3000));
+    s.onerror = () => {
+      if (es !== s) return;
+      drop(); fails++;
+      if (!ready) clearTimeout(readyT);
+      retryAt = Date.now() + Math.min(300 * 2 ** (fails - 1), 15000) * (1 + Math.random() * .3);
       status();
-      if (l.fails === 1) open(l);
     };
   }
-  const all = force => links.forEach(l => { if (force || !isOpen(l)) { l.fails = 0; open(l); } });
+  function wake(force) {   // retour sur la page : on repart d'une connexion neuve
+    if (closed) return;
+    wakers.forEach(f => f()); wakers.clear();
+    if (!wanted()) return;
+    if (force || !isOpen()) { fails = 0; open(); }
+  }
   const watch = setInterval(() => {
+    const now = Date.now(), gap = now - lastTick; lastTick = now;
     if (document.hidden || closed) return;
-    const now = Date.now();
-    links.forEach(l => {
-      if (!l.es || (l.es.readyState === 2 && now >= (l.retryAt || 0))) open(l);
-      else if (l.es.readyState === 1 && now - l.last > 70000) open(l);
-    });
+    if (!wanted()) { if (es) { drop(); status(); } return; }
+    if (gap > 5000) return wake(true);                                      // le téléphone dormait
+    if (!es) { if (now >= retryAt) open(); }
+    else if (es.readyState === 1 ? now - last > 60000 : now - openedAt > 12000) open();   // muette, ou n'aboutit pas
   }, 500);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !closed) all(false); });
-  addEventListener('online', () => { if (!closed) all(true); });
-  addEventListener('offline', () => { if (!closed) status(); });
-  all(true);
+  const onVis = () => { if (!document.hidden) wake(true); };   // même après une seconde : rien ne dit que la connexion a survécu
+  const onShow = e => { if (e.persisted) wake(true); };
+  const onNet = () => wake(true), onTab = () => { if (!wanted()) { if (es) { drop(); status(); } } else if (!es) { fails = 0; open(); } };
+  document.addEventListener('visibilitychange', onVis);
+  addEventListener('pageshow', onShow); addEventListener('online', onNet); addEventListener('offline', status); addEventListener('tabchange', onTab);
+  // Envoi : dans l'ordre, et réessayé tant que ça ne passe pas (verrouillage pendant l'envoi, réseau coupé, serveur saturé)
+  const pause = ms => new Promise(r => { const t = setTimeout(r, ms); wakers.add(() => { clearTimeout(t); r(); }); });
+  async function post(body) {
+    for (let i = 0; ; i++) {
+      let r = null, info = null;
+      try { r = await fetch(url, { method: 'POST', body, keepalive: true }); } catch {}
+      if (r && r.ok) return;
+      if (r) try { info = await r.json(); } catch {}
+      if (r && r.status === 429 && info && info.code === 42908) throw Object.assign(new Error('quota'), { quota: true });
+      if ((r && r.status !== 429 && r.status < 500) || i >= 7) throw new Error(r ? r.status : 'réseau');
+      await pause(r && r.status === 429 ? 6000 : Math.min(500 * 2 ** i, 8000));
+    }
+  }
+  open();
   return {
-    publish: obj => fetch(url, { method: 'POST', body: JSON.stringify(obj) }).then(r => { if (!r.ok) throw new Error(r.status); }),
+    publish: obj => { const body = JSON.stringify(obj), p = tail.then(() => post(body)); tail = p.catch(() => {}); return p; },
     isReady: () => ready,
-    close: () => { closed = true; clearInterval(watch); clearTimeout(readyT); links.forEach(l => l.es && l.es.close()); },
+    close: () => {
+      closed = true; clearInterval(watch); clearTimeout(readyT); drop();
+      document.removeEventListener('visibilitychange', onVis);
+      removeEventListener('pageshow', onShow); removeEventListener('online', onNet); removeEventListener('offline', status); removeEventListener('tabchange', onTab);
+    },
   };
+}
+const onTabNow = name => document.body.dataset.tab === name;
+// message à afficher quand un envoi a définitivement échoué
+function netFail(e) {
+  if (e && e.quota) toast('Limite du jour atteinte sur ce Wi-Fi. Coupez le Wi-Fi et passez en 4G ou 5G.', 6000);
+  else toast('Pas de connexion, réessaie');
 }
