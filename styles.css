@@ -887,3 +887,36 @@ body[data-tab="lg"] .lg:has(.lg-all){padding-bottom:84px}
 .lg-all .lg-cards{gap:10px}
 .lg-mini.out{opacity:.42}.lg-mini.out b{text-decoration:line-through}
 .lg-mini em{font-style:normal;font-size:.8rem;font-weight:700;color:var(--red)}
+
+/* Loup-Garou : écrans du narrateur (ce qu'il dit, qui il touche, un bouton) */
+.lg-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.lg-top .lg-all-b{width:auto;min-height:44px;padding:0 14px;border-color:var(--rule)}
+.lg-top b,.lg-log b,.lg-say p,.lg-stepbox b{font-variant-numeric:lining-nums!important}
+.lg-top b{font:700 1.9rem/1 "Cormorant Garamond",Georgia,serif;color:var(--bone)}
+.lg-top span{display:block;margin-top:5px;font:600 .86rem "Manrope",sans-serif;color:var(--dim)}
+.lg-dots{margin:12px 0 4px}
+.lg-stepbox b{font-size:1.5rem!important;line-height:1.1}
+.lg-stepbox p{font-size:1.12rem!important;color:var(--bone)!important;font-style:normal!important}
+.lg-say{margin:12px 0;padding:12px 14px 14px;background:#1b1917;border-radius:2px}
+.lg-say span{display:block;font:600 .82rem "Manrope",sans-serif;color:var(--dim);margin-bottom:4px}
+.lg-say p{font:600 1.36rem/1.28 "Cormorant Garamond",Georgia,serif;color:var(--bone)}
+.lg-do{font:700 1rem "Manrope",sans-serif;color:var(--bone);margin:16px 0 8px}
+.lg-do small{display:block;font-weight:500;font-size:.84rem;color:var(--dim);margin-top:3px}
+.lg-pick.many{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lg-pick.many button{padding-left:4px;padding-right:4px;overflow:hidden;text-overflow:ellipsis}
+.lg-go-2{background:transparent!important;border:1px solid var(--dim)!important;color:var(--bone)!important}
+.lg-go+.lg-go{margin-top:10px}
+.lg-all:not(.open){display:flex;gap:10px}
+.lg-all:not(.open) .lg-go{flex:1;margin:0;min-height:54px}
+.lg-all-u{flex:none;min-height:54px;padding:0 16px;color:var(--bone);font:700 1.12rem "Cormorant Garamond",Georgia,serif;border:1px solid var(--rule);border-radius:2px}
+.lg-log{padding:10px 0;border-bottom:1px solid var(--rule)}
+.lg-log b{font:700 1.2rem "Cormorant Garamond",Georgia,serif;color:var(--bone)}
+.lg-log p{font:500 .95rem/1.45 "Manrope",sans-serif;color:var(--bone);margin-top:3px}
+.lg-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;text-align:center}
+.lg-sum .lg-ico{width:64px;height:auto;margin:0 auto}
+.lg-sum b{display:block;font:600 .84rem/1.2 "Manrope",sans-serif;color:var(--bone);margin-top:4px}
+
+/* Mystère White, Anime : recommencer ou arrêter pendant la partie */
+.mw-again{margin-top:26px;padding-top:16px;border-top:2px solid currentColor}
+.mw-again button{display:block;width:100%;min-height:48px;margin-top:8px;border:2px solid currentColor;border-radius:12px;font:700 .98rem "Manrope",sans-serif;color:inherit;background:transparent}
+.anime .mw-again,.anime .mw-again button{border-color:rgba(255,255,255,.28)}

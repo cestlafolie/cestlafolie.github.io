@@ -85,10 +85,11 @@ function render() {
   if (S.mode === 'player') return playerView();
   const g = S.g;
   if (!g) return setup();
+  bar = '';
   ({ deal, handoff, cards, night, morning, hunter, mayor, day, verdict, end })[g.phase]();
   // le narrateur peut ouvrir toutes les cartes à n'importe quel moment
   mountAll(['deal', 'handoff', 'cards', 'end'].includes(g.phase) ? '' : allCardsHTML());
-  const at = [g.phase, g.night, g.step, g.di].join(); if (lastAt && at !== lastAt) scrollTo(0, 0); lastAt = at;   // nouvelle étape : on repart du haut
+  const at = [g.phase, g.night, g.step, g.di, /Continuer/.test(bar)].join(); if (lastAt && at !== lastAt) scrollTo(0, 0); lastAt = at;   // nouvelle étape : on repart du haut
   if (S.mode === 'host') pushStatus();
 }
 function home() {
@@ -100,10 +101,12 @@ function home() {
 
 const pickNarr = (list, cur) => `<div class="lg-pick">${list.map(p => `<button data-a="narr" data-v="${esc(p.id)}" class="${p.id === cur ? 'on' : ''}">${esc(p.name)}</button>`).join('')}</div>
     ${list.length > 1 ? '<button class="lg-link" data-a="narr-rnd">Tirer le narrateur au hasard</button>' : ''}`;
+let editRoles = false;
+V.addEventListener('toggle', e => { if (e.target.matches?.('.lg-edit')) editRoles = e.target.open; }, true);
 function setup() {
   const host = S.mode === 'host';
   if (host) S.players = others().map(p => p.name);   // d'abord compter les joueurs connectés
-  const c = cfg(), v = nVill(c), w = wolfCount(c), ok = n() >= 5 && v >= 0 && w >= 1 && w < n() - w;
+  const c = cfg(), v = nVill(c), ok = canStart(c);
   const url = host ? location.origin + location.pathname + '#lg/' + S.online.code : '';
   V.innerHTML = `<button class="lg-back" data-a="m-back">‹ ${host ? 'Quitter la partie' : 'Changer de mode'}</button>
     ${host ? `${netLine()}
@@ -118,21 +121,30 @@ function setup() {
     ${S.players.length ? `<h3 class="lg-h">Qui est le narrateur ?</h3>
     <p class="lg-muted">Il ne reçoit pas de carte. ${S.narr ? 'Touche encore son prénom pour annuler.' : 'Si personne n’est choisi, c’est quelqu’un en dehors de la liste.'}</p>
     ${pickNarr(S.players.map(p => ({ id: p, name: p })), S.narr)}` : ''}`}
-    <h3 class="lg-h">Rôles ${S.custom ? '<button class="lg-link" data-a="auto">revenir aux rôles conseillés</button>' : '<small>conseillés pour ' + n() + ' joueurs</small>'}</h3>
+    ${n() >= 5 ? `<h3 class="lg-h">Les cartes <small>${S.custom ? 'choisies par toi' : 'conseillées pour ' + n() + ' joueurs'}</small></h3>
+    <div class="lg-sum">${[...WOLVES, ...SPECIAL].filter(r => c[r] > 0).map(r => [r, c[r]]).concat(v > 0 ? [['villageois', v]] : []).map(([r, k]) => `<div>${icon(r)}<b>${k > 1 ? k + ' × ' : ''}${ROLES[r].n}</b></div>`).join('')}</div>` : ''}
+    <details class="lg-rules lg-edit"${editRoles ? ' open' : ''}><summary>Changer les rôles</summary>
+    ${S.custom ? '<button class="lg-link" data-a="auto">Revenir aux rôles conseillés</button>' : ''}
     <div class="lg-roles">${[...WOLVES, ...SPECIAL].map(r => `<div class="lg-role">${icon(r)}<span>${ROLES[r].n}</span><div class="lg-step"><button data-a="r-" data-r="${r}">−</button><b>${c[r]}</b><button data-a="r+" data-r="${r}">+</button></div></div>`).join('')}
-      <div class="lg-role">${icon('villageois')}<span>Villageois</span><div class="lg-step"><b>${Math.max(0, v)}</b></div></div></div>
+      <div class="lg-role">${icon('villageois')}<span>Villageois</span><div class="lg-step"><b>${Math.max(0, v)}</b></div></div></div></details>
     ${n() >= 5 && !ok ? `<p class="lg-warn">${v < 0 ? 'Trop de rôles pour le nombre de joueurs.' : 'Il faut au moins 1 loup, et moins de loups que de villageois.'}</p>` : ''}
     <button class="lg-go" data-a="start"${ok ? '' : ' disabled'}>${n() < 5 ? `Il manque ${5 - n()} joueur${n() < 4 ? 's' : ''} pour commencer` : 'Distribuer les rôles'}</button>
     <details class="lg-rules"><summary>Les rôles</summary>${[...WOLVES, 'villageois', ...SPECIAL].map(r => `<p>${icon(r, 'sm')}<b>${ROLES[r].n}</b> : ${ROLES[r].d}</p>`).join('')}</details>`;
 }
 
+const canStart = c => n() >= 5 && nVill(c) >= 0 && wolfCount(c) >= 1 && wolfCount(c) < n() - wolfCount(c);
 function start() {
+  if (S.mode === 'host') S.players = others().map(p => p.name);
   const c = cfg(), deck = [];
+  if (!canStart(c)) {   // des joueurs sont partis depuis la dernière partie : on revient aux réglages
+    S.g = null; S.undo = []; showAll = false; save(); if (S.mode === 'host') { R.lastSt = ''; R.chan?.publish({ k: 'lobby' }).catch(netFail); }
+    toast(n() < 5 ? 'Il faut au moins 5 joueurs' : 'Les rôles ne correspondent plus au nombre de joueurs', 3500); return render();
+  }
   Object.entries(c).forEach(([r, k]) => { for (let i = 0; i < k; i++) deck.push(r); });
   while (deck.length < n()) deck.push('villageois');
   const roles = shuffle(deck);
   if (S.mode === 'host') return hostStart(roles);
-  S.g = newGame(inGame(), roles, 'deal');
+  S.g = newGame(inGame(), roles, 'deal'); S.undo = []; showAll = false;
   save(); render();
 }
 
@@ -146,7 +158,7 @@ const miniCard = (p, extra = '') => `<div class="lg-mini lg-c-${ROLES[p.role].ca
 function cards() {
   const g = S.g;
   V.innerHTML = `<div class="lg-night"><span>Avant la première nuit</span><b>Les cartes des joueurs</b></div>
-    <p class="lg-muted">${S.mode === 'host' ? 'Chaque joueur voit sa carte sur son téléphone. Toi, tu les vois toutes.' : 'Narrateur, voici la carte de chacun.'} Tu pourras les revoir à tout moment avec le bouton « Toutes les cartes ».</p>
+    <p class="lg-muted">${S.mode === 'host' ? 'Chaque joueur voit sa carte sur son téléphone. Toi, tu les vois toutes.' : 'Narrateur, voici la carte de chacun.'} Tu pourras les revoir à tout moment avec le bouton « Cartes et suivi ».</p>
     <div class="lg-cards">${g.p.map(p => miniCard(p)).join('')}</div>
     <button class="lg-go" data-a="to-night1">Commencer la nuit</button><button class="lg-link" data-a="quit">Arrêter la partie</button>`;
 }
@@ -154,13 +166,17 @@ function handoff() {   // un seul téléphone : tout le monde a vu sa carte, le 
   V.innerHTML = `<p class="lg-k">Tout le monde a vu sa carte</p><div class="lg-pass"><span>Donne le téléphone ${S.narr ? 'à' : 'au'}</span><b>${S.narr ? esc(S.narr) : 'narrateur'}</b></div>
     <button class="lg-go" data-a="to-cards">Je suis le narrateur, voir les cartes</button><button class="lg-link" data-a="quit">Arrêter la partie</button>`;
 }
-function allCardsHTML() {   // toutes les cartes, à tout moment de la partie (téléphone du narrateur)
+function allCardsHTML() {   // barre du bas : annuler, et tout ce qu'il faut savoir sur la partie (cartes, déroulé, recommencer)
   const g = S.g;
-  if (!showAll) return '<div class="lg-all"><button class="lg-all-b" data-a="all">Toutes les cartes</button></div>';
+  if (!showAll) return `<div class="lg-all">${(S.undo || []).length ? '<button class="lg-all-u" data-a="undo">Annuler</button>' : ''}${bar}</div>`;
   const tag = i => [isMayor(i) && g.p[i].role !== 'maire' ? 'Maire' : '', g.lovers && g.lovers.includes(i) ? 'Amoureux' : '', g.p[i].role === 'sauvage' && g.wild ? 'Devenu loup' : '', g.model === i && !g.wild ? 'Modèle de l’Enfant Sauvage' : '', g.p[i].alive ? '' : 'Mort'].filter(Boolean).map(t => `<em>${t}</em>`).join('');
-  return `<div class="lg-all open"><div class="lg-all-in"><div class="lg-all-h"><b>Toutes les cartes</b><button data-a="all">Fermer</button></div>
+  return `<div class="lg-all open"><div class="lg-all-in"><div class="lg-all-h"><b>Cartes et suivi</b><button data-a="all">Fermer</button></div>
     <div class="lg-cards">${g.p.map((p, i) => miniCard(p, tag(i))).join('')}</div>
-    ${g.p.some(p => p.role === 'sorciere') ? `<p class="lg-muted">Sorcière : potion de vie ${g.life ? 'disponible' : 'utilisée'}, potion de mort ${g.poison ? 'disponible' : 'utilisée'}.</p>` : ''}</div></div>`;
+    ${g.p.some(p => p.role === 'sorciere') ? `<p class="lg-muted">Sorcière : potion de vie ${g.life ? 'disponible' : 'utilisée'}, potion de mort ${g.poison ? 'disponible' : 'utilisée'}.</p>` : ''}
+    ${logHTML()}
+    <h3 class="lg-h">Recommencer</h3>
+    <button class="lg-go lg-go-2" data-a="restart">Nouvelle partie, mêmes joueurs</button>
+    <button class="lg-go lg-go-2" data-a="quit">${S.mode === 'host' ? 'Arrêter et revenir au salon' : 'Arrêter et changer les joueurs'}</button></div></div>`;
 }
 function deal() {
   const g = S.g, p = g.p[g.di];
@@ -188,76 +204,83 @@ function steps() {
   s.push('loups');
   if (has('grandloup') && !g.wolfDied) s.push('grandloup');
   if (has('loupblanc') && g.night % 2 === 0 && alive().some(i => isWolf(i) && roleOf(i) !== 'loupblanc')) s.push('loupblanc');
-  if (pw('sorciere') && (g.life || g.poison)) s.push('sorciere');
+  if (pw('sorciere')) { if (g.life) s.push('vie'); if (g.poison) s.push('mort'); }   // deux questions, l'une après l'autre
   return s;
 }
-function pick(list, act, sel, label) {
-  return `<div class="lg-pick">${list.map(i => `<button data-a="${act}" data-i="${i}" class="${(Array.isArray(sel) ? sel.includes(i) : sel === i) ? 'on' : ''}">${esc(nameOf(i))}</button>`).join('')}</div>${label || ''}`;
+// ----- écrans du narrateur : toujours pareil -----
+// 1. ce qu'il dit à voix haute   2. qui il touche   3. un seul bouton pour continuer
+const the = r => ({ loup: 'un ', villageois: 'un ', voyante: 'la ', sorciere: 'la ', petite: 'la ', idiot: 'l’', sauvage: 'l’', ancetre: 'l’' }[r] ?? (r === 'cupidon' ? '' : 'le ')) + ROLES[r].n;   // la Voyante, un Loup-Garou, l'Ancêtre
+const list_ = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' et ' + a[a.length - 1];
+const names = a => list_(a.map(i => esc(nameOf(i))));
+const say = t => `<div class="lg-say"><span>Dis à voix haute</span><p>«\u00a0${t}\u00a0»</p></div>`;
+const top = title => { const al = alive(), w = al.filter(isWolf).length; return `<div class="lg-top"><div><b>${title}</b><span>${al.length} en vie, dont ${w} loup${w > 1 ? 's' : ''}</span></div><button class="lg-all-b" data-a="all">Cartes et suivi</button></div>`; };
+let bar = '';   // le bouton principal, toujours en bas de l'écran
+const main = (a, txt, o = {}) => { bar = `<button class="lg-go${o.soft ? ' lg-go-2' : ''}"${a ? ` data-a="${a}"` : ''}${o.i != null ? ` data-i="${o.i}"` : ''}${o.off ? ' disabled' : ''}>${txt}</button>`; };
+function pick(list, act, sel, label = x => x) {
+  return `<div class="lg-pick${list.length > 10 ? ' many' : ''}">${list.map(i => `<button data-a="${act}" data-i="${i}" class="${(Array.isArray(sel) ? sel.includes(i) : sel === i) ? 'on' : ''}">${label(esc(nameOf(i)))}</button>`).join('')}</div>`;
 }
-const box = (r, title, say) => `<div class="lg-stepbox">${icon(r)}<div><b>${title}</b><p>« ${say} »</p></div></div>`;
-const nextBtn = (txt, ok = true) => `<button class="lg-go" data-a="next"${ok ? '' : ' disabled'}>${txt}</button>`;
+const who = (r, title, list) => `<div class="lg-stepbox">${icon(r)}<div><b>${title}</b><p>${list.length > 1 ? 'Ce sont ' : 'C’est '}${names(list)}</p></div></div>`;
+// une étape de la nuit. need : il faut toucher quelqu'un ; none : texte du bouton quand on ne touche personne
+function step({ r, title, list = [r], a, ask, from, act, sel, need = 1, none, b, extra = '', go = 'next', label }) {
+  const n0 = Array.isArray(sel) ? sel.length : sel === null || sel === undefined ? 0 : 1, done = n0 >= need || !from.length;
+  if (done) main(go, 'Continuer'); else if (none) main(go, none, { soft: true }); else main(go, need > 1 ? 'Touche deux prénoms' : 'Touche un prénom', { off: true });
+  // une fois le choix fait, la phrase suivante prend la place de la première : rien à chercher plus bas
+  return who(r, title, list) + (done ? extra + (b ? say(b) : '') : say(a)) +
+    (from.length ? `<h4 class="lg-do">${done ? 'Pour changer d’avis, touche un autre prénom' : ask}${!done && none && b ? ` <small>Personne ? Dis «\u00a0${b}\u00a0», puis touche le bouton du bas.</small>` : ''}</h4>${pick(from, act, sel, label)}` : '');
+}
 function night() {
-  const g = S.g, st = steps(), cur = st[g.step];
-  const head = `<div class="lg-night"><span>Nuit ${g.night}</span><b>Le village s’endort…</b></div><div class="lg-dots">${st.map((x, k) => `<i class="${k < g.step ? 'done' : k === g.step ? 'on' : ''}"></i>`).join('')}</div>`;
-  const al = alive(), victims = [g.victim, g.gmVictim].filter(x => x !== null);
-  let body = '';
-  if (cur === 'voleur') {
-    body = box('voleur', 'Le Voleur se réveille', 'Voleur, veux-tu voler le rôle d’un joueur ?') +
-      pick(al.filter(i => roleOf(i) !== 'voleur'), 'steal', g.tmpSteal ?? null) + nextBtn(g.tmpSteal != null ? 'Voler ce rôle' : 'Ne rien voler');
-  } else if (cur === 'cupidon') {
-    const sel = g.tmp || [];
-    body = box('cupidon', 'Cupidon se réveille', 'Cupidon, désigne les deux amoureux.') +
-      pick(al, 'tmp2', sel) + `<button class="lg-go" data-a="cupi-ok"${sel.length === 2 ? '' : ' disabled'}>Valider les amoureux</button>
-      <div class="lg-lovers">${icon('amoureux')}<p class="lg-muted">Puis : « Les amoureux, ouvrez les yeux et reconnaissez-vous. »</p></div>`;
-  } else if (cur === 'sauvage') {
-    body = box('sauvage', 'L’Enfant Sauvage se réveille', 'Enfant Sauvage, choisis ton modèle.') +
-      pick(al.filter(i => roleOf(i) !== 'sauvage'), 'model', g.model) + nextBtn('L’Enfant Sauvage se rendort', g.model !== null);
-  } else if (cur === 'garde') {
-    body = box('garde', 'Le Garde se réveille', 'Garde, qui veux-tu protéger cette nuit ?') +
-      pick(al.filter(i => i !== g.lastGuard), 'guard', g.guard) +
-      (g.lastGuard !== null ? `<p class="lg-muted">${esc(nameOf(g.lastGuard))} a été protégé la nuit dernière : impossible deux fois de suite.</p>` : '') + nextBtn('Le Garde se rendort', g.guard !== null);
-  } else if (cur === 'voyante') {
-    body = box('voyante', 'La Voyante se réveille', 'Voyante, de qui veux-tu connaître le rôle ?') +
-      pick(al.filter(i => roleOf(i) !== 'voyante'), 'seer', g.seen) +
-      (g.seen !== null ? `<div class="lg-reveal">${icon(roleOf(g.seen), 'sm')}<span>${esc(nameOf(g.seen))} est <b>${ROLES[roleOf(g.seen)].n}</b>${roleOf(g.seen) === 'sauvage' && g.wild ? ' (devenu loup)' : ''}</span></div><p class="lg-muted">Montre-lui la carte du doigt, sans parler.</p>` + nextBtn('Suivant') : '');
-  } else if (cur === 'corbeau') {
-    body = box('corbeau', 'Le Corbeau se réveille', 'Corbeau, qui désignes-tu ? (facultatif)') +
-      pick(al.filter(i => roleOf(i) !== 'corbeau'), 'raven', g.raven) + nextBtn('Le Corbeau se rendort');
-  } else if (cur === 'loups') {
-    const prey = al.filter(i => !isWolf(i));   // il peut ne rester que des loups (le Loup Blanc doit encore les éliminer)
-    body = box('loup', 'Les Loups-Garous se réveillent', 'Loups-Garous, choisissez votre victime.') +
-      (prey.length ? pick(prey, 'wolf', g.victim) : '<p class="lg-muted">Il ne reste plus que des loups : pas de victime cette nuit.</p>') + nextBtn('Les loups se rendorment', g.victim !== null || !prey.length);
-  } else if (cur === 'grandloup') {
-    body = box('grandloup', 'Le Grand Méchant Loup se réveille', 'Grand Méchant Loup, choisis une seconde victime.') +
-      pick(al.filter(i => !isWolf(i) && i !== g.victim), 'gm', g.gmVictim) + nextBtn('Le Grand Méchant Loup se rendort');
-  } else if (cur === 'loupblanc') {
-    body = box('loupblanc', 'Le Loup Blanc se réveille', 'Loup Blanc, veux-tu dévorer un loup ? (facultatif)') +
-      pick(al.filter(i => isWolf(i) && roleOf(i) !== 'loupblanc'), 'lb', g.lbVictim) + nextBtn('Le Loup Blanc se rendort');
-  } else if (cur === 'sorciere') {
-    body = box('sorciere', 'La Sorcière se réveille', 'Sorcière, voici la victime des loups.') +
-      `<div class="lg-reveal lg-bad"><span>Victime${victims.length > 1 ? 's' : ''} : <b>${victims.map(i => esc(nameOf(i))).join(' et ')}</b></span></div>` +
-      (g.life ? victims.map(v => `<button class="lg-opt${g.saved === v ? ' on' : ''}" data-a="save" data-i="${v}">${icon('sorciere', 'sm')} Potion de vie : ${g.saved === v ? 'elle sauve ' + esc(nameOf(v)) : 'sauver ' + esc(nameOf(v)) + ' ?'}</button>`).join('') : '<p class="lg-muted">Potion de vie déjà utilisée.</p>') +
-      (g.poison ? `<p class="lg-label">Potion de mort : tuer quelqu’un ? (facultatif)</p>${pick(al.filter(i => roleOf(i) !== 'sorciere'), 'poison', g.poisoned)}` : '<p class="lg-muted">Potion de mort déjà utilisée.</p>') +
-      nextBtn('La Sorcière se rendort');
-  }
-  V.innerHTML = head + body + `<button class="lg-link" data-a="quit">Arrêter la partie</button>`;
+  const g = S.g, st = steps(); if (g.step >= st.length) g.step = 0;
+  const cur = st[g.step], al = alive(), one = r => al.filter(i => roleOf(i) === r), but = r => al.filter(i => roleOf(i) !== r);
+  const victims = [g.victim, g.gmVictim].filter(x => x !== null);
+  const dodo = g.step === 0 ? 'C’est la nuit, tout le monde ferme les yeux. ' : '';
+  const E = {
+    voleur: () => { const t = g.tmpSteal; return step({ r: 'voleur', title: 'Le Voleur', list: one('voleur'), a: dodo + 'Voleur, réveille-toi. Veux-tu voler la carte de quelqu’un ?', ask: 'Touche le joueur qu’il vole', from: but('voleur'), act: 'steal', sel: t, none: 'Il ne vole personne',
+      extra: t != null ? `<div class="lg-reveal">${icon(roleOf(t), 'sm')}<span>Le Voleur devient <b>${the(roleOf(t))}</b>, et ${esc(nameOf(t))} devient <b>un Villageois</b>. ${S.mode === 'host' ? 'Leurs téléphones changent de carte tout seuls.' : 'Montre-leur leur nouvelle carte, l’un après l’autre.'}</span></div>` : '', b: 'Voleur, rendors-toi.' }); },
+    cupidon: () => step({ r: 'cupidon', title: 'Cupidon', list: g.p.map((p, i) => i).filter(i => roleOf(i) === 'cupidon'), a: dodo + 'Cupidon, réveille-toi. Désigne les deux amoureux.', ask: 'Touche les deux amoureux', from: al, act: 'tmp2', sel: g.tmp || [], need: 2, go: 'cupi-ok', b: 'Cupidon, rendors-toi. Les amoureux, je vous touche l’épaule : regardez-vous, puis refermez les yeux.' }),
+    sauvage: () => step({ r: 'sauvage', title: 'L’Enfant Sauvage', list: one('sauvage'), a: dodo + 'Enfant Sauvage, réveille-toi. Qui est ton modèle ?', ask: 'Touche son modèle', from: but('sauvage'), act: 'model', sel: g.model, b: 'Enfant Sauvage, rendors-toi.' }),
+    garde: () => step({ r: 'garde', title: 'Le Garde', list: one('garde'), a: dodo + 'Garde, réveille-toi. Qui protèges-tu cette nuit ?', ask: 'Touche le joueur protégé' + (g.lastGuard !== null && g.p[g.lastGuard].alive ? ` <small>pas ${esc(nameOf(g.lastGuard))}, déjà protégé la nuit dernière</small>` : ''), from: al.filter(i => i !== g.lastGuard), act: 'guard', sel: g.guard, b: 'Garde, rendors-toi.' }),
+    voyante: () => step({ r: 'voyante', title: 'La Voyante', list: one('voyante'), a: dodo + 'Voyante, réveille-toi. De qui veux-tu voir la carte ?', ask: 'Touche le joueur qu’elle désigne', from: but('voyante'), act: 'seer', sel: g.seen,
+      extra: g.seen !== null ? `<div class="lg-reveal">${icon(roleOf(g.seen), 'sm')}<span>Montre-lui l’écran : ${esc(nameOf(g.seen))} est <b>${the(roleOf(g.seen))}</b>${roleOf(g.seen) === 'sauvage' && g.wild ? ' (devenu loup)' : ''}</span></div>` : '', b: 'Voyante, rendors-toi.' }),
+    corbeau: () => step({ r: 'corbeau', title: 'Le Corbeau', list: one('corbeau'), a: dodo + 'Corbeau, réveille-toi. Qui accuses-tu ?', ask: 'Touche le joueur accusé : il aura 2 voix de plus contre lui', from: but('corbeau'), act: 'raven', sel: g.raven, none: 'Il n’accuse personne', b: 'Corbeau, rendors-toi.' }),
+    loups: () => { const w = al.filter(isWolf), prey = al.filter(i => !isWolf(i)), pf = one('petite'); return step({ r: 'loup', title: w.length > 1 ? 'Les Loups-Garous' : 'Le Loup-Garou', list: w, a: dodo + 'Loups-Garous, réveillez-vous. Qui est votre victime ?', ask: 'Touche la victime' + (pf.length && !g.powerless ? ` <small>${names(pf)} (Petite Fille) peut espionner</small>` : ''), from: prey, act: 'wolf', sel: g.victim,
+      extra: prey.length ? '' : '<p class="lg-muted">Il ne reste plus que des loups : pas de victime cette nuit.</p>', b: 'Loups-Garous, rendormez-vous.' }); },
+    grandloup: () => step({ r: 'grandloup', title: 'Le Grand Méchant Loup', list: one('grandloup'), a: 'Grand Méchant Loup, réveille-toi. Qui est ta deuxième victime ?', ask: 'Touche la deuxième victime', from: al.filter(i => !isWolf(i) && i !== g.victim), act: 'gm', sel: g.gmVictim, none: 'Pas de deuxième victime', b: 'Grand Méchant Loup, rendors-toi.' }),
+    loupblanc: () => step({ r: 'loupblanc', title: 'Le Loup Blanc', list: one('loupblanc'), a: 'Loup Blanc, réveille-toi. Veux-tu dévorer un loup ?', ask: 'Touche le loup dévoré', from: al.filter(i => isWolf(i) && roleOf(i) !== 'loupblanc'), act: 'lb', sel: g.lbVictim, none: 'Il ne dévore personne', b: 'Loup Blanc, rendors-toi.' }),
+    vie: () => step({ r: 'sorciere', title: 'La Sorcière', list: one('sorciere'), a: `Sorcière, réveille-toi. Voici ${victims.length > 1 ? 'les victimes' : 'la victime'} de cette nuit. Veux-tu utiliser ta potion de vie ?`, ask: `Montre-lui l’écran : ${names(victims)} ${victims.length > 1 ? 'vont' : 'va'} mourir`, from: victims, act: 'save', sel: g.saved, label: x => 'Sauver ' + x, none: 'Elle ne sauve personne',
+      extra: g.saved !== null ? `<div class="lg-reveal"><span>La potion de vie sauve <b>${esc(nameOf(g.saved))}</b>.</span></div>` : '', b: g.poison ? '' : 'Sorcière, rendors-toi.' }),
+    mort: () => step({ r: 'sorciere', title: 'La Sorcière', list: one('sorciere'), a: (g.life ? '' : 'Sorcière, réveille-toi. ') + 'Veux-tu utiliser ta potion de mort ?', ask: 'Touche qui elle empoisonne', from: but('sorciere'), act: 'poison', sel: g.poisoned, none: 'Elle n’empoisonne personne', b: 'Sorcière, rendors-toi.' }),
+  };
+  V.innerHTML = top('Nuit ' + g.night) + `<div class="lg-dots" role="img" aria-label="Étape ${g.step + 1} sur ${st.length}">${st.map((x, k) => `<i class="${k < g.step ? 'done' : k === g.step ? 'on' : ''}"></i>`).join('')}</div>` + E[cur]();
 }
+// ----- le fil de la partie -----
+function log(t) { const g = S.g, k = g.logK || 'Nuit ' + g.night, l = g.log[g.log.length - 1]; if (l && l.k === k) l.t.push(t); else g.log.push({ k, t: [t] }); }
+const nm = i => nameOf(i);
 function stepDone(cur) {   // effets immédiats à la fin d'une étape
   const g = S.g;
   if (cur === 'voleur' && g.tmpSteal != null) {
     const t = g.tmpSteal, me = g.p.findIndex(p => p.alive && p.role === 'voleur');
     g.p[me].role = g.p[t].role; g.p[t].role = 'villageois'; g.stolen = true;
+    log(`Le Voleur (${nm(me)}) prend la carte de ${nm(t)} et devient ${ROLES[roleOf(me)].n}.`);
     if (S.mode === 'host') resendCards([me, t]);
   }
+  if (cur === 'sauvage' && g.model !== null) log(`L’Enfant Sauvage prend ${nm(g.model)} pour modèle.`);
   g.tmpSteal = null;
 }
 function endNight() {
   const g = S.g, deaths = [];
-  g.notes = [];
+  g.notes = []; g.sad = [];
+  if (g.guard !== null) log(`Le Garde protège ${nm(g.guard)}.`);
+  if (g.seen !== null) log(`La Voyante voit ${nm(g.seen)} : ${ROLES[roleOf(g.seen)].n}.`);
+  if (g.raven !== null) log(`Le Corbeau accuse ${nm(g.raven)}.`);
+  if (g.victim !== null) log(`Les loups attaquent ${nm(g.victim)}.`);
+  if (g.gmVictim !== null) log(`Le Grand Méchant Loup attaque ${nm(g.gmVictim)}.`);
+  if (g.lbVictim !== null) log(`Le Loup Blanc dévore ${nm(g.lbVictim)}.`);
+  if (g.saved !== null) log(`La Sorcière sauve ${nm(g.saved)}.`);
+  if (g.poisoned !== null) log(`La Sorcière empoisonne ${nm(g.poisoned)}.`);
   const attack = v => {   // attaque des loups sur v
     if (v === null) return;
     if (g.guard === v) return;   // protégé par le Garde (secret)
-    if (roleOf(v) === 'ancetre' && !g.ancUsed) { g.ancUsed = true; return; }   // l'Ancêtre survit une fois (secret)
+    if (roleOf(v) === 'ancetre' && !g.ancUsed) { g.ancUsed = true; log(`${nm(v)} (Ancêtre) survit à sa première attaque.`); return; }   // secret
     deaths.push(v);
   };
   if (g.saved !== null && g.saved !== false) g.life = false;
@@ -269,6 +292,7 @@ function endNight() {
   g.lastGuard = g.guard;
   g.victim = null; g.gmVictim = null; g.lbVictim = null; g.saved = null; g.poisoned = null; g.seen = null; g.tmp = null; g.guard = null; g.raven = null; g.step = 0;
   g.dead = []; g.queue = [...new Set(deaths)]; g.after = 'day';
+  if (!deaths.length) log('Personne ne meurt.');
   resolveDeaths();
 }
 // applique les morts en file (amoureux, chasseur, enfant sauvage, maire), puis passe à la suite
@@ -278,16 +302,17 @@ function resolveDeaths() {
     const i = g.queue.shift();
     if (!g.p[i].alive) continue;
     g.p[i].alive = false; g.dead.push(i);
+    log(`${nm(i)} meurt${(g.sad || []).includes(i) ? ' de chagrin' : ''} (${ROLES[roleOf(i)].n}).`);
     if (isWolf(i)) g.wolfDied = true;
-    if (g.p[i].role === 'ancetre' && (g.vk || []).includes(i) && !g.powerless) { g.powerless = true; g.notes.push('Le village a tué l\u2019Ancêtre : tous les villageois perdent leurs pouvoirs.'); }
-    if (g.lovers && g.lovers.includes(i)) { const o = g.lovers.find(x => x !== i); if (g.p[o].alive) g.queue.push(o); }
-    if (g.model === i && !g.wild && has('sauvage')) { g.wild = true; if (S.mode === 'host') resendCards([g.p.findIndex(p => p.role === 'sauvage')]); }
+    if (g.p[i].role === 'ancetre' && (g.vk || []).includes(i) && !g.powerless) { g.powerless = true; g.notes.push('Le village a tué l’Ancêtre : tous les villageois perdent leurs pouvoirs.'); log('L’Ancêtre tué par le village : plus aucun pouvoir.'); }
+    if (g.lovers && g.lovers.includes(i)) { const o = g.lovers.find(x => x !== i); if (g.p[o].alive) { g.queue.push(o); g.sad = [...(g.sad || []), o]; } }
+    if (g.model === i && !g.wild && has('sauvage')) { g.wild = true; const s = g.p.findIndex(p => p.role === 'sauvage'); log(`Son modèle est mort : ${nm(s)} (Enfant Sauvage) devient loup.`); if (S.mode === 'host') resendCards([s]); }
     if (g.p[i].role === 'chasseur' && !g.powerless) { g.hunterFrom = g.phase; g.phase = 'hunter'; g.hunterI = i; save(); return render(); }
     if (isMayor(i) && heirs().length) { g.mayorFrom = g.phase; g.phase = 'mayor'; g.mayorI = i; save(); return render(); }
   }
   const w = winner(); if (w) { g.winner = w; g.phase = 'end'; save(); return render(); }
   g.phase = g.after === 'day' ? 'morning' : (g.dead.length || g.notes.length) ? 'verdict' : 'night';
-  if (g.phase === 'night') { g.night++; g.step = 0; }
+  if (g.phase === 'night') { g.night++; g.step = 0; g.logK = 'Nuit ' + g.night; }
   save(); render();
 }
 function winner() {
@@ -301,58 +326,74 @@ function winner() {
   if (lb !== undefined && vill === 0 && W.length === 1) return 'loupblanc';
   return null;
 }
+const deaths = verb => S.g.dead.map(i => `<div class="lg-death">${icon(roleOf(i), 'sm')}<span><b>${esc(nameOf(i))}</b> ${(S.g.sad || []).includes(i) ? 'meurt de chagrin' : verb}. C’était <b>${the(roleOf(i))}</b>.</span></div>`).join('') + (S.g.notes || []).map(t => `<div class="lg-note">${esc(t)}</div>`).join('');
+const itWas = i => `${esc(nameOf(i))} était ${the(roleOf(i))}`;
 function morning() {
-  const g = S.g;
-  V.innerHTML = `<div class="lg-day"><span>Jour ${g.night}</span><b>Le village se réveille</b></div>
-    ${g.dead.length ? g.dead.map(i => `<div class="lg-death">${icon(roleOf(i), 'sm')}<span><b>${esc(nameOf(i))}</b> ne se réveille pas. C’était : <b>${ROLES[roleOf(i)].n}</b></span></div>`).join('') : '<div class="lg-death lg-none">Personne n’est mort cette nuit.</div>'}
-    ${(g.notes || []).map(t => `<div class="lg-note">${esc(t)}</div>`).join('')}
-    <button class="lg-go" data-a="to-day">Passer au débat et au vote</button>`;
+  const g = S.g, d = g.dead;
+  V.innerHTML = top('Jour ' + g.night) + say('Le jour se lève, ouvrez les yeux. ' + (d.length ? `Cette nuit, le village a perdu ${names(d)}. ${list_(d.map(itWas))}.` : 'Cette nuit, le village n’a perdu personne.')) +
+    deaths('ne se réveille pas');
+  main('to-day', 'Passer au vote');
 }
 function verdict() {
-  const g = S.g;
-  V.innerHTML = `<div class="lg-day"><span>Jour ${g.night}</span><b>Le village a tranché</b></div>
-    ${g.dead.map(i => `<div class="lg-death">${icon(roleOf(i), 'sm')}<span><b>${esc(nameOf(i))}</b> quitte le village. C\u2019était : <b>${ROLES[roleOf(i)].n}</b></span></div>`).join('')}
-    ${(g.notes || []).map(t => `<div class="lg-note">${esc(t)}</div>`).join('')}
-    <button class="lg-go" data-a="to-night">La nuit tombe</button>`;
+  const g = S.g, d = g.dead;
+  V.innerHTML = top('Jour ' + g.night) + say(d.length ? `Le village a choisi. ${list_(d.map(itWas))}.` : 'Le village a choisi. Personne n’est éliminé.') + deaths('quitte le village');
+  main('to-night', 'La nuit tombe');
 }
+// choix de jour (vote, tir du Chasseur, nouveau Maire) : on touche, puis on valide
+const choice = (from, act, go, txt) => {
+  const v = S.g.tmpV; if (v != null && from.includes(v)) main(go, txt(esc(nameOf(v))), { i: v }); else main('', 'Touche un prénom', { off: true });
+  return pick(from, act, v ?? null);
+};
 function hunter() {
   const g = S.g;
-  V.innerHTML = `<div class="lg-stepbox">${icon('chasseur')}<div><b>${esc(nameOf(g.hunterI))} était le Chasseur !</b><p>« Chasseur, avant de mourir, qui emportes-tu avec toi ? »</p></div></div>
-    ${pick(alive(), 'shoot', null)}`;
-}
-function day() {
-  const g = S.g;
-  V.innerHTML = `<div class="lg-day"><span>Jour ${g.night}</span><b>Le village vote</b></div>
-    <p class="lg-muted">Débattez, puis votez à main levée. Touchez le joueur éliminé.</p>
-    ${dayNotes()}
-    ${pick(alive(), 'lynch', null)}
-    <button class="lg-link" data-a="nolynch">${pw('bouc') ? 'Égalité : le Bouc Émissaire est éliminé' : 'Égalité : personne n\u2019est éliminé'}</button>
-`;
-}
-function dayNotes() {
-  const g = S.g, t = [];
-  const m = g.mayorIdx != null ? (g.p[g.mayorIdx].alive ? g.mayorIdx : -1) : g.p.findIndex(p => p.alive && p.role === 'maire'); if (m >= 0) t.push(`${icon('maire', 'sm')} La voix de <b>${esc(nameOf(m))}</b> (Maire) compte double.`);
-  if (g.ravenNext !== null && g.p[g.ravenNext]?.alive) t.push(`${icon('corbeau', 'sm')} Le Corbeau ajoute 2 voix contre <b>${esc(nameOf(g.ravenNext))}</b>.`);
-  const id = g.p.findIndex(p => p.alive && p.role === 'idiot'); if (id >= 0 && g.idiotOut) t.push(`${icon('idiot', 'sm')} <b>${esc(nameOf(id))}</b> (Idiot révélé) ne vote plus.`);
-  return t.map(x => x.replace(/^(<img[^>]*>) (.*)$/, '$1<span>$2</span>')).map(x => `<div class="lg-note">${x}</div>`).join('') + (t.length ? '<div style="height:8px"></div>' : '');
+  V.innerHTML = top((g.after === 'day' ? 'Nuit ' : 'Jour ') + g.night) + `<div class="lg-stepbox">${icon('chasseur')}<div><b>${esc(nameOf(g.hunterI))} meurt</b><p>C’était le Chasseur</p></div></div>` +
+    say(`${esc(nameOf(g.hunterI))} était le Chasseur. Avant de mourir, sur qui tires-tu ?`) + `<h4 class="lg-do">Touche sa cible</h4>` + choice(alive(), 'aim', 'shoot', x => 'Le Chasseur tire sur ' + x);
 }
 function mayor() {
   const g = S.g;
-  V.innerHTML = `<div class="lg-stepbox">${icon('maire')}<div><b>${esc(nameOf(g.mayorI))} était le Maire</b><p>« Maire, avant de partir, désigne ton successeur. »</p></div></div>
-    ${pick(heirs(), 'succ', null)}`;
+  V.innerHTML = top((g.after === 'day' ? 'Nuit ' : 'Jour ') + g.night) + `<div class="lg-stepbox">${icon('maire')}<div><b>${esc(nameOf(g.mayorI))} meurt</b><p>C’était le Maire</p></div></div>` +
+    say(`${esc(nameOf(g.mayorI))}, tu étais le Maire. Qui prend ta place ?`) + `<h4 class="lg-do">Touche le nouveau Maire</h4>` + choice(heirs(), 'heir', 'succ', x => x + ' devient Maire');
 }
+function day() {
+  const g = S.g, bk = pw('bouc') ? alive().find(i => roleOf(i) === 'bouc') : undefined;
+  V.innerHTML = top('Jour ' + g.night) + say('Qui est un loup, à votre avis ? Discutez, puis votez à main levée.') + dayNotes() +
+    `<h4 class="lg-do">Touche celui qui a le plus de voix</h4>` + choice(alive(), 'vote', 'lynch', x => 'Éliminer ' + x) +
+    `<button class="lg-go lg-go-2" data-a="nolynch">${bk !== undefined ? 'Égalité : ' + esc(nameOf(bk)) + ' (Bouc Émissaire) est éliminé' : 'Égalité, personne n’est éliminé'}</button>`;
+}
+function dayNotes() {
+  const g = S.g, t = [];
+  const m = g.mayorIdx != null ? (g.p[g.mayorIdx].alive ? g.mayorIdx : -1) : g.p.findIndex(p => p.alive && p.role === 'maire'); if (m >= 0) t.push(['maire', `La voix de <b>${esc(nameOf(m))}</b> (Maire) compte double.`]);
+  if (g.ravenNext !== null && g.p[g.ravenNext]?.alive) t.push(['corbeau', `<b>${esc(nameOf(g.ravenNext))}</b> a déjà 2 voix contre lui (Corbeau).`]);
+  const id = g.p.findIndex(p => p.alive && p.role === 'idiot'); if (id >= 0 && g.idiotOut) t.push(['idiot', `<b>${esc(nameOf(id))}</b> (Idiot du Village) ne vote plus.`]);
+  return t.map(([r, x]) => `<div class="lg-note">${icon(r, 'sm')}<span>${x}</span></div>`).join('');
+}
+const WIN = { village: ['Le village gagne', 'Tous les loups ont été éliminés.'], loups: ['Les Loups-Garous gagnent', 'Les loups sont aussi nombreux que les villageois.'], amoureux: ['Les amoureux gagnent', 'Un loup et un villageois, seuls contre tous.'], loupblanc: ['Le Loup Blanc gagne', 'Il est le dernier survivant.'], personne: ['Personne ne survit', 'Le village est désert…'] };
 function end() {
-  const g = S.g, t = { village: 'Le village gagne', loups: 'Les Loups-Garous gagnent', amoureux: 'Les amoureux gagnent', loupblanc: 'Le Loup Blanc gagne', personne: 'Personne ne survit' }[g.winner];
-  const sub = { village: 'Tous les loups ont été éliminés.', loups: 'Les loups sont aussi nombreux que les villageois.', amoureux: 'Un loup et un villageois, seuls contre tous.', loupblanc: 'Il est le dernier survivant.', personne: 'Le village est désert…' }[g.winner];
+  const g = S.g, [t, sub] = WIN[g.winner];
   V.innerHTML = `<div class="lg-end lg-e-${g.winner}">${icon({ loups: 'loup', amoureux: 'amoureux', loupblanc: 'loupblanc', village: 'villageois', personne: 'ancetre' }[g.winner], 'big')}<span>Fin de partie</span><b>${t}</b><em>${sub}</em></div>
-    <ul class="lg-list">${g.p.map((p, i) => `<li class="${p.alive ? '' : 'out'}">${icon(p.role, 'sm')}<span>${esc(p.name)}</span><b>${ROLES[p.role].n}${p.role === 'sauvage' && g.wild ? ' (loup)' : ''}${g.lovers && g.lovers.includes(i) ? ' ' + icon('amoureux', 'sm') : ''}</b></li>`).join('')}</ul>
-    <button class="lg-go" data-a="start">Rejouer avec les mêmes joueurs</button><button class="lg-link" data-a="quit-end">Modifier les joueurs</button>`;
+    <button class="lg-go" data-a="start">Rejouer</button>
+    <button class="lg-go lg-go-2" data-a="quit-end">${S.mode === 'host' ? 'Changer le narrateur ou les rôles' : 'Changer les joueurs ou les rôles'}</button>
+    ${(S.undo || []).length ? '<button class="lg-link" data-a="undo">Une erreur ? Annuler la dernière action</button>' : ''}
+    <h3 class="lg-h">Qui était qui</h3>
+    <ul class="lg-list">${g.p.map((p, i) => `<li class="${p.alive ? '' : 'out'}">${icon(p.role, 'sm')}<span>${esc(p.name)}</span><b>${ROLES[p.role].n}${p.role === 'sauvage' && g.wild ? ' (loup)' : ''}${g.lovers && g.lovers.includes(i) ? ' ' + icon('amoureux', 'sm') : ''}</b></li>`).join('')}</ul>${logHTML()}`;
 }
+const logHTML = () => S.g.log.length ? `<h3 class="lg-h">Ce qui s’est passé</h3>${S.g.log.slice().reverse().map(x => `<div class="lg-log"><b>${x.k}</b>${x.t.map(t => `<p>${esc(t)}</p>`).join('')}</div>`).join('')}` : '';
 
 // ---------- actions ----------
+const COMMIT = ['next', 'cupi-ok', 'lynch', 'nolynch', 'shoot', 'succ', 'to-day', 'to-night', 'to-night1'];   // actions qu'on peut annuler
 V.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   const a = b.dataset.a, i = +b.dataset.i, g = S.g;
+  if (a === 'undo') {   // erreur du narrateur : on revient juste avant la dernière validation
+    const s = (S.undo || []).pop(); if (!s) return;
+    S.g = JSON.parse(s); showAll = false; save();
+    if (S.mode === 'host') { const ch = S.g.p.map((p, k) => p.role !== g.p[k].role || (p.role === 'sauvage' && S.g.wild !== g.wild) ? k : -1).filter(k => k >= 0); if (ch.length) resendCards(ch); }
+    return render();
+  }
+  if (g && COMMIT.includes(a)) S.undo = [...(S.undo || []), JSON.stringify(g)].slice(-20);
+  if (a === 'vote' || a === 'aim' || a === 'heir') { g.tmpV = g.tmpV === i ? null : i; save(); return render(); }
+  if (['lynch', 'nolynch', 'shoot', 'succ'].includes(a)) g.tmpV = null;
+  if (a === 'restart') { if (confirm('Commencer une nouvelle partie ? Les cartes seront redistribuées.')) start(); return; }
   if (a === 'all') { showAll = !showAll; return render(); }
   if (a === 'del') { if (S.players[i] === S.narr) S.narr = null; S.players.splice(i, 1); save(); return render(); }
   if (a === 'narr' || a === 'narr-rnd') {
@@ -367,11 +408,11 @@ V.addEventListener('click', e => {
   if (a === 'r+' || a === 'r-') { const c = Object.assign({}, cfg()); const r = b.dataset.r; c[r] = Math.max(0, Math.min(r === 'loup' ? 6 : 1, (c[r] || 0) + (a === 'r+' ? 1 : -1))); S.cfg = c; S.custom = true; save(); return render(); }
   if (a === 'auto') { S.custom = false; S.cfg = null; save(); return render(); }
   if (a === 'start') return start();
-  if (a === 'quit' || a === 'quit-end') { if (a === 'quit' && !confirm('Arrêter la partie en cours ?')) return; S.g = null; showAll = false; save(); if (S.mode === 'host') { R.lastSt = ''; R.chan?.publish({ k: 'lobby' }).catch(netFail); } return render(); }
+  if (a === 'quit' || a === 'quit-end') { if (a === 'quit' && !confirm('Arrêter la partie en cours ?')) return; S.g = null; S.undo = []; showAll = false; save(); if (S.mode === 'host') { R.lastSt = ''; R.chan?.publish({ k: 'lobby' }).catch(netFail); } return render(); }
   if (a === 'show') { g.shown = true; save(); return render(); }
   if (a === 'hide') { g.shown = false; g.di++; if (g.di >= g.p.length) g.phase = 'handoff'; save(); return render(); }
   if (a === 'tmp2') { const s = g.tmp || []; g.tmp = s.includes(i) ? s.filter(x => x !== i) : s.length < 2 ? [...s, i] : [s[1], i]; save(); return render(); }
-  if (a === 'cupi-ok') { g.lovers = g.tmp; g.tmp = null; const ns = steps(); g.step = ns.indexOf('cupidon') + 1; if (g.step >= ns.length) return endNight(); save(); return render(); }
+  if (a === 'cupi-ok') { g.lovers = g.tmp; g.tmp = null; log(`Cupidon unit ${nm(g.lovers[0])} et ${nm(g.lovers[1])}.`); const ns = steps(); g.step = ns.indexOf('cupidon') + 1; if (g.step >= ns.length) return endNight(); save(); return render(); }
   if (a === 'seer') { g.seen = i; save(); return render(); }
   if (a === 'wolf') { g.victim = i; save(); return render(); }
   if (a === 'save') { g.saved = g.saved === i ? null : i; save(); return render(); }
@@ -383,7 +424,7 @@ V.addEventListener('click', e => {
   if (a === 'raven') { g.raven = g.raven === i ? null : i; save(); return render(); }
   if (a === 'gm') { g.gmVictim = g.gmVictim === i ? null : i; save(); return render(); }
   if (a === 'lb') { g.lbVictim = g.lbVictim === i ? null : i; save(); return render(); }
-  if (a === 'succ') { g.mayorIdx = i; g.notes.push(nameOf(i) + ' devient le nouveau Maire.'); g.phase = g.mayorFrom; return resolveDeaths(); }
+  if (a === 'succ') { g.mayorIdx = i; g.notes.push(nameOf(i) + ' devient le nouveau Maire.'); log(nm(i) + ' devient Maire.'); g.phase = g.mayorFrom; return resolveDeaths(); }
   if (a === 'to-night1') { g.phase = 'night'; g.step = 0; save(); return render(); }
   if (a === 'm-local') { S.mode = 'local'; save(); return render(); }
   if (a === 'm-host') { S.mode = 'host'; S.online = null; S.g = null; save(); return render(); }
@@ -392,16 +433,16 @@ V.addEventListener('click', e => {
   if (a === 'share') { const url = b.dataset.url; if (navigator.share) navigator.share({ title: 'Loup-Garou', text: 'Rejoins ma partie de Loup-Garou : code ' + S.online.code, url }).catch(() => {}); else navigator.clipboard?.writeText(url).then(() => toast('Lien copié')).catch(() => toast(url)); return; }
   if (a === 'pl-show') { P.shown = !P.shown; return render(); }
   if (a === 'pl-leave') { if (confirm('Quitter la partie ?')) leaveRoom(); return; }
-  if (a === 'to-night') { g.phase = 'night'; g.night++; g.step = 0; save(); return render(); }
+  if (a === 'to-night') { g.phase = 'night'; g.night++; g.step = 0; g.logK = 'Nuit ' + g.night; save(); return render(); }
   if (a === 'to-day') { g.phase = 'day'; save(); return render(); }
-  if (a === 'shoot') { const h = g.hunterI; g.phase = g.hunterFrom === 'day' ? 'day' : 'night'; g.queue.unshift(i); g.vk = [...(g.vk || []), i]; g.hunterI = null;
+  if (a === 'shoot') { const h = g.hunterI; log(`Le Chasseur tire sur ${nm(i)}.`); g.phase = g.hunterFrom === 'day' ? 'day' : 'night'; g.queue.unshift(i); g.vk = [...(g.vk || []), i]; g.hunterI = null;
     if (isMayor(h) && heirs().length) { g.mayorFrom = g.phase; g.phase = 'mayor'; g.mayorI = h; save(); return render(); }   // le Chasseur était aussi Maire
     return resolveDeaths(); }
-  if (a === 'lynch') { if (!confirm('Éliminer ' + nameOf(i) + ' ?')) return; g.dead = []; g.notes = []; g.vk = []; g.after = 'night';
-    if (roleOf(i) === 'idiot' && !g.idiotOut && !g.powerless) { g.idiotOut = true; g.notes.push(nameOf(i) + ' est l\u2019Idiot du Village : il est épargné, mais ne votera plus.'); g.queue = []; }
+  if (a === 'lynch') { g.dead = []; g.notes = []; g.vk = []; g.sad = []; g.after = 'night'; g.logK = 'Jour ' + g.night; log(`Le village vote contre ${nm(i)}.`);
+    if (roleOf(i) === 'idiot' && !g.idiotOut && !g.powerless) { g.idiotOut = true; g.notes.push(nameOf(i) + ' est l\u2019Idiot du Village : il est épargné, mais ne votera plus.'); log(nm(i) + ' est l’Idiot du Village : épargné.'); g.queue = []; }
     else { g.queue = [i]; g.vk = [i]; }
     g.ravenNext = null; return resolveDeaths(); }
-  if (a === 'nolynch') { g.dead = []; g.notes = []; const bk = g.powerless ? -1 : g.p.findIndex(p => p.alive && p.role === 'bouc'); g.queue = bk >= 0 ? [bk] : []; if (bk < 0) g.notes.push('Égalité : personne n\u2019est éliminé.'); g.after = 'night'; g.ravenNext = null; return resolveDeaths(); }
+  if (a === 'nolynch') { g.dead = []; g.notes = []; g.vk = []; g.sad = []; g.logK = 'Jour ' + g.night; log('Égalité au vote.'); const bk = g.powerless ? -1 : g.p.findIndex(p => p.alive && p.role === 'bouc'); g.queue = bk >= 0 ? [bk] : []; if (bk < 0) g.notes.push('Égalité : personne n\u2019est éliminé.'); g.after = 'night'; g.ravenNext = null; return resolveDeaths(); }
 });
 V.addEventListener('submit', e => {
   e.preventDefault();
@@ -526,7 +567,7 @@ async function hostStart(roles) {
     if (enc(JSON.stringify(msg)).length > 3900) return toast('Trop de joueurs pour une partie en ligne');
     try { await R.chan.publish(msg); } catch (e) { return netFail(e); }
     if (S.mode !== 'host') return;
-    S.g = newGame(pl.map(p => p.name), roles, 'cards'); S.g.gid = gid; S.g.pids = pl.map(p => p.pid);
+    S.g = newGame(pl.map(p => p.name), roles, 'cards'); S.g.gid = gid; S.g.pids = pl.map(p => p.pid); S.undo = [];
     R.lastSt = ''; showAll = false; save(); render();
   } finally { starting = false; }
 }
@@ -538,7 +579,7 @@ function resendCards(idx) {   // nouvelle carte chiffrée (Voleur, Enfant Sauvag
 let stT = null;
 function pushStatus() {   // les joueurs voient la phase et qui est encore en vie (jamais les rôles des vivants)
   const g = S.g; if (!g || !R.chan || !g.gid) return;
-  const phaseTxt = g.phase === 'night' ? 'Nuit ' + g.night + ' : fermez les yeux' : g.phase === 'cards' ? 'Découvrez votre carte' : g.phase === 'end' ? 'Fin de partie' : 'Jour ' + g.night;
+  const phaseTxt = g.phase === 'night' ? 'Nuit ' + g.night + ' : fermez les yeux' : g.phase === 'cards' ? 'Découvrez votre carte' : g.phase === 'end' ? 'Fin de partie' : 'Jour ' + g.night + (g.phase === 'day' ? ' : votez' : '');
   const st = { k: 'st', gid: g.gid, phase: phaseTxt, alive: g.p.map(p => p.alive), dead: g.p.map(p => p.alive ? null : p.role), winner: g.winner || null, roles: g.phase === 'end' ? g.p.map(p => p.role) : null };
   const sig = JSON.stringify(st); if (sig === R.lastSt) return; R.lastSt = sig;
   clearTimeout(stT); const chan = R.chan; stT = setTimeout(() => chan.publish(st).catch(e => { if (R.lastSt === sig) R.lastSt = ''; netFail(e); }), 150);
@@ -557,10 +598,10 @@ function playerView() {
     return;
   }
   const r = ROLES[P.card.role], myIdx = P.pids ? P.pids.indexOf(me.pid) : P.names ? P.names.indexOf(me.name) : -1, dead = st && myIdx >= 0 && st.alive && !st.alive[myIdx];
-  V.innerHTML = netLine() + (st ? `<div class="${/^Nuit/.test(st.phase) ? 'lg-night' : 'lg-day'}"><span>${st.winner ? 'Fin de partie' : narr ? 'Narrateur : ' + esc(narr.name) : 'En cours'}</span><b>${esc(st.winner ? ({ village: 'Le village gagne', loups: 'Les Loups-Garous gagnent', amoureux: 'Les amoureux gagnent', loupblanc: 'Le Loup Blanc gagne', personne: 'Personne ne survit' })[st.winner] : st.phase)}</b></div>` : '') +
+  V.innerHTML = netLine() + (st ? `<div class="${/^Nuit/.test(st.phase) ? 'lg-night' : 'lg-day'}"><span>${st.winner ? 'Fin de partie' : narr ? 'Narrateur : ' + esc(narr.name) : 'En cours'}</span><b>${esc(st.winner ? WIN[st.winner][0] : st.phase)}</b></div>` : '') +
     (dead ? `<div class="lg-death">${icon(P.card.role, 'sm')}<span>Tu es mort. Ne dis plus rien !</span></div>` : '') +
     `<button class="lg-cardbtn" data-a="pl-show">${P.shown ? `<div class="lg-card lg-c-${r.camp}">${icon(P.card.wild ? 'loup' : P.card.role, 'big')}<b>${P.card.wild ? 'Loup-Garou' : r.n}</b><p>${P.card.wild ? 'Tu étais l’Enfant Sauvage : ton modèle est mort, tu chasses désormais avec les loups.' : r.d}</p></div><span>Toucher pour cacher</span>` : `<div class="lg-back-card">${icon('loup', 'big')}<b>Ta carte</b></div><span>Toucher pour voir ton rôle (sans que les autres regardent)</span>`}</button>` +
-    (st && P.names ? `<details class="lg-rules"><summary>Le village</summary><ul class="lg-list">${P.names.map((nm, i) => `<li class="${st.alive[i] ? '' : 'out'}">${st.dead[i] || (st.roles && st.roles[i]) ? icon((st.roles || st.dead)[i], 'sm') : ''}<span>${esc(nm)}</span><b>${st.roles ? ROLES[st.roles[i]].n : st.dead[i] ? ROLES[st.dead[i]].n : 'en vie'}</b></li>`).join('')}</ul></details>` : '') + foot;
+    (st && P.names ? (st.winner ? '<p class="lg-muted" style="text-align:center">Reste sur cette page : le narrateur peut relancer une partie.</p>' : '') + `<details class="lg-rules"${st.winner ? ' open' : ''}><summary>${st.winner ? 'Qui était qui' : 'Le village, ' + st.alive.filter(Boolean).length + ' en vie'}</summary><ul class="lg-list">${P.names.map((nm, i) => `<li class="${st.alive[i] ? '' : 'out'}">${st.dead[i] || (st.roles && st.roles[i]) ? icon((st.roles || st.dead)[i], 'sm') : ''}<span>${esc(nm)}</span><b>${st.roles ? ROLES[st.roles[i]].n : st.dead[i] ? ROLES[st.dead[i]].n : 'en vie'}</b></li>`).join('')}</ul></details>` : '') + foot;
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (P.shown) { P.shown = false; render(); } if (S.g && S.g.phase === 'deal' && S.g.shown) { S.g.shown = false; save(); render(); } if (showAll) { showAll = false; render(); } });   // téléphone verrouillé : la carte se cache
 

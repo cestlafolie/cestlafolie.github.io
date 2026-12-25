@@ -188,13 +188,15 @@ function wordCard(w) {
 function orderHTML(names, alive, title) {
   return `<div class="mw-box"><p class="mw-label">${title}</p><ol class="mw-order">${names.map((n, k) => `<li class="${alive[k] ? '' : 'out'}">${esc(n)}</li>`).join('')}</ol></div>`;
 }
+// recommencer ou arrêter, pareil dans les deux modes
+const againHTML = (again, stop, txt) => `<div class="mw-again"><p class="mw-label">Recommencer</p><button data-act="${again}">Nouvelle partie, mêmes joueurs</button><button data-act="${stop}">${txt}</button></div>`;
 function localPlay() {
   const g = L.game, names = g.order.map(i => g.players[i].name), alive = g.order.map(i => g.players[i].alive);
   ROOT.innerHTML = `<p class="mw-kicker">Tour ${g.round}</p><h3 class="mw-h">Chacun décrit son mot</h3>
     <p class="mw-muted">Un mot ou une courte phrase chacun, dans cet ordre.</p>
     ${orderHTML(names, alive, 'Ordre de parole')}
     <button class="mw-go" data-act="l-vote">Passer au vote</button>
-    <button class="mw-link" data-act="l-quit">Arrêter la partie</button>`;
+    ${againHTML('l-restart', 'l-quit', 'Arrêter et changer les joueurs')}`;
 }
 function localVote() {
   const g = L.game;
@@ -235,10 +237,10 @@ function endScreen(players, civil, under, win, guess, isLocal, canReplay = true,
   const sub = win === 'white' ? `Il a deviné le mot « ${esc(civil)} ».` : win === 'civils' ? 'Tous les intrus ont été démasqués.' : 'Il ne reste plus qu’un Civil.';
   ROOT.innerHTML = `<div class="mw-end mw-end-${win}">${rolePic(win === 'civils' ? 'civil' : win === 'white' ? 'white' : 'under')}<span>Fin de partie</span><b>${title}</b><em>${sub}</em></div>
     <div class="mw-box mw-words"><div><span>Civils</span><b>${esc(civil)}</b></div><div><span>Undercover</span><b>${esc(under)}</b></div></div>
+    ${canReplay ? `<button class="mw-go" data-act="${isLocal ? 'l-replay' : 'o-replay'}">Rejouer</button>` : `<p class="mw-muted mw-center">Reste sur cette page : l’hôte peut relancer une partie.</p>`}
+    <button class="mw-link" data-act="${isLocal ? 'l-edit' : 'o-lobby'}">${isLocal ? 'Changer les joueurs ou les réglages' : canReplay ? 'Revenir au salon (joueurs, réglages)' : ''}</button>
     ${rankHTML(rank)}
-    <div class="mw-box"><p class="mw-label">Les rôles</p><ul class="mw-roles">${players.map(p => `<li class="mw-r-${p.role}${p.alive ? '' : ' out'}">${rolePic(p.role, 'xs')}<span>${esc(p.name)}</span><b>${ROLE[p.role]}</b></li>`).join('')}</ul></div>
-    ${canReplay ? `<button class="mw-go" data-act="${isLocal ? 'l-replay' : 'o-replay'}">Rejouer</button>` : `<p class="mw-muted mw-center">L’hôte peut relancer une partie.</p>`}
-    <button class="mw-link" data-act="${isLocal ? 'l-edit' : 'o-lobby'}">${isLocal ? 'Modifier les joueurs' : canReplay ? 'Retour au salon' : ''}</button>`;
+    <div class="mw-box"><p class="mw-label">Les rôles</p><ul class="mw-roles">${players.map(p => `<li class="mw-r-${p.role}${p.alive ? '' : ' out'}">${rolePic(p.role, 'xs')}<span>${esc(p.name)}</span><b>${ROLE[p.role]}</b></li>`).join('')}</ul></div>`;
   if (!isLocal && !canReplay) ROOT.querySelector('.mw-link')?.remove();
   const endKey = civil + '|' + under + '|' + players.map(p => p.name + p.role).join();   // confettis une seule fois par partie
   if (ROOT._confetti !== endKey) { ROOT._confetti = endKey; confettiBurst(); }
@@ -415,9 +417,10 @@ function hostScore(sec, win) {
   return hostRank(gains);
 }
 async function hostStart() {
-  const players = O.players.slice(), n = players.length, { nU, nW, cats } = O.cfg;
+  const players = O.players.slice(), n = players.length, { cats } = O.cfg; let { nU, nW } = O.cfg;
   if (O._starting) return;
-  if (!valid(n, nU, nW)) return toast('Réglages impossibles pour ' + n + ' joueurs');
+  if (n < 3) return toast('Il faut au moins 3 joueurs');
+  if (!valid(n, nU, nW)) ({ nU, nW } = defaults(n));   // des joueurs sont partis depuis la dernière partie : réglages conseillés
   const o = O; o._starting = true;   // un double appui ne distribue pas deux fois
   try {
   const d = deal(n, nU, nW, cats), gid = Date.now().toString(36) + rnd(1e6).toString(36);
@@ -554,7 +557,7 @@ function game() {
     ${top}${mine}
     ${orderHTML(O.order.map(nameOf), O.order.map(p => O.alive[p]), 'Ordre de parole')}
     ${action}
-    ${me.host ? `<button class="mw-link" data-act="o-lobby">Arrêter et revenir au salon</button>` : ''}${leaveBtn()}`;
+    ${me.host ? againHTML('o-restart', 'o-lobby', 'Arrêter et revenir au salon') : `<p class="mw-muted mw-center">Pour recommencer, c’est l’hôte qui a le bouton.</p>`}${leaveBtn()}`;
 }
 
 // =====================================================================
@@ -592,6 +595,8 @@ ROOT.addEventListener('click', e => {
   if (a === 'l-out') { const i = +b.dataset.i; if (confirm('Éliminer ' + L.game.players[i].name + ' ?')) localEliminate(i); return; }
   if (a === 'l-next') return localAfterReveal();
   if (a === 'l-replay') return localStart();
+  if (a === 'l-restart') { if (confirm('Commencer une nouvelle partie ? Les mots seront redistribués.')) localStart(); return; }
+  if (a === 'o-restart') { if (me.host && confirm('Commencer une nouvelle partie ? Les mots seront redistribués.')) hostStart(); return; }
   if (a === 'l-edit' || a === 'l-quit') { if (a === 'l-quit' && !confirm('Arrêter la partie en cours ?')) return; L.game = null; saveL(); return render(); }
   // mode un téléphone par joueur
   if (a === 'o-share') { const url = b.dataset.url; if (navigator.share) navigator.share({ title: CFG.name, text: 'Rejoins ma partie de ' + CFG.name + ' : code ' + me.code, url }).catch(() => {}); else navigator.clipboard?.writeText(url).then(() => toast('Lien copié')).catch(() => toast(url)); return; }
