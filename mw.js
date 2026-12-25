@@ -171,8 +171,8 @@ function localDeal() {
   if (!g.shown) {
     ROOT.innerHTML = `<p class="mw-kicker">Distribution ${g.dealIdx + 1} / ${g.players.length}</p>
       <div class="mw-pass"><span>Passe le téléphone à</span><b>${esc(p.name)}</b></div>
-      <button class="mw-go" data-act="l-show">C’est moi, voir mon mot</button>
-      <button class="mw-link" data-act="l-quit">Arrêter la partie</button>`;
+      <button class="mw-go" data-act="l-show">C’est moi, voir mon ${CFG.wordLabel ? 'personnage' : 'mot'}</button>
+      ${g.dealIdx ? againHTML('l-restart', 'l-quit', 'Arrêter et changer les joueurs') : '<button class="mw-link" data-act="l-quit">Arrêter la partie</button>'}`;
   } else {
     const w = wordOf(p.role, g.civil, g.under);
     ROOT.innerHTML = `<p class="mw-kicker">${esc(p.name)}, ${CFG.wordLabel ? 'ton personnage secret' : 'ton mot secret'}</p>
@@ -189,7 +189,8 @@ function orderHTML(names, alive, title) {
   return `<div class="mw-box"><p class="mw-label">${title}</p><ol class="mw-order">${names.map((n, k) => `<li class="${alive[k] ? '' : 'out'}">${esc(n)}</li>`).join('')}</ol></div>`;
 }
 // recommencer ou arrêter, pareil dans les deux modes
-const againHTML = (again, stop, txt) => `<div class="mw-again"><p class="mw-label">Recommencer</p><button data-act="${again}">Nouvelle partie, mêmes joueurs</button><button data-act="${stop}">${txt}</button></div>`;
+const REDO = CFG.wordLabel ? 'Redistribuer les personnages' : 'Redistribuer les mots';
+const againHTML = (again, stop, txt) => `<div class="mw-again"><button data-act="${again}">${REDO}</button><button data-act="${stop}">${txt}</button></div>`;
 function localPlay() {
   const g = L.game, names = g.order.map(i => g.players[i].name), alive = g.order.map(i => g.players[i].alive);
   ROOT.innerHTML = `<p class="mw-kicker">Tour ${g.round}</p><h3 class="mw-h">Chacun décrit son mot</h3>
@@ -203,7 +204,8 @@ function localVote() {
   ROOT.innerHTML = `<p class="mw-kicker">Tour ${g.round}, vote</p><h3 class="mw-h">Qui éliminer ?</h3>
     <p class="mw-muted">Discutez, votez à main levée, puis touchez la personne éliminée.</p>
     <div class="mw-pick">${g.players.map((p, i) => p.alive ? `<button data-act="l-out" data-i="${i}">${esc(p.name)}</button>` : '').join('')}</div>
-    <button class="mw-link" data-act="l-back-play">‹ Retour</button>`;
+    <button class="mw-link" data-act="l-back-play">‹ Retour</button>
+    ${againHTML('l-restart', 'l-quit', 'Arrêter et changer les joueurs')}`;
 }
 function localReveal() {
   const g = L.game, p = g.players[g.lastOut];
@@ -337,6 +339,7 @@ function handle(d) {
   }
   else if (d.k === 'start' && d.gid && Array.isArray(d.order) && d.box) {
     if (d.gid === O.gid) return;   // reçu deux fois
+    if (O.ready && (O.phase === 'play' || O.phase === 'guess') && d.box[me.pid]) toast('Nouvelle distribution : regarde ton ' + (CFG.wordLabel ? 'personnage' : 'mot'), 3500);
     Object.assign(O, { phase: 'play', gid: d.gid, order: d.order, alive: Object.fromEntries(d.order.map(p => [p, true])), r: 0, votes: {}, mine: null, last: null, end: null, guessSent: false, hostPub: d.hostPub, box: d.box[me.pid] || null, names: d.names || {} });
     if (O.box) open_(me.priv, d.hostPub, O.box).then(x => { if (O.gid === d.gid) { O.mine = x; onlineRender(); } }).catch(() => { O.mine = { err: true }; onlineRender(); });
   }
@@ -595,8 +598,8 @@ ROOT.addEventListener('click', e => {
   if (a === 'l-out') { const i = +b.dataset.i; if (confirm('Éliminer ' + L.game.players[i].name + ' ?')) localEliminate(i); return; }
   if (a === 'l-next') return localAfterReveal();
   if (a === 'l-replay') return localStart();
-  if (a === 'l-restart') { if (confirm('Commencer une nouvelle partie ? Les mots seront redistribués.')) localStart(); return; }
-  if (a === 'o-restart') { if (me.host && confirm('Commencer une nouvelle partie ? Les mots seront redistribués.')) hostStart(); return; }
+  if (a === 'l-restart') { if (confirm(REDO + ' ? La partie repart de zéro, les points sont gardés.')) localStart(); return; }
+  if (a === 'o-restart') { if (me.host && confirm(REDO + ' ? La partie repart de zéro, les points sont gardés.')) hostStart(); return; }
   if (a === 'l-edit' || a === 'l-quit') { if (a === 'l-quit' && !confirm('Arrêter la partie en cours ?')) return; L.game = null; saveL(); return render(); }
   // mode un téléphone par joueur
   if (a === 'o-share') { const url = b.dataset.url; if (navigator.share) navigator.share({ title: CFG.name, text: 'Rejoins ma partie de ' + CFG.name + ' : code ' + me.code, url }).catch(() => {}); else navigator.clipboard?.writeText(url).then(() => toast('Lien copié')).catch(() => toast(url)); return; }

@@ -920,3 +920,5 @@ body[data-tab="lg"] .lg:has(.lg-all){padding-bottom:84px}
 .mw-again{margin-top:26px;padding-top:16px;border-top:2px solid currentColor}
 .mw-again button{display:block;width:100%;min-height:48px;margin-top:8px;border:2px solid currentColor;border-radius:12px;font:700 .98rem "Manrope",sans-serif;color:inherit;background:transparent}
 .anime .mw-again,.anime .mw-again button{border-color:rgba(255,255,255,.28)}
+.lg-redo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
+.lg-redo .lg-go{margin:0;min-height:52px;padding:6px 8px;font-size:1.05rem!important;line-height:1.15}

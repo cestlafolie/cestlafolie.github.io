@@ -154,35 +154,34 @@ function newGame(names, roles, phase) {
     guard: null, lastGuard: null, raven: null, ravenNext: null, model: null, wild: false, stolen: false, gmVictim: null, lbVictim: null,
     ancUsed: false, idiotOut: false, wolfDied: false, mayorIdx: null, notes: [] };
 }
+const REDEAL = '<button class="lg-go lg-go-2" data-a="restart">Redistribuer les rôles</button>';
 const miniCard = (p, extra = '') => `<div class="lg-mini lg-c-${ROLES[p.role].camp}${p.alive ? '' : ' out'}">${icon(p.role)}<b>${esc(p.name)}</b><span>${ROLES[p.role].n}</span>${extra}</div>`;
 function cards() {
   const g = S.g;
   V.innerHTML = `<div class="lg-night"><span>Avant la première nuit</span><b>Les cartes des joueurs</b></div>
     <p class="lg-muted">${S.mode === 'host' ? 'Chaque joueur voit sa carte sur son téléphone. Toi, tu les vois toutes.' : 'Narrateur, voici la carte de chacun.'} Tu pourras les revoir à tout moment avec le bouton « Cartes et suivi ».</p>
     <div class="lg-cards">${g.p.map(p => miniCard(p)).join('')}</div>
-    <button class="lg-go" data-a="to-night1">Commencer la nuit</button><button class="lg-link" data-a="quit">Arrêter la partie</button>`;
+    <button class="lg-go" data-a="to-night1">Commencer la nuit</button>${REDEAL}<button class="lg-link" data-a="quit">Arrêter la partie</button>`;
 }
 function handoff() {   // un seul téléphone : tout le monde a vu sa carte, le téléphone va au narrateur
   V.innerHTML = `<p class="lg-k">Tout le monde a vu sa carte</p><div class="lg-pass"><span>Donne le téléphone ${S.narr ? 'à' : 'au'}</span><b>${S.narr ? esc(S.narr) : 'narrateur'}</b></div>
-    <button class="lg-go" data-a="to-cards">Je suis le narrateur, voir les cartes</button><button class="lg-link" data-a="quit">Arrêter la partie</button>`;
+    <button class="lg-go" data-a="to-cards">Je suis le narrateur, voir les cartes</button>${REDEAL}<button class="lg-link" data-a="quit">Arrêter la partie</button>`;
 }
 function allCardsHTML() {   // barre du bas : annuler, et tout ce qu'il faut savoir sur la partie (cartes, déroulé, recommencer)
   const g = S.g;
   if (!showAll) return `<div class="lg-all">${(S.undo || []).length ? '<button class="lg-all-u" data-a="undo">Annuler</button>' : ''}${bar}</div>`;
   const tag = i => [isMayor(i) && g.p[i].role !== 'maire' ? 'Maire' : '', g.lovers && g.lovers.includes(i) ? 'Amoureux' : '', g.p[i].role === 'sauvage' && g.wild ? 'Devenu loup' : '', g.model === i && !g.wild ? 'Modèle de l’Enfant Sauvage' : '', g.p[i].alive ? '' : 'Mort'].filter(Boolean).map(t => `<em>${t}</em>`).join('');
   return `<div class="lg-all open"><div class="lg-all-in"><div class="lg-all-h"><b>Cartes et suivi</b><button data-a="all">Fermer</button></div>
+    <div class="lg-redo">${REDEAL}<button class="lg-go lg-go-2" data-a="quit">${S.mode === 'host' ? 'Revenir au salon' : 'Changer les joueurs'}</button></div>
     <div class="lg-cards">${g.p.map((p, i) => miniCard(p, tag(i))).join('')}</div>
     ${g.p.some(p => p.role === 'sorciere') ? `<p class="lg-muted">Sorcière : potion de vie ${g.life ? 'disponible' : 'utilisée'}, potion de mort ${g.poison ? 'disponible' : 'utilisée'}.</p>` : ''}
-    ${logHTML()}
-    <h3 class="lg-h">Recommencer</h3>
-    <button class="lg-go lg-go-2" data-a="restart">Nouvelle partie, mêmes joueurs</button>
-    <button class="lg-go lg-go-2" data-a="quit">${S.mode === 'host' ? 'Arrêter et revenir au salon' : 'Arrêter et changer les joueurs'}</button></div></div>`;
+    ${logHTML()}</div></div>`;
 }
 function deal() {
   const g = S.g, p = g.p[g.di];
   if (!g.shown) {
     V.innerHTML = `<p class="lg-k">Distribution ${g.di + 1} / ${g.p.length}</p><div class="lg-pass"><span>Passe le téléphone à</span><b>${esc(p.name)}</b></div>
-      <button class="lg-go" data-a="show">C’est moi, voir mon rôle</button><button class="lg-link" data-a="quit">Arrêter la partie</button>`;
+      <button class="lg-go" data-a="show">C’est moi, voir mon rôle</button>${g.di ? REDEAL : ''}<button class="lg-link" data-a="quit">Arrêter la partie</button>`;
   } else {
     const r = ROLES[p.role];
     V.innerHTML = `<p class="lg-k">${esc(p.name)}, ton rôle secret</p><div class="lg-card lg-c-${r.camp}">${icon(p.role, 'big')}<b>${r.n}</b><p>${r.d}</p></div>
@@ -393,7 +392,7 @@ V.addEventListener('click', e => {
   if (g && COMMIT.includes(a)) S.undo = [...(S.undo || []), JSON.stringify(g)].slice(-20);
   if (a === 'vote' || a === 'aim' || a === 'heir') { g.tmpV = g.tmpV === i ? null : i; save(); return render(); }
   if (['lynch', 'nolynch', 'shoot', 'succ'].includes(a)) g.tmpV = null;
-  if (a === 'restart') { if (confirm('Commencer une nouvelle partie ? Les cartes seront redistribuées.')) start(); return; }
+  if (a === 'restart') { if (confirm('Redistribuer les rôles ? Tout le monde reçoit une nouvelle carte et la partie repart de zéro.')) start(); return; }
   if (a === 'all') { showAll = !showAll; return render(); }
   if (a === 'del') { if (S.players[i] === S.narr) S.narr = null; S.players.splice(i, 1); save(); return render(); }
   if (a === 'narr' || a === 'narr-rnd') {
@@ -535,6 +534,7 @@ function receive(d) {
   }
   else if (d.k === 'start' && d.gid && d.box && d.gid !== P.gid) {
     const box = d.box[me.pid], live = R.ready;
+    if (live && P.gid && box) toast('Nouvelle distribution : regarde ta carte', 3500);
     clearCard(); Object.assign(P, { gid: d.gid, names: d.names, pids: Array.isArray(d.pids) ? d.pids : null, out: !box });
     if (box) cardQ = cardQ.then(() => unseal(me.priv, d.hostPub, box)).then(x => { if (P.gid !== d.gid) return; P.card = x; if (live) buzz([15, 40, 15]); render(); }).catch(() => toast('Impossible de lire ta carte'));
   } else if (d.k === 'card' && d.gid === P.gid && d.box && d.box[me.pid]) {
