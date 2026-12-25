@@ -122,13 +122,25 @@ const keepAwake = (() => {
   return (who, on) => { if (wants.has(who) === !!on) return; on ? wants.add(who) : wants.delete(who); sync(); };
 })();
 
-// ===== Canal temps réel partagé (ntfy.sh) =====
-// ntfy.sh limite chaque adresse internet, donc chaque Wi-Fi : 30 connexions ouvertes, 60 requêtes d'affilée
-// (puis une toutes les 5 s) et 250 messages par jour. D'où : une seule connexion par téléphone, seulement pour
-// le jeu affiché (option active), et des relances de plus en plus espacées.
+// ===== Canal temps réel partagé (serveurs ntfy publics) =====
+// Le serveur officiel ntfy.sh refuse depuis décembre 2026 les messages envoyés par un site web. On utilise des serveurs
+// ntfy ouverts à tous, tenus par des bénévoles en France : Hostux, et TeDomum en secours.
+// Le premier chiffre du code dit sur quel serveur est la partie (8 ou 9 = secours) : tout le monde va au même endroit.
+const RELAYS = ['https://ntfy.hostux.net/', 'https://ntfy.tedomum.fr/'];
+const relayOf = code => /^[89]/.test(code) ? 1 : 0;
+async function relayUp(i) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 4000);
+  try { const r = await fetch(RELAYS[i] + 'v1/health', { signal: c.signal, cache: 'no-store' }); return r.ok; } catch { return false; } finally { clearTimeout(t); }
+}
+// Un serveur ntfy limite chaque adresse internet, donc chaque Wi-Fi : connexions ouvertes (30 en général) et requêtes
+// d'affilée. D'où : une seule connexion par téléphone, seulement pour le jeu affiché (option active), et des relances
+// de plus en plus espacées.
 // Téléphone verrouillé ou Safari quitté : la connexion est morte mais paraît ouverte. Au retour on la rouvre
 // toujours, et le serveur renvoie tout l'historique ; chaque message n'est traité qu'une fois (identifiant unique).
-function liveTopic(url, { onMessage, onStatus, onReady, active }) {
+// relay : numéro du serveur. Sans précision (vote, tirage), le premier, ou le secours s'il ne répond jamais.
+function liveTopic(topic, { onMessage, onStatus, onReady, active, relay }) {
+  let srv = relay || 0, opened = false;
+  const url = () => RELAYS[srv] + topic;
   const seen = new Set(), wakers = new Set();
   let es = null, last = 0, openedAt = 0, fails = 0, retryAt = 0;
   let ready = false, readyT = null, closed = false, lastTick = Date.now(), tail = Promise.resolve();
@@ -142,9 +154,9 @@ function liveTopic(url, { onMessage, onStatus, onReady, active }) {
     drop();
     if (!wanted()) return;
     last = openedAt = Date.now();
-    const s = es = new EventSource(url + '/sse?since=all');
+    const s = es = new EventSource(url() + '/sse?since=all');
     const alive = () => { if (es === s) last = Date.now(); };
-    s.onopen = () => { if (es !== s) return; fails = 0; alive(); status(); settle(); };
+    s.onopen = () => { if (es !== s) return; fails = 0; opened = true; alive(); status(); settle(); };
     s.addEventListener('keepalive', alive);
     s.onmessage = ev => {
       alive();
@@ -157,6 +169,7 @@ function liveTopic(url, { onMessage, onStatus, onReady, active }) {
     s.onerror = () => {
       if (es !== s) return;
       drop(); fails++;
+      if (relay === undefined && !opened && fails % 3 === 0) srv = 1 - srv;
       if (!ready) clearTimeout(readyT);
       retryAt = Date.now() + Math.min(300 * 2 ** (fails - 1), 15000) * (1 + Math.random() * .3);
       status();
@@ -174,7 +187,7 @@ function liveTopic(url, { onMessage, onStatus, onReady, active }) {
     if (!wanted()) { if (es) { drop(); status(); } return; }
     if (gap > 5000) return wake(true);                                      // le téléphone dormait
     if (!es) { if (now >= retryAt) open(); }
-    else if (es.readyState === 1 ? now - last > 60000 : now - openedAt > 12000) open();   // muette, ou n'aboutit pas
+    else if (es.readyState === 1 ? now - last > 60000 : now - openedAt > 12000) { if (relay === undefined && !opened) srv = 1 - srv; open(); }   // muette, ou n'aboutit pas
   }, 500);
   const onVis = () => { if (!document.hidden) wake(true); };   // même après une seconde : rien ne dit que la connexion a survécu
   const onShow = e => { if (e.persisted) wake(true); };
@@ -187,8 +200,8 @@ function liveTopic(url, { onMessage, onStatus, onReady, active }) {
     for (let i = 0; ; i++) {
       let r = null, info = null;
       // keepalive : l'envoi se termine même si on verrouille juste après ; si le navigateur le refuse, envoi classique
-      try { r = await fetch(url, { method: 'POST', body, keepalive: true }); }
-      catch { if (!document.hidden) try { r = await fetch(url, { method: 'POST', body }); } catch {} }
+      try { r = await fetch(url(), { method: 'POST', body, keepalive: true }); }
+      catch { if (!document.hidden) try { r = await fetch(url(), { method: 'POST', body }); } catch {} }
       if (r && r.ok) return;
       if (r) try { info = await r.json(); } catch {}
       if (r && r.status === 429 && info && info.code === 42908) throw Object.assign(new Error('quota'), { quota: true });
@@ -210,7 +223,17 @@ function liveTopic(url, { onMessage, onStatus, onReady, active }) {
 // ===== Codes de partie : 4 chiffres, tapés au clavier numérique =====
 // partie finie depuis longtemps (le serveur oublie tout après 12 h) ou code de l'ancienne version, en lettres : on ne la rouvre pas
 const deadRoom = (code, at) => !/^\d{4}$/.test(code || '') || (at > 0 && Date.now() - at > 12 * 3600e3);
-const newCode = () => String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000);
+const newCode = async () => {
+  const r = crypto.getRandomValues(new Uint32Array(1))[0], back = !(await relayUp(0)) && await relayUp(1);
+  return String(back ? 8000 + r % 2000 : 1000 + r % 7000);
+};
+let making = false;
+function createRoom(name, go) {   // go(code) ; un double appui ne crée pas deux parties
+  if (!name.trim()) return toast('Indique ton prénom');
+  if (making) return; making = true;
+  const t = setTimeout(() => toast('Création de la partie…', 6000), 600);
+  newCode().then(go).finally(() => { making = false; clearTimeout(t); });
+}
 const codeInput = (cls, value) => `<input name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Code" value="${value}" class="${cls}" aria-label="Code de la partie, 4 chiffres">`;
 document.addEventListener('input', e => {
   const t = e.target; if (t.name !== 'code') return;

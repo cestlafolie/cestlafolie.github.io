@@ -406,7 +406,7 @@ V.addEventListener('click', e => {
 V.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.dataset.f === 'join') return joinRoom(e.target.code.value, e.target.name.value, false);
-  if (e.target.dataset.f === 'create') return joinRoom(newCode(), e.target.name.value, true);
+  if (e.target.dataset.f === 'create') { const nm = e.target.name.value; return createRoom(nm, c => joinRoom(c, nm, true)); }
   const v = e.target.n.value.trim().replace(/\s+/g, ' ').slice(0, 16); if (!v) return;
   if (S.players.length >= 20) return toast('Maximum 20 joueurs');
   if (S.players.some(p => p.toLowerCase() === v.toLowerCase())) return toast(v + ' est déjà dans la liste');
@@ -417,7 +417,7 @@ V.addEventListener('submit', e => {
 // EN LIGNE : tout le monde est dans la même salle ; l'un d'eux est le narrateur (S.mode = 'host').
 // Il distribue les cartes, chacune chiffrée pour son seul destinataire. Le rôle de narrateur peut passer d'un téléphone à l'autre.
 // =====================================================================
-const topic = code => 'https://ntfy.sh/cestlafolie-lg-' + code.toLowerCase() + '-r7t2w9';
+const topic = code => 'cestlafolie-lg-' + code.toLowerCase() + '-r7t2w9';
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
 const enc = x => new TextEncoder().encode(x);
@@ -458,11 +458,12 @@ function connectRoom() {
   Object.assign(R, { net: null, ready: false, used: false, people: [], narr: null, lastSt: '' }); clearCard();
   if (onTabNow('lg')) history.replaceState(null, '', '#lg/' + S.online.code);
   const chan = R.chan = liveTopic(topic(S.online.code), {
+    relay: relayOf(S.online.code),
     active: () => onTabNow('lg'),
     onStatus: st => { R.net = st; const el = V.querySelector('.lg-net'); if (el) render(); },
-    onReady: () => {
+    onReady: async () => {
       if (R.chan !== chan) return;
-      if (fresh && R.used) return joinRoom(newCode(), S.online.name, true);   // code déjà pris par une autre partie : on en tire un autre
+      if (fresh && R.used) { const c = await newCode(); if (R.chan === chan) joinRoom(c, S.online.name, true); return; }   // code déjà pris par une autre partie : on en tire un autre
       fresh = false; R.ready = true; announce(); settleRole(); render(); },
     onMessage: d => { if (R.chan !== chan) return; R.used = true; receive(d); if (R.ready) { settleRole(); if (!(S.mode === 'host' && S.g)) render(); } },
   });

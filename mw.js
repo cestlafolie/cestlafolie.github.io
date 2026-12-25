@@ -3,7 +3,7 @@
 // Deux façons de jouer :
 //  - « Un seul téléphone » : on se passe le téléphone, tout est géré sur cet appareil.
 //  - « Un téléphone par joueur » : un hôte crée une partie (code à 4 caractères), les autres la rejoignent.
-//    Les messages passent par ntfy.sh. Chaque mot est chiffré pour son seul destinataire (ECDH + AES-GCM) :
+//    Les messages passent par un serveur public (voir app.js). Chaque mot est chiffré pour son seul destinataire (ECDH + AES-GCM) :
 //    personne ne peut lire le mot des autres, même en fouillant le code de la page.
 // Le hasard vient de crypto.getRandomValues.
 const MW_PAIRS = {
@@ -260,7 +260,7 @@ function confettiBurst() {
 // =====================================================================
 // MODE 2 : UN TÉLÉPHONE PAR JOUEUR
 // =====================================================================
-const topicOf = code => 'https://ntfy.sh/cestlafolie-' + K + '-' + code.toLowerCase() + '-' + CFG.salt;
+const topicOf = code => 'cestlafolie-' + K + '-' + code.toLowerCase() + '-' + CFG.salt;
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const enc = s => new TextEncoder().encode(s);
@@ -309,10 +309,12 @@ function connect(code) {
   if (chan) chan.close();
   O = freshState();
   chan = liveTopic(topicOf(code), {
+    relay: relayOf(code),
     active: () => onTabNow(CFG.tab) || (me && me.host),   // l'hôte arbitre : il reste connecté même s'il regarde un autre jeu
     onStatus: s => { O.net = s; if (s === 'on' && O.ready) hostTick(); const el = ROOT.querySelector('.mw-net'); if (el) { el.className = 'mw-net ' + s; el.lastElementChild.textContent = s === 'on' ? 'Connecté' : s === 'offline' ? 'Hors ligne' : 'Connexion…'; } },
-    onReady: () => {
-      if (fresh && O.used) return enterRoom(newCode(), me.name, true);   // code déjà pris par une autre partie : on en tire un autre
+    onReady: async () => {
+      const o = O;
+      if (fresh && O.used) { const c = await newCode(); if (O === o) enterRoom(c, me.name, true); return; }   // code déjà pris par une autre partie : on en tire un autre
       fresh = false; O.ready = true; ensureJoined(); hostTick(); onlineRender();
     },
     onMessage: (d) => { O.used = true; handle(d); if (O.ready) { hostTick(); onlineRender(); } },
@@ -623,7 +625,7 @@ ROOT.addEventListener('submit', e => {
     const inp = ROOT.querySelector('[data-form="lp"] input'); if (inp) inp.focus();
   } else if (kind === 'lguess') localGuess(f.g.value);
   else if (kind === 'join') { fresh = false; enterRoom(f.code.value.replace(/\D/g, ''), f.name.value, false); }
-  else if (kind === 'create') { fresh = true; enterRoom(newCode(), f.name.value, true); }
+  else if (kind === 'create') { const nm = f.name.value; createRoom(nm, c => { fresh = true; return enterRoom(c, nm, true); }); }
   else if (kind === 'oguess') { const t = f.g.value.trim(); if (!t) return; const l = O.last; l.guess = t; render(); send({ k: 'guess', pid: me.pid, text: t }).then(ok => { if (!ok && l.ok === null) { l.guess = null; render(); } }); }
 });
 

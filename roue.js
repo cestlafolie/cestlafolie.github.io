@@ -1,17 +1,17 @@
 // ===== Module : tirage au sort (grille lumineuse), partagé entre tous les téléphones =====
-// - Chaque téléphone envoie ses modifications une par une (« ajouter Ana ») via ntfy.sh. Tous les appliquent dans
+// - Chaque téléphone envoie ses modifications une par une (« ajouter Ana ») via un serveur public. Tous les appliquent dans
 //   l'ordre du serveur : même si plusieurs personnes modifient en même temps, rien ne se perd et tout le monde
 //   arrive au même résultat. La liste complète est jointe (s), pour ceux qui arrivent en cours de route.
 // - Un tirage envoie la séquence de la lumière + le résultat : l'animation se joue en même temps partout.
-// - Chaque téléphone garde une copie locale. ntfy.sh oublie les messages après 12 h : si le serveur
+// - Chaque téléphone garde une copie locale. Le serveur oublie les messages après 12 h : si le serveur
 //   n'a plus rien, la copie locale est renvoyée automatiquement.
 // - Le hasard vient de crypto.getRandomValues (pas de Math.random).
 (() => {
-const TOPIC = 'https://ntfy.sh/cestlafolie-tirage-521wwesyqhkkvh4u';
+const TOPIC = 'cestlafolie-tirage-521wwesyqhkkvh4u';
 const KEY = 'roue_v1';
 const PALETTE = ['#ff4d6d', '#ffb703', '#3a86ff', '#06d6a0', '#8338ec', '#fb5607', '#00bbf9', '#f15bb5'];
 const TEAM = ['#ff4d6d', '#06d6a0', '#3a86ff', '#ffb703', '#8338ec', '#fb5607', '#00bbf9', '#f15bb5'];
-const MAX = 40, MAX_BYTES = 3800;   // ntfy.sh limite un message à 4 Ko
+const MAX = 40, MAX_BYTES = 3800;   // le serveur limite un message à 4 Ko
 
 let st = load(), running = false;     // st : ce qui est affiché
 let cur = null;                       // état confirmé par le serveur (null = rien reçu)
