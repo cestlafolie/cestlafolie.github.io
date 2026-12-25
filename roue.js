@@ -15,6 +15,7 @@ const MAX = 40, MAX_BYTES = 3800;   // ntfy.sh limite un message à 4 Ko
 
 let st = load(), running = false;     // st : ce qui est affiché
 let cur = null;                       // état confirmé par le serveur (null = rien reçu)
+const done = new Set();               // modifications déjà appliquées
 const waiting = new Map();            // nos envois pas encore revenus du serveur : id → { op, msg, failed }
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -79,6 +80,7 @@ const live = liveTopic(TOPIC, {
   onReady: () => { if (!cur && st.players.length) live.publish({ k: 'state', s: st }).catch(netFail); },   // le serveur a oublié : on renvoie la copie locale
   onMessage: (d, m, ready) => {
     if (!d.s || !['op', 'state', 'draw'].includes(d.k)) return;
+    if (d.id) { if (done.has(d.id)) return; done.add(d.id); }   // reçu deux fois
     const own = waiting.delete(d.id);
     cur = cur && d.op ? applyOp(cur, d.op) : sanitize(d.s);
     if (d.k === 'draw' && !own && ready && !running && Array.isArray(d.seq) && m.time > Date.now() / 1000 - 20)

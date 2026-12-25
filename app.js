@@ -186,7 +186,9 @@ function liveTopic(url, { onMessage, onStatus, onReady, active }) {
   async function post(body) {
     for (let i = 0; ; i++) {
       let r = null, info = null;
-      try { r = await fetch(url, { method: 'POST', body, keepalive: true }); } catch {}
+      // keepalive : l'envoi se termine même si on verrouille juste après ; si le navigateur le refuse, envoi classique
+      try { r = await fetch(url, { method: 'POST', body, keepalive: true }); }
+      catch { if (!document.hidden) try { r = await fetch(url, { method: 'POST', body }); } catch {} }
       if (r && r.ok) return;
       if (r) try { info = await r.json(); } catch {}
       if (r && r.status === 429 && info && info.code === 42908) throw Object.assign(new Error('quota'), { quota: true });
