@@ -320,6 +320,7 @@ body[data-tab="mw"] .burger span{background:#15130f}
 .mw-add button{height:50px;padding:0 16px;border:var(--b);border-radius:12px;background:var(--y);font-weight:800;font-size:.92rem;box-shadow:3px 3px 0 var(--ink)}
 .mw-add button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .mw-form{display:flex;flex-direction:column;gap:10px}
+.mw-form input{flex:none;width:100%}
 .mw-code-in{text-transform:uppercase;letter-spacing:.4em;text-align:center;font:400 1.5rem "Archivo Black",sans-serif!important}
 .mw-or{text-align:center;font-weight:800;color:#8a8577;margin:14px 0 0}
 .mw-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
