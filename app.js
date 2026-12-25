@@ -244,6 +244,6 @@ document.addEventListener('input', e => {
 const onTabNow = name => document.body.dataset.tab === name;
 // message à afficher quand un envoi a définitivement échoué
 function netFail(e) {
-  if (e && e.quota) toast('Limite du jour atteinte sur ce Wi-Fi. Coupez le Wi-Fi et passez en 4G ou 5G.', 6000);
+  if (e && e.quota) toast('Trop de messages envoyés aujourd’hui depuis cette connexion. Essaie avec une autre : 4G ou 5G, ou un autre Wi-Fi.', 6000);
   else toast('Pas de connexion, réessaie');
 }
