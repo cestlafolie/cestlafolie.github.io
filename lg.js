@@ -63,6 +63,7 @@ const n = () => inGame().length;
 const cfg = () => (S.custom && S.cfg) ? Object.assign(suggest(0), Object.fromEntries(Object.keys(suggest(0)).map(k => [k, 0])), S.cfg) : suggest(n());
 const nVill = c => n() - Object.values(c).reduce((a, b) => a + b, 0);
 const alive = () => S.g.p.map((p, i) => p.alive ? i : -1).filter(i => i >= 0);
+const heirs = () => alive().filter(i => !S.g.queue.includes(i));   // successeurs possibles du Maire : pas quelqu'un qui est en train de mourir
 const nameOf = i => S.g.p[i].name;
 const roleOf = i => S.g.p[i].role;
 const isMayor = i => S.g.mayorIdx == null ? S.g.p[i].role === 'maire' : S.g.mayorIdx === i;
@@ -282,7 +283,7 @@ function resolveDeaths() {
     if (g.lovers && g.lovers.includes(i)) { const o = g.lovers.find(x => x !== i); if (g.p[o].alive) g.queue.push(o); }
     if (g.model === i && !g.wild && has('sauvage')) { g.wild = true; if (S.mode === 'host') resendCards([g.p.findIndex(p => p.role === 'sauvage')]); }
     if (g.p[i].role === 'chasseur' && !g.powerless) { g.hunterFrom = g.phase; g.phase = 'hunter'; g.hunterI = i; save(); return render(); }
-    if (isMayor(i) && alive().length) { g.mayorFrom = g.phase; g.phase = 'mayor'; g.mayorI = i; save(); return render(); }
+    if (isMayor(i) && heirs().length) { g.mayorFrom = g.phase; g.phase = 'mayor'; g.mayorI = i; save(); return render(); }
   }
   const w = winner(); if (w) { g.winner = w; g.phase = 'end'; save(); return render(); }
   g.phase = g.after === 'day' ? 'morning' : (g.dead.length || g.notes.length) ? 'verdict' : 'night';
@@ -338,7 +339,7 @@ function dayNotes() {
 function mayor() {
   const g = S.g;
   V.innerHTML = `<div class="lg-stepbox">${icon('maire')}<div><b>${esc(nameOf(g.mayorI))} était le Maire</b><p>« Maire, avant de partir, désigne ton successeur. »</p></div></div>
-    ${pick(alive(), 'succ', null)}`;
+    ${pick(heirs(), 'succ', null)}`;
 }
 function end() {
   const g = S.g, t = { village: 'Le village gagne', loups: 'Les Loups-Garous gagnent', amoureux: 'Les amoureux gagnent', loupblanc: 'Le Loup Blanc gagne', personne: 'Personne ne survit' }[g.winner];
@@ -394,7 +395,7 @@ V.addEventListener('click', e => {
   if (a === 'to-night') { g.phase = 'night'; g.night++; g.step = 0; save(); return render(); }
   if (a === 'to-day') { g.phase = 'day'; save(); return render(); }
   if (a === 'shoot') { const h = g.hunterI; g.phase = g.hunterFrom === 'day' ? 'day' : 'night'; g.queue.unshift(i); g.vk = [...(g.vk || []), i]; g.hunterI = null;
-    if (isMayor(h)) { g.mayorFrom = g.phase; g.phase = 'mayor'; g.mayorI = h; save(); return render(); }   // le Chasseur était aussi Maire
+    if (isMayor(h) && heirs().length) { g.mayorFrom = g.phase; g.phase = 'mayor'; g.mayorI = h; save(); return render(); }   // le Chasseur était aussi Maire
     return resolveDeaths(); }
   if (a === 'lynch') { if (!confirm('Éliminer ' + nameOf(i) + ' ?')) return; g.dead = []; g.notes = []; g.vk = []; g.after = 'night';
     if (roleOf(i) === 'idiot' && !g.idiotOut && !g.powerless) { g.idiotOut = true; g.notes.push(nameOf(i) + ' est l\u2019Idiot du Village : il est épargné, mais ne votera plus.'); g.queue = []; }
@@ -405,7 +406,7 @@ V.addEventListener('click', e => {
 V.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.dataset.f === 'join') return joinRoom(e.target.code.value, e.target.name.value, false);
-  if (e.target.dataset.f === 'create') { let c = ''; for (let i = 0; i < 4; i++) c += CODE[rnd(CODE.length)]; return joinRoom(c, e.target.name.value, true); }
+  if (e.target.dataset.f === 'create') return joinRoom(newCode(), e.target.name.value, true);
   const v = e.target.n.value.trim().replace(/\s+/g, ' ').slice(0, 16); if (!v) return;
   if (S.players.length >= 20) return toast('Maximum 20 joueurs');
   if (S.players.some(p => p.toLowerCase() === v.toLowerCase())) return toast(v + ' est déjà dans la liste');
@@ -417,7 +418,6 @@ V.addEventListener('submit', e => {
 // Il distribue les cartes, chacune chiffrée pour son seul destinataire. Le rôle de narrateur peut passer d'un téléphone à l'autre.
 // =====================================================================
 const topic = code => 'https://ntfy.sh/cestlafolie-lg-' + code.toLowerCase() + '-r7t2w9';
-const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
 const enc = x => new TextEncoder().encode(x);
@@ -433,6 +433,7 @@ async function unseal(priv, pub, box) { const k = await shared(priv, pub); retur
 // S.online : mon identité dans la salle { code, pid, name, priv, pub }, gardée si la page est rechargée
 const R = { chan: null, net: null, ready: false, people: [], narr: null, lastSt: '' };
 const P = { card: null, st: null, names: null, pids: null, shown: false, gid: null, out: false };   // ce que voit un joueur
+let fresh = false;   // partie tout juste créée : son code doit être libre
 let cardQ = Promise.resolve();   // les cartes sont déchiffrées dans l'ordre d'arrivée
 const others = () => R.people.filter(p => p.pid !== S.online.pid);
 const clearCard = () => Object.assign(P, { card: null, st: null, names: null, pids: null, shown: false, gid: null, out: false });
@@ -442,25 +443,28 @@ function entry() {   // créer ou rejoindre
   const code = (decodeURIComponent(location.hash.slice(1)).split('/')[1] || '').toUpperCase().slice(0, 4), name = store.get('mw_name', ''), create = S.mode === 'host';
   V.innerHTML = `<button class="lg-back" data-a="m-back">‹ Changer de mode</button>
     <h3 class="lg-h">${create ? 'Créer une partie' : 'Rejoindre la partie'}</h3>
-    <form class="lg-form" data-f="${create ? 'create' : 'join'}" autocomplete="off">${create ? '' : `<input name="code" maxlength="4" placeholder="CODE" value="${esc(code)}" autocapitalize="characters" class="lg-code-in">`}<input name="name" maxlength="16" placeholder="Ton prénom" value="${esc(name)}"><button class="lg-go">${create ? 'Créer et inviter' : 'Rejoindre'}</button></form>`;
+    <form class="lg-form" data-f="${create ? 'create' : 'join'}" autocomplete="off">${create ? '' : codeInput('lg-code-in', esc(code))}<input name="name" maxlength="16" placeholder="Ton prénom" value="${esc(name)}"><button class="lg-go">${create ? 'Créer et inviter' : 'Rejoindre'}</button></form>`;
 }
 async function joinRoom(code, name, create) {
   code = String(code).toUpperCase().replace(/[^A-Z0-9]/g, ''); name = String(name).trim().replace(/\s+/g, ' ').slice(0, 16);
-  if (code.length !== 4) return toast('Le code fait 4 caractères'); if (!name) return toast('Indique ton prénom');
+  if (code.length !== 4) return toast('Le code fait 4 chiffres'); if (!name) return toast('Indique ton prénom');
   const known = store.get('lg_ids', {})[code], k = known || Object.assign({ pid: rnd(1e9).toString(36) + rnd(1e9).toString(36) }, await keys());
-  S.online = { code, name, pid: k.pid, priv: k.priv, pub: k.pub }; S.mode = create ? 'host' : 'player'; S.g = null;
+  S.online = { code, name, pid: k.pid, priv: k.priv, pub: k.pub }; S.mode = create ? 'host' : 'player'; S.g = null; fresh = create;
   store.set('lg_ids', { [code]: { pid: k.pid, priv: k.priv, pub: k.pub } });   // quitter puis revenir : on retrouve sa place et sa carte
   store.set('mw_name', name); save(); connectRoom();
 }
 function connectRoom() {
   if (R.chan) R.chan.close();
-  Object.assign(R, { net: null, ready: false, people: [], narr: null, lastSt: '' }); clearCard();
+  Object.assign(R, { net: null, ready: false, used: false, people: [], narr: null, lastSt: '' }); clearCard();
   if (onTabNow('lg')) history.replaceState(null, '', '#lg/' + S.online.code);
   const chan = R.chan = liveTopic(topic(S.online.code), {
     active: () => onTabNow('lg'),
     onStatus: st => { R.net = st; const el = V.querySelector('.lg-net'); if (el) render(); },
-    onReady: () => { if (R.chan !== chan) return; R.ready = true; announce(); settleRole(); render(); },
-    onMessage: d => { if (R.chan !== chan) return; receive(d); if (R.ready) { settleRole(); if (!(S.mode === 'host' && S.g)) render(); } },
+    onReady: () => {
+      if (R.chan !== chan) return;
+      if (fresh && R.used) return joinRoom(newCode(), S.online.name, true);   // code déjà pris par une autre partie : on en tire un autre
+      fresh = false; R.ready = true; announce(); settleRole(); render(); },
+    onMessage: d => { if (R.chan !== chan) return; R.used = true; receive(d); if (R.ready) { settleRole(); if (!(S.mode === 'host' && S.g)) render(); } },
   });
   render();
 }

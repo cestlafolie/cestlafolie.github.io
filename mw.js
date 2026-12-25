@@ -261,7 +261,6 @@ function confettiBurst() {
 // MODE 2 : UN TÉLÉPHONE PAR JOUEUR
 // =====================================================================
 const topicOf = code => 'https://ntfy.sh/cestlafolie-' + K + '-' + code.toLowerCase() + '-' + CFG.salt;
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const enc = s => new TextEncoder().encode(s);
@@ -269,6 +268,7 @@ const subtle = crypto.subtle;
 
 let O = null;        // état de la partie en ligne
 let chan = null;     // canal temps réel
+let fresh = false;   // partie tout juste créée : son code doit être libre
 let me = null;       // { code, pid, name, host, priv(jwk), pub }
 
 async function genKeys() {
@@ -311,8 +311,11 @@ function connect(code) {
   chan = liveTopic(topicOf(code), {
     active: () => onTabNow(CFG.tab) || (me && me.host),   // l'hôte arbitre : il reste connecté même s'il regarde un autre jeu
     onStatus: s => { O.net = s; if (s === 'on' && O.ready) hostTick(); const el = ROOT.querySelector('.mw-net'); if (el) { el.className = 'mw-net ' + s; el.lastElementChild.textContent = s === 'on' ? 'Connecté' : s === 'offline' ? 'Hors ligne' : 'Connexion…'; } },
-    onReady: () => { O.ready = true; ensureJoined(); hostTick(); onlineRender(); },
-    onMessage: (d) => { handle(d); if (O.ready) { hostTick(); onlineRender(); } },
+    onReady: () => {
+      if (fresh && O.used) return enterRoom(newCode(), me.name, true);   // code déjà pris par une autre partie : on en tire un autre
+      fresh = false; O.ready = true; ensureJoined(); hostTick(); onlineRender();
+    },
+    onMessage: (d) => { O.used = true; handle(d); if (O.ready) { hostTick(); onlineRender(); } },
   });
 }
 function ensureJoined() {
@@ -438,7 +441,7 @@ function onlineEntry() {
     <div class="mw-box">
       <p class="mw-label">Rejoindre une partie</p>
       <form class="mw-form" data-form="join" autocomplete="off">
-        <input name="code" maxlength="4" placeholder="CODE" value="${esc(code)}" autocapitalize="characters" class="mw-code-in">
+        ${codeInput('mw-code-in', esc(code))}
         <input name="name" maxlength="18" placeholder="Ton prénom" value="${esc(lastName)}">
         <button class="mw-go">Rejoindre</button>
       </form>
@@ -455,7 +458,7 @@ function onlineEntry() {
 async function enterRoom(code, name, host) {
   name = name.trim().replace(/\s+/g, ' ').slice(0, 18);
   if (!name) return toast('Indique ton prénom');
-  if (!/^[A-Z0-9]{4}$/.test(code)) return toast('Le code fait 4 caractères');
+  if (!/^[A-Z0-9]{4}$/.test(code)) return toast('Le code fait 4 chiffres');
   store.set('mw_name', name);
   let r = store.get(roomKey(code), null);
   if (!r || !r.priv) { const k = await genKeys(); r = { pid: rnd(1e9).toString(36) + rnd(1e9).toString(36), priv: k.priv, pub: k.pub }; }
@@ -619,8 +622,8 @@ ROOT.addEventListener('submit', e => {
     L.players.push(v); Object.assign(L, defaults(L.players.length)); saveL(); render();
     const inp = ROOT.querySelector('[data-form="lp"] input'); if (inp) inp.focus();
   } else if (kind === 'lguess') localGuess(f.g.value);
-  else if (kind === 'join') enterRoom(f.code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), f.name.value, false);
-  else if (kind === 'create') { let c = ''; for (let i = 0; i < 4; i++) c += CODE_CHARS[rnd(CODE_CHARS.length)]; enterRoom(c, f.name.value, true); }
+  else if (kind === 'join') { fresh = false; enterRoom(f.code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), f.name.value, false); }
+  else if (kind === 'create') { fresh = true; enterRoom(newCode(), f.name.value, true); }
   else if (kind === 'oguess') { const t = f.g.value.trim(); if (!t) return; const l = O.last; l.guess = t; render(); send({ k: 'guess', pid: me.pid, text: t }).then(ok => { if (!ok && l.ok === null) { l.guess = null; render(); } }); }
 });
 

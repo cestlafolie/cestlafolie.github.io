@@ -205,6 +205,15 @@ function liveTopic(url, { onMessage, onStatus, onReady, active }) {
     },
   };
 }
+// ===== Codes de partie : 4 chiffres, tapés au clavier numérique =====
+const newCode = () => String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000);
+const codeInput = (cls, value) => `<input name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Code" value="${value}" class="${cls}" aria-label="Code de la partie, 4 chiffres">`;
+document.addEventListener('input', e => {
+  const t = e.target; if (t.name !== 'code') return;
+  const v = t.value.replace(/\D/g, '').slice(0, 4); if (v !== t.value) t.value = v;
+  // le clavier numérique n'a pas de touche « suivant » : code complet, on passe au prénom s'il est vide
+  const n = t.form && t.form.elements.name; if (v.length === 4 && n && n.value === '') n.focus();
+});
 const onTabNow = name => document.body.dataset.tab === name;
 // message à afficher quand un envoi a définitivement échoué
 function netFail(e) {
