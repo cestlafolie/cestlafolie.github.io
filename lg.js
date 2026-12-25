@@ -35,7 +35,7 @@ const ROLES = {
   chasseur: { n: 'Chasseur', camp: 'village', d: 'Si tu meurs, tu tires une dernière balle et tu emportes un joueur avec toi.' },
   cupidon: { n: 'Cupidon', camp: 'village', d: 'La première nuit, tu désignes deux amoureux. Si l’un meurt, l’autre meurt de chagrin.' },
   petite: { n: 'Petite Fille', camp: 'village', d: 'La nuit, tu peux entrouvrir les yeux pour espionner les loups… sans te faire repérer.' },
-  maire: { n: 'Maire', camp: 'village', d: 'Ta voix compte double lors des votes du village. Si tu meurs, tu désignes ton successeur.' },
+  maire: { n: 'Maire', camp: 'village', d: 'Un joueur tiré au sort, en plus de sa carte secrète. Sa voix compte double aux votes du village. S’il meurt, il désigne son successeur.' },
   garde: { n: 'Garde', camp: 'village', d: 'Chaque nuit, tu protèges un joueur (toi compris) contre les loups. Jamais le même deux nuits de suite.' },
   voleur: { n: 'Voleur', camp: 'village', d: 'La première nuit, tu peux voler le rôle d’un joueur. Il devient alors simple Villageois.' },
   idiot: { n: 'Idiot du Village', camp: 'village', d: 'Si le village vote contre toi, tu es épargné : ton rôle est révélé, mais tu ne peux plus voter.' },
@@ -44,13 +44,13 @@ const ROLES = {
   ancetre: { n: 'Ancêtre', camp: 'village', d: 'Tu survis à la première attaque des loups. Mais si le village te tue (vote, Chasseur, Sorcière), tous les villageois perdent leurs pouvoirs.' },
   bouc: { n: 'Bouc Émissaire', camp: 'village', d: 'En cas d’égalité au vote du village, c’est toi qui es éliminé.' },
 };
-const SPECIAL = ['voyante', 'sorciere', 'chasseur', 'cupidon', 'petite', 'garde', 'maire', 'voleur', 'idiot', 'corbeau', 'sauvage', 'ancetre', 'bouc'];
+const SPECIAL = ['voyante', 'sorciere', 'chasseur', 'cupidon', 'petite', 'garde', 'voleur', 'idiot', 'corbeau', 'sauvage', 'ancetre', 'bouc'];
 const WOLVES = ['loup', 'grandloup', 'loupblanc'];
 function suggest(n) {
   const c = { loup: n <= 6 ? 1 : n <= 11 ? 2 : n <= 16 ? 3 : 4, grandloup: 0, loupblanc: 0 };
   SPECIAL.forEach(r => c[r] = 0);
   c.voyante = 1; c.sorciere = n >= 6 ? 1 : 0; c.chasseur = n >= 7 ? 1 : 0; c.cupidon = n >= 8 ? 1 : 0; c.petite = n >= 9 ? 1 : 0;
-  c.garde = n >= 10 ? 1 : 0; c.maire = n >= 11 ? 1 : 0;
+  c.garde = n >= 10 ? 1 : 0;
   return c;
 }
 
@@ -60,13 +60,17 @@ if (!('mode' in S)) S.mode = null;   // null = choix, 'local' = un téléphone, 
 const save = () => { S.at = Date.now(); store.set(KEY, S); };
 const inGame = () => S.mode === 'local' ? S.players.filter(p => p !== S.narr) : S.players;   // le narrateur ne reçoit pas de carte
 const n = () => inGame().length;
-const cfg = () => (S.custom && S.cfg) ? Object.assign(suggest(0), Object.fromEntries(Object.keys(suggest(0)).map(k => [k, 0])), S.cfg) : suggest(n());
+const cfg = () => (S.custom && S.cfg) ? Object.fromEntries(Object.keys(suggest(0)).map(k => [k, S.cfg[k] || 0])) : suggest(n());
 const nVill = c => n() - Object.values(c).reduce((a, b) => a + b, 0);
 const alive = () => S.g.p.map((p, i) => p.alive ? i : -1).filter(i => i >= 0);
-const heirs = () => alive().filter(i => !S.g.queue.includes(i));   // successeurs possibles du Maire : pas quelqu'un qui est en train de mourir
 const nameOf = i => S.g.p[i].name;
 const roleOf = i => S.g.p[i].role;
-const isMayor = i => S.g.mayorIdx == null ? S.g.p[i].role === 'maire' : S.g.mayorIdx === i;
+// le Maire : un titre tiré au sort en plus de la carte (dans les parties d'avant la mise à jour, c'était une carte)
+const mayorNow = () => S.g.mayorIdx ?? S.g.p.findIndex(p => p.role === 'maire');
+const isMayor = i => mayorNow() === i;
+const mute = i => roleOf(i) === 'idiot' && S.g.idiotOut;   // l'Idiot démasqué ne vote plus : il ne peut pas être Maire
+const heirs = () => alive().filter(i => !isMayor(i) && !mute(i) && !S.g.queue.includes(i));
+const needHeir = () => { const m = mayorNow(); return m >= 0 && (!S.g.p[m].alive || mute(m)) && heirs().length > 0; };
 const isWolf = i => WOLVES.includes(roleOf(i)) || (roleOf(i) === 'sauvage' && S.g.wild);
 const wolfCount = c => WOLVES.reduce((t, r) => t + (c[r] || 0), 0);
 
@@ -122,14 +126,16 @@ function setup() {
     <p class="lg-muted">Il ne reçoit pas de carte. ${S.narr ? 'Touche encore son prénom pour annuler.' : 'Si personne n’est choisi, c’est quelqu’un en dehors de la liste.'}</p>
     ${pickNarr(S.players.map(p => ({ id: p, name: p })), S.narr)}` : ''}`}
     ${n() >= 5 ? `<h3 class="lg-h">Les cartes <small>${S.custom ? 'choisies par toi' : 'conseillées pour ' + n() + ' joueurs'}</small></h3>
-    <div class="lg-sum">${[...WOLVES, ...SPECIAL].filter(r => c[r] > 0).map(r => [r, c[r]]).concat(v > 0 ? [['villageois', v]] : []).map(([r, k]) => `<div>${icon(r)}<b>${k > 1 ? k + ' × ' : ''}${ROLES[r].n}</b></div>`).join('')}</div>` : ''}
+    <div class="lg-sum">${[...WOLVES, ...SPECIAL].filter(r => c[r] > 0).map(r => [r, c[r]]).concat(v > 0 ? [['villageois', v]] : []).map(([r, k]) => `<div>${icon(r)}<b>${k > 1 ? k + ' × ' : ''}${ROLES[r].n}</b></div>`).join('')}</div>
+    <p class="lg-muted">${S.noMayor ? 'Pas de Maire dans cette partie.' : 'Le Maire est tiré au sort parmi les joueurs, en plus de sa carte.'}</p>` : ''}
     <details class="lg-rules lg-edit"${editRoles ? ' open' : ''}><summary>Changer les rôles</summary>
-    ${S.custom ? '<button class="lg-link" data-a="auto">Revenir aux rôles conseillés</button>' : ''}
+    ${S.custom || S.noMayor ? '<button class="lg-link" data-a="auto">Revenir aux rôles conseillés</button>' : ''}
     <div class="lg-roles">${[...WOLVES, ...SPECIAL].map(r => `<div class="lg-role">${icon(r)}<span>${ROLES[r].n}</span><div class="lg-step"><button data-a="r-" data-r="${r}">−</button><b>${c[r]}</b><button data-a="r+" data-r="${r}">+</button></div></div>`).join('')}
-      <div class="lg-role">${icon('villageois')}<span>Villageois</span><div class="lg-step"><b>${Math.max(0, v)}</b></div></div></div></details>
+      <div class="lg-role">${icon('villageois')}<span>Villageois</span><div class="lg-step"><b>${Math.max(0, v)}</b></div></div>
+      <div class="lg-role">${icon('maire')}<span>Maire</span><div class="lg-step"><button data-a="r-" data-r="maire">−</button><b>${S.noMayor ? 0 : 1}</b><button data-a="r+" data-r="maire">+</button></div></div></div></details>
     ${n() >= 5 && !ok ? `<p class="lg-warn">${v < 0 ? 'Trop de rôles pour le nombre de joueurs.' : 'Il faut au moins 1 loup, et moins de loups que de villageois.'}</p>` : ''}
     <button class="lg-go" data-a="start"${ok ? '' : ' disabled'}>${n() < 5 ? `Il manque ${5 - n()} joueur${n() < 4 ? 's' : ''} pour commencer` : 'Distribuer les rôles'}</button>
-    <details class="lg-rules"><summary>Les rôles</summary>${[...WOLVES, 'villageois', ...SPECIAL].map(r => `<p>${icon(r, 'sm')}<b>${ROLES[r].n}</b> : ${ROLES[r].d}</p>`).join('')}</details>`;
+    <details class="lg-rules"><summary>Les rôles</summary>${[...WOLVES, 'villageois', ...SPECIAL, 'maire'].map(r => `<p>${icon(r, 'sm')}<b>${ROLES[r].n}</b> : ${ROLES[r].d}</p>`).join('')}</details>`;
 }
 
 const canStart = c => n() >= 5 && nVill(c) >= 0 && wolfCount(c) >= 1 && wolfCount(c) < n() - wolfCount(c);
@@ -152,7 +158,7 @@ function newGame(names, roles, phase) {
   return { phase, di: 0, shown: false, night: 1, step: 0, p: names.map((name, i) => ({ name, role: roles[i], alive: true })),
     lovers: null, life: true, poison: true, victim: null, saved: null, poisoned: null, seen: null, log: [], dead: [], queue: [], after: null, winner: null,
     guard: null, lastGuard: null, raven: null, ravenNext: null, model: null, wild: false, stolen: false, gmVictim: null, lbVictim: null,
-    ancUsed: false, idiotOut: false, wolfDied: false, mayorIdx: null, notes: [] };
+    ancUsed: false, idiotOut: false, wolfDied: false, mayorIdx: S.noMayor ? null : rnd(names.length), notes: [] };
 }
 const REDEAL = '<button class="lg-go lg-go-2" data-a="restart">Redistribuer les rôles</button>';
 const miniCard = (p, extra = '') => `<div class="lg-mini lg-c-${ROLES[p.role].camp}${p.alive ? '' : ' out'}">${icon(p.role)}<b>${esc(p.name)}</b><span>${ROLES[p.role].n}</span>${extra}</div>`;
@@ -160,7 +166,8 @@ function cards() {
   const g = S.g;
   V.innerHTML = `<div class="lg-night"><span>Avant la première nuit</span><b>Les cartes des joueurs</b></div>
     <p class="lg-muted">${S.mode === 'host' ? 'Chaque joueur voit sa carte sur son téléphone. Toi, tu les vois toutes.' : 'Narrateur, voici la carte de chacun.'} Tu pourras les revoir à tout moment avec le bouton « Cartes et suivi ».</p>
-    <div class="lg-cards">${g.p.map(p => miniCard(p)).join('')}</div>
+    ${mayorNow() >= 0 ? say(`Le hasard a choisi : ${esc(nameOf(mayorNow()))} est Maire du village. Sa voix compte double.`) : ''}
+    <div class="lg-cards">${g.p.map((p, i) => miniCard(p, isMayor(i) ? '<em>Maire</em>' : '')).join('')}</div>
     <button class="lg-go" data-a="to-night1">Commencer la nuit</button>${REDEAL}<button class="lg-link" data-a="quit">Arrêter la partie</button>`;
 }
 function handoff() {   // un seul téléphone : tout le monde a vu sa carte, le téléphone va au narrateur
@@ -294,7 +301,7 @@ function endNight() {
   if (!deaths.length) log('Personne ne meurt.');
   resolveDeaths();
 }
-// applique les morts en file (amoureux, chasseur, enfant sauvage, maire), puis passe à la suite
+// applique les morts en file (amoureux, chasseur, enfant sauvage), puis passe à la suite
 function resolveDeaths() {
   const g = S.g;
   while (g.queue.length) {
@@ -307,7 +314,6 @@ function resolveDeaths() {
     if (g.lovers && g.lovers.includes(i)) { const o = g.lovers.find(x => x !== i); if (g.p[o].alive) { g.queue.push(o); g.sad = [...(g.sad || []), o]; } }
     if (g.model === i && !g.wild && has('sauvage')) { g.wild = true; const s = g.p.findIndex(p => p.role === 'sauvage'); log(`Son modèle est mort : ${nm(s)} (Enfant Sauvage) devient loup.`); if (S.mode === 'host') resendCards([s]); }
     if (g.p[i].role === 'chasseur' && !g.powerless) { g.hunterFrom = g.phase; g.phase = 'hunter'; g.hunterI = i; save(); return render(); }
-    if (isMayor(i) && heirs().length) { g.mayorFrom = g.phase; g.phase = 'mayor'; g.mayorI = i; save(); return render(); }
   }
   const w = winner(); if (w) { g.winner = w; g.phase = 'end'; save(); return render(); }
   g.phase = g.after === 'day' ? 'morning' : (g.dead.length || g.notes.length) ? 'verdict' : 'night';
@@ -331,12 +337,12 @@ function morning() {
   const g = S.g, d = g.dead;
   V.innerHTML = top('Jour ' + g.night) + say('Le jour se lève, ouvrez les yeux. ' + (d.length ? `Cette nuit, le village a perdu ${names(d)}. ${list_(d.map(itWas))}.` : 'Cette nuit, le village n’a perdu personne.')) +
     deaths('ne se réveille pas');
-  main('to-day', 'Passer au vote');
+  main('to-day', needHeir() ? 'Choisir le nouveau Maire' : 'Passer au vote');
 }
 function verdict() {
   const g = S.g, d = g.dead;
   V.innerHTML = top('Jour ' + g.night) + say(d.length ? `Le village a choisi. ${list_(d.map(itWas))}.` : 'Le village a choisi. Personne n’est éliminé.') + deaths('quitte le village');
-  main('to-night', 'La nuit tombe');
+  main('to-night', needHeir() ? 'Choisir le nouveau Maire' : 'La nuit tombe');
 }
 // choix de jour (vote, tir du Chasseur, nouveau Maire) : on touche, puis on valide
 const choice = (from, act, go, txt) => {
@@ -348,10 +354,11 @@ function hunter() {
   V.innerHTML = top((g.after === 'day' ? 'Nuit ' : 'Jour ') + g.night) + `<div class="lg-stepbox">${icon('chasseur')}<div><b>${esc(nameOf(g.hunterI))} meurt</b><p>C’était le Chasseur</p></div></div>` +
     say(`${esc(nameOf(g.hunterI))} était le Chasseur. Avant de mourir, sur qui tires-tu ?`) + `<h4 class="lg-do">Touche sa cible</h4>` + choice(alive(), 'aim', 'shoot', x => 'Le Chasseur tire sur ' + x);
 }
-function mayor() {
-  const g = S.g;
-  V.innerHTML = top((g.after === 'day' ? 'Nuit ' : 'Jour ') + g.night) + `<div class="lg-stepbox">${icon('maire')}<div><b>${esc(nameOf(g.mayorI))} meurt</b><p>C’était le Maire</p></div></div>` +
-    say(`${esc(nameOf(g.mayorI))}, tu étais le Maire. Qui prend ta place ?`) + `<h4 class="lg-do">Touche le nouveau Maire</h4>` + choice(heirs(), 'heir', 'succ', x => x + ' devient Maire');
+function mayor() {   // après l'annonce des morts, avant de passer à la suite
+  const g = S.g, m = mayorNow(), x = esc(nameOf(m));
+  V.innerHTML = top('Jour ' + g.night) + `<div class="lg-stepbox">${icon('maire')}<div><b>${x} ${g.p[m].alive ? 'ne vote plus' : 'est mort'}</b><p>C’était le Maire</p></div></div>` +
+    say(`${x}, tu étais Maire. Qui prend ta place ?`) + `<h4 class="lg-do">Touche le nouveau Maire</h4>` + choice(heirs(), 'heir', 'succ', y => y + ' devient Maire') +
+    '<button class="lg-link" data-a="heir-rnd">Tirer le nouveau Maire au sort</button>';
 }
 function day() {
   const g = S.g, bk = pw('bouc') ? alive().find(i => roleOf(i) === 'bouc') : undefined;
@@ -361,7 +368,7 @@ function day() {
 }
 function dayNotes() {
   const g = S.g, t = [];
-  const m = g.mayorIdx != null ? (g.p[g.mayorIdx].alive ? g.mayorIdx : -1) : g.p.findIndex(p => p.alive && p.role === 'maire'); if (m >= 0) t.push(['maire', `La voix de <b>${esc(nameOf(m))}</b> (Maire) compte double.`]);
+  const m = mayorNow(); if (m >= 0 && g.p[m].alive && !mute(m)) t.push(['maire', `La voix de <b>${esc(nameOf(m))}</b> (Maire) compte double.`]);
   if (g.ravenNext !== null && g.p[g.ravenNext]?.alive) t.push(['corbeau', `<b>${esc(nameOf(g.ravenNext))}</b> a déjà 2 voix contre lui (Corbeau).`]);
   const id = g.p.findIndex(p => p.alive && p.role === 'idiot'); if (id >= 0 && g.idiotOut) t.push(['idiot', `<b>${esc(nameOf(id))}</b> (Idiot du Village) ne vote plus.`]);
   return t.map(([r, x]) => `<div class="lg-note">${icon(r, 'sm')}<span>${x}</span></div>`).join('');
@@ -379,6 +386,8 @@ function end() {
 const logHTML = () => S.g.log.length ? `<h3 class="lg-h">Ce qui s’est passé</h3>${S.g.log.slice().reverse().map(x => `<div class="lg-log"><b>${x.k}</b>${x.t.map(t => `<p>${esc(t)}</p>`).join('')}</div>`).join('')}` : '';
 
 // ---------- actions ----------
+const toDay = () => { S.g.phase = 'day'; save(); render(); };
+const toNight = () => { const g = S.g; g.phase = 'night'; g.night++; g.step = 0; g.logK = 'Nuit ' + g.night; save(); render(); };
 const COMMIT = ['next', 'cupi-ok', 'lynch', 'nolynch', 'shoot', 'succ', 'to-day', 'to-night', 'to-night1'];   // actions qu'on peut annuler
 V.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
@@ -391,6 +400,7 @@ V.addEventListener('click', e => {
   }
   if (g && COMMIT.includes(a)) S.undo = [...(S.undo || []), JSON.stringify(g)].slice(-20);
   if (a === 'vote' || a === 'aim' || a === 'heir') { g.tmpV = g.tmpV === i ? null : i; save(); return render(); }
+  if (a === 'heir-rnd') { const h = heirs(); g.tmpV = h[rnd(h.length)]; save(); return render(); }
   if (['lynch', 'nolynch', 'shoot', 'succ'].includes(a)) g.tmpV = null;
   if (a === 'restart') { if (confirm('Redistribuer les rôles ? Tout le monde reçoit une nouvelle carte et la partie repart de zéro.')) start(); return; }
   if (a === 'all') { showAll = !showAll; return render(); }
@@ -404,8 +414,9 @@ V.addEventListener('click', e => {
   }
   if (a === 'take-narr') { if (confirm(P.card ? 'Prendre la place du narrateur ? La partie en cours sera arrêtée.' : 'Prendre la place du narrateur ?')) giveNarr(S.online.pid); return; }
   if (a === 'to-cards') { g.phase = 'cards'; save(); return render(); }
+  if (b.dataset.r === 'maire') { S.noMayor = a === 'r-'; save(); return render(); }
   if (a === 'r+' || a === 'r-') { const c = Object.assign({}, cfg()); const r = b.dataset.r; c[r] = Math.max(0, Math.min(r === 'loup' ? 6 : 1, (c[r] || 0) + (a === 'r+' ? 1 : -1))); S.cfg = c; S.custom = true; save(); return render(); }
-  if (a === 'auto') { S.custom = false; S.cfg = null; save(); return render(); }
+  if (a === 'auto') { S.custom = false; S.cfg = null; S.noMayor = false; save(); return render(); }
   if (a === 'start') return start();
   if (a === 'quit' || a === 'quit-end') { if (a === 'quit' && !confirm('Arrêter la partie en cours ?')) return; S.g = null; S.undo = []; showAll = false; save(); if (S.mode === 'host') { R.lastSt = ''; R.chan?.publish({ k: 'lobby' }).catch(netFail); } return render(); }
   if (a === 'show') { g.shown = true; save(); return render(); }
@@ -423,7 +434,9 @@ V.addEventListener('click', e => {
   if (a === 'raven') { g.raven = g.raven === i ? null : i; save(); return render(); }
   if (a === 'gm') { g.gmVictim = g.gmVictim === i ? null : i; save(); return render(); }
   if (a === 'lb') { g.lbVictim = g.lbVictim === i ? null : i; save(); return render(); }
-  if (a === 'succ') { g.mayorIdx = i; g.notes.push(nameOf(i) + ' devient le nouveau Maire.'); log(nm(i) + ' devient Maire.'); g.phase = g.mayorFrom; return resolveDeaths(); }
+  if (a === 'succ') { g.mayorIdx = i; log(nm(i) + ' devient Maire.');
+    if (g.mayorFrom) { g.phase = g.mayorFrom; g.mayorFrom = null; return resolveDeaths(); }   // partie commencée avant la mise à jour
+    return g.after === 'day' ? toDay() : toNight(); }
   if (a === 'to-night1') { g.phase = 'night'; g.step = 0; save(); return render(); }
   if (a === 'm-local') { S.mode = 'local'; save(); return render(); }
   if (a === 'm-host') { S.mode = 'host'; S.online = null; S.g = null; save(); return render(); }
@@ -432,11 +445,10 @@ V.addEventListener('click', e => {
   if (a === 'share') { const url = b.dataset.url; if (navigator.share) navigator.share({ title: 'Loup-Garou', text: 'Rejoins ma partie de Loup-Garou : code ' + S.online.code, url }).catch(() => {}); else navigator.clipboard?.writeText(url).then(() => toast('Lien copié')).catch(() => toast(url)); return; }
   if (a === 'pl-show') { P.shown = !P.shown; return render(); }
   if (a === 'pl-leave') { if (confirm('Quitter la partie ?')) leaveRoom(); return; }
-  if (a === 'to-night') { g.phase = 'night'; g.night++; g.step = 0; g.logK = 'Nuit ' + g.night; save(); return render(); }
-  if (a === 'to-day') { g.phase = 'day'; save(); return render(); }
-  if (a === 'shoot') { const h = g.hunterI; log(`Le Chasseur tire sur ${nm(i)}.`); g.phase = g.hunterFrom === 'day' ? 'day' : 'night'; g.queue.unshift(i); g.vk = [...(g.vk || []), i]; g.hunterI = null;
-    if (isMayor(h) && heirs().length) { g.mayorFrom = g.phase; g.phase = 'mayor'; g.mayorI = h; save(); return render(); }   // le Chasseur était aussi Maire
-    return resolveDeaths(); }
+  if ((a === 'to-night' || a === 'to-day') && needHeir()) { g.phase = 'mayor'; save(); return render(); }
+  if (a === 'to-night') return toNight();
+  if (a === 'to-day') return toDay();
+  if (a === 'shoot') { log(`Le Chasseur tire sur ${nm(i)}.`); g.phase = g.hunterFrom === 'day' ? 'day' : 'night'; g.queue.unshift(i); g.vk = [...(g.vk || []), i]; g.hunterI = null; return resolveDeaths(); }
   if (a === 'lynch') { g.dead = []; g.notes = []; g.vk = []; g.sad = []; g.after = 'night'; g.logK = 'Jour ' + g.night; log(`Le village vote contre ${nm(i)}.`);
     if (roleOf(i) === 'idiot' && !g.idiotOut && !g.powerless) { g.idiotOut = true; g.notes.push(nameOf(i) + ' est l\u2019Idiot du Village : il est épargné, mais ne votera plus.'); log(nm(i) + ' est l’Idiot du Village : épargné.'); g.queue = []; }
     else { g.queue = [i]; g.vk = [i]; }
@@ -519,7 +531,7 @@ function settleRole() {   // suis-je le narrateur ?
   if (R.narr === S.online.pid && S.mode === 'player') { S.mode = 'host'; S.g = null; clearCard(); save(); toast('Tu es le narrateur'); buzz([15, 40, 15]); }
   else if (R.narr !== S.online.pid && S.mode === 'host') { S.mode = 'player'; S.g = null; showAll = false; save(); toast(((R.people.find(p => p.pid === R.narr) || {}).name || 'Un autre joueur') + ' est le narrateur'); }
 }
-function giveNarr(pid) { R.chan.publish({ k: 'narr', pid, cfg: S.mode === 'host' && S.custom ? S.cfg : null }).catch(netFail); }
+function giveNarr(pid) { R.chan.publish({ k: 'narr', pid, cfg: S.mode === 'host' && S.custom ? S.cfg : null, noMayor: S.mode === 'host' && !!S.noMayor }).catch(netFail); }
 function receive(d) {
   const me = S.online;
   if (d.k === 'join' && typeof d.pid === 'string' && typeof d.name === 'string' && typeof d.pub === 'string') {
@@ -530,7 +542,7 @@ function receive(d) {
   else if (d.k === 'narr' && R.people.some(p => p.pid === d.pid)) {
     if (d.pid !== R.narr) clearCard();   // changement de narrateur : la partie en cours s'arrête
     R.narr = d.pid;
-    if (R.ready && d.pid === me.pid) { S.custom = !!d.cfg; S.cfg = d.cfg || null; }
+    if (R.ready && d.pid === me.pid) { S.custom = !!d.cfg; S.cfg = d.cfg || null; S.noMayor = !!d.noMayor; }
   }
   else if (d.k === 'start' && d.gid && d.box && d.gid !== P.gid) {
     const box = d.box[me.pid], live = R.ready;
@@ -580,7 +592,7 @@ let stT = null;
 function pushStatus() {   // les joueurs voient la phase et qui est encore en vie (jamais les rôles des vivants)
   const g = S.g; if (!g || !R.chan || !g.gid) return;
   const phaseTxt = g.phase === 'night' ? 'Nuit ' + g.night + ' : fermez les yeux' : g.phase === 'cards' ? 'Découvrez votre carte' : g.phase === 'end' ? 'Fin de partie' : 'Jour ' + g.night + (g.phase === 'day' ? ' : votez' : '');
-  const st = { k: 'st', gid: g.gid, phase: phaseTxt, alive: g.p.map(p => p.alive), dead: g.p.map(p => p.alive ? null : p.role), winner: g.winner || null, roles: g.phase === 'end' ? g.p.map(p => p.role) : null };
+  const m = mayorNow(), st = { k: 'st', gid: g.gid, phase: phaseTxt, mayor: m >= 0 && g.p[m].alive && !mute(m) ? m : null, alive: g.p.map(p => p.alive), dead: g.p.map(p => p.alive ? null : p.role), winner: g.winner || null, roles: g.phase === 'end' ? g.p.map(p => p.role) : null };
   const sig = JSON.stringify(st); if (sig === R.lastSt) return; R.lastSt = sig;
   clearTimeout(stT); const chan = R.chan; stT = setTimeout(() => chan.publish(st).catch(e => { if (R.lastSt === sig) R.lastSt = ''; netFail(e); }), 150);
 }
@@ -600,6 +612,7 @@ function playerView() {
   const r = ROLES[P.card.role], myIdx = P.pids ? P.pids.indexOf(me.pid) : P.names ? P.names.indexOf(me.name) : -1, dead = st && myIdx >= 0 && st.alive && !st.alive[myIdx];
   V.innerHTML = netLine() + (st ? `<div class="${/^Nuit/.test(st.phase) ? 'lg-night' : 'lg-day'}"><span>${st.winner ? 'Fin de partie' : narr ? 'Narrateur : ' + esc(narr.name) : 'En cours'}</span><b>${esc(st.winner ? WIN[st.winner][0] : st.phase)}</b></div>` : '') +
     (dead ? `<div class="lg-death">${icon(P.card.role, 'sm')}<span>Tu es mort. Ne dis plus rien !</span></div>` : '') +
+    (st && !st.winner && P.names && P.names[st.mayor] ? `<div class="lg-note">${icon('maire', 'sm')}<span>${st.mayor === myIdx ? '<b>Tu es Maire</b> : ta voix compte double.' : `<b>${esc(P.names[st.mayor])}</b> est Maire : sa voix compte double.`}</span></div>` : '') +
     `<button class="lg-cardbtn" data-a="pl-show">${P.shown ? `<div class="lg-card lg-c-${r.camp}">${icon(P.card.wild ? 'loup' : P.card.role, 'big')}<b>${P.card.wild ? 'Loup-Garou' : r.n}</b><p>${P.card.wild ? 'Tu étais l’Enfant Sauvage : ton modèle est mort, tu chasses désormais avec les loups.' : r.d}</p></div><span>Toucher pour cacher</span>` : `<div class="lg-back-card">${icon('loup', 'big')}<b>Ta carte</b></div><span>Toucher pour voir ton rôle (sans que les autres regardent)</span>`}</button>` +
     (st && P.names ? (st.winner ? '<p class="lg-muted" style="text-align:center">Reste sur cette page : le narrateur peut relancer une partie.</p>' : '') + `<details class="lg-rules"${st.winner ? ' open' : ''}><summary>${st.winner ? 'Qui était qui' : 'Le village, ' + st.alive.filter(Boolean).length + ' en vie'}</summary><ul class="lg-list">${P.names.map((nm, i) => `<li class="${st.alive[i] ? '' : 'out'}">${st.dead[i] || (st.roles && st.roles[i]) ? icon((st.roles || st.dead)[i], 'sm') : ''}<span>${esc(nm)}</span><b>${st.roles ? ROLES[st.roles[i]].n : st.dead[i] ? ROLES[st.dead[i]].n : 'en vie'}</b></li>`).join('')}</ul></details>` : '') + foot;
 }
