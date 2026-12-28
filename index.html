@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Oswald:wght@500;600;700&family=Cutive+Mono&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Manrope:wght@500;600;700;800&family=Archivo+Black&family=Cinzel:wght@600;800&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="styles.css?v=20261226a">
+<link rel="stylesheet" href="styles.css?v=20261228a">
 </head>
 <body>
 <div class="scrim" id="scrim"></div>
@@ -26,6 +26,7 @@
   <a class="mark" href="#accueil"><span class="mark-t">c’est la folie.</span></a>
   <nav class="tabs">
         <button class="tab" data-tab="accueil"><i class="ti"></i>Accueil</button>
+    <button class="tab" data-tab="quiz"><i class="ti"></i>Le Grand Quiz</button>
     <button class="tab" data-tab="vote"><i class="ti"></i>Vote secret H</button>
     <button class="tab" data-tab="roue"><i class="ti"></i>Tirage au sort</button>
     <button class="tab" data-tab="mw"><i class="ti"></i>Mystère White</button>
@@ -53,6 +54,12 @@
     <h2 class="h-title">On joue à quoi ce soir&nbsp;?</h2>
     <p class="h-sub">Choisis un jeu. Tout se passe sur ton téléphone, en direct avec les autres.</p>
     <div class="h-games">
+      <button class="h-card h-quiz" data-go="quiz">
+        <span class="h-quiz-ico" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="h-name">Le Grand Quiz</span>
+        <span class="h-desc">Culture générale, quatre réponses, chacun sur son téléphone. Classement en direct et podium à la fin.</span>
+        <span class="h-go">Ouvrir</span>
+      </button>
       <button class="h-card h-vote" data-go="vote">
         <span class="h-stamp">Confidentiel</span>
         <span class="h-name">Vote secret H</span>
@@ -84,6 +91,11 @@
         <span class="h-go">Ouvrir</span>
       </button>
     </div>
+  </section>
+
+  <!-- ===== Module : Le Grand Quiz ===== -->
+  <section class="module qz" id="mod-quiz" data-title="Le Grand Quiz">
+    <div id="qzView"></div>
   </section>
 
   <!-- ===== Module : vote oui / non ===== -->
@@ -189,11 +201,13 @@
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261226a"></script>
-<script src="vote.js?v=20261226a"></script>
-<script src="roue.js?v=20261226a"></script>
-<script src="mw.js?v=20261226a"></script>
-<script src="anime.js?v=20261226a"></script>
-<script src="lg.js?v=20261226a"></script>
+<script src="app.js?v=20261228a"></script>
+<script src="vote.js?v=20261228a"></script>
+<script src="roue.js?v=20261228a"></script>
+<script src="mw.js?v=20261228a"></script>
+<script src="anime.js?v=20261228a"></script>
+<script src="lg.js?v=20261228a"></script>
+<script src="quiz-data.js?v=20261228a"></script>
+<script src="quiz.js?v=20261228a"></script>
 </body>
 </html>

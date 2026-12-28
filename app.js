@@ -124,9 +124,10 @@ const keepAwake = (() => {
 
 // ===== Canal temps réel partagé (serveurs ntfy publics) =====
 // Le serveur officiel ntfy.sh refuse depuis décembre 2026 les messages envoyés par un site web. On utilise des serveurs
-// ntfy ouverts à tous, tenus par des bénévoles en France : Hostux, et TeDomum en secours.
+// ntfy ouverts à tous, tenus par des bénévoles : Hostux, TeDomum en secours, et adminForge en Allemagne.
 // Le premier chiffre du code dit sur quel serveur est la partie (8 ou 9 = secours) : tout le monde va au même endroit.
-const RELAYS = ['https://ntfy.hostux.net/', 'https://ntfy.tedomum.fr/'];
+// Le Grand Quiz se sert des trois en même temps (voir quiz.js).
+const RELAYS = ['https://ntfy.hostux.net/', 'https://ntfy.tedomum.fr/', 'https://ntfy.adminforge.de/'];
 const relayOf = code => /^[89]/.test(code) ? 1 : 0;
 async function relayUp(i) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 4000);
@@ -196,7 +197,8 @@ function liveTopic(topic, { onMessage, onStatus, onReady, active, relay }) {
   addEventListener('pageshow', onShow); addEventListener('online', onNet); addEventListener('offline', status); addEventListener('tabchange', onTab);
   // Envoi : dans l'ordre, et réessayé tant que ça ne passe pas (verrouillage pendant l'envoi, réseau coupé, serveur saturé)
   const pause = ms => new Promise(r => { const t = setTimeout(r, ms); wakers.add(() => { clearTimeout(t); r(); }); });
-  async function post(body) {
+  // quick : ne pas insister, l'appelant a un autre serveur sous la main (Le Grand Quiz)
+  async function post(body, quick) {
     for (let i = 0; ; i++) {
       let r = null, info = null;
       // keepalive : l'envoi se termine même si on verrouille juste après ; si le navigateur le refuse, envoi classique
@@ -204,14 +206,15 @@ function liveTopic(topic, { onMessage, onStatus, onReady, active, relay }) {
       catch { if (!document.hidden) try { r = await fetch(url(), { method: 'POST', body }); } catch {} }
       if (r && r.ok) return;
       if (r) try { info = await r.json(); } catch {}
-      if (r && r.status === 429 && info && info.code === 42908) throw Object.assign(new Error('quota'), { quota: true });
-      if ((r && r.status !== 429 && r.status < 500) || i >= 7) throw new Error(r ? r.status : 'réseau');
+      if (r && r.status === 429 && info && info.code === 42908) throw Object.assign(new Error('quota'), { quota: true, busy: true });
+      if (quick && r && r.status === 429) throw Object.assign(new Error('saturé'), { busy: true });
+      if ((r && r.status !== 429 && r.status < 500) || i >= (quick ? 2 : 7)) throw new Error(r ? r.status : 'réseau');
       await pause(r && r.status === 429 ? 6000 : Math.min(500 * 2 ** i, 8000));
     }
   }
   open();
   return {
-    publish: obj => { const body = JSON.stringify(obj), p = tail.then(() => post(body)); tail = p.catch(() => {}); return p; },
+    publish: (obj, quick) => { const body = JSON.stringify(obj), p = tail.then(() => post(body, quick)); tail = p.catch(() => {}); return p; },
     isReady: () => ready,
     close: () => {
       closed = true; clearInterval(watch); clearTimeout(readyT); drop();
