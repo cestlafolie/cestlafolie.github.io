@@ -127,12 +127,16 @@ const saveL = () => store.set(K + '_local', L);
 function localRender() {
   const g = L.game;
   if (!g) return localSetup();
+  if (g.step === 'play' && g.peek != null) return localPeek();
   if (g.step === 'deal') return localDeal();
   if (g.step === 'play') return localPlay();
   if (g.step === 'vote') return localVote();
   if (g.step === 'reveal') return localReveal();
   if (g.step === 'end') return endScreen(g.players.map(p => ({ name: p.name, role: p.role, alive: p.alive })), g.civil, g.under, g.winner, g.guess, true, true, localRank(g.gains || {}));
 }
+const THING = CFG.wordLabel ? 'personnage' : 'mot';
+let listOpen = false;   // liste complète dépliée : construite seulement quand on l'ouvre
+ROOT.addEventListener('toggle', e => { if (e.target.matches?.('.mw-all') && e.target.open !== listOpen) { listOpen = e.target.open; render(); } }, true);
 function settingsHTML(n, nU, nW, cats, editable = true) {
   const ok = valid(n, nU, nW);
   return `<div class="mw-box">
@@ -142,7 +146,8 @@ function settingsHTML(n, nU, nW, cats, editable = true) {
     <p class="mw-label">Thèmes ${cats.length ? '' : '(tous)'}</p>
     <div class="mw-cats">${CATS.map(c => `<button class="mw-cat${cats.includes(c) ? ' on' : ''}" data-act="cat" data-v="${esc(c)}"${editable ? '' : ' disabled'}>${esc(c)}</button>`).join('')}</div>
     ${n >= 3 && !ok ? `<p class="mw-warn">Il faut au moins 1 intrus et plus de Civils que d’intrus.</p>` : ''}
-  </div>`;
+  </div>
+  <details class="mw-rules mw-all"${listOpen ? ' open' : ''}><summary>Voir tous les ${THING}s</summary>${listOpen ? (cats.length ? CATS.filter(c => cats.includes(c)) : CATS).map(c => `<p><b>${esc(c)}</b><br>${[...new Set(CFG.pairs[c].flat())].sort((a, b) => a.localeCompare(b, 'fr')).map(esc).join(', ')}</p>`).join('') : ''}</details>`;
 }
 function localSetup() {
   const n = L.players.length;
@@ -171,7 +176,7 @@ function localDeal() {
   if (!g.shown) {
     ROOT.innerHTML = `<p class="mw-kicker">Distribution ${g.dealIdx + 1} / ${g.players.length}</p>
       <div class="mw-pass"><span>Passe le téléphone à</span><b>${esc(p.name)}</b></div>
-      <button class="mw-go" data-act="l-show">C’est moi, voir mon ${CFG.wordLabel ? 'personnage' : 'mot'}</button>
+      <button class="mw-go" data-act="l-show">C’est moi, voir mon ${THING}</button>
       ${g.dealIdx ? againHTML('l-restart', 'l-quit', 'Arrêter et changer les joueurs') : '<button class="mw-link" data-act="l-quit">Arrêter la partie</button>'}`;
   } else {
     const w = wordOf(p.role, g.civil, g.under);
@@ -180,13 +185,24 @@ function localDeal() {
       <button class="mw-go" data-act="l-hide">J’ai retenu, cacher</button>`;
   }
 }
+// quelqu'un a oublié : on lui repasse le téléphone, puis on revient au tour en cours
+function localPeek() {
+  const g = L.game, p = g.players[g.peek];
+  ROOT.innerHTML = g.shown ? `<p class="mw-kicker">${esc(p.name)}, ton ${THING} secret</p>
+      ${wordCard(wordOf(p.role, g.civil, g.under))}
+      <button class="mw-go" data-act="l-unpeek">C’est bon, cacher</button>`
+    : `<p class="mw-kicker">Revoir son ${THING}</p>
+      <div class="mw-pass"><span>Passe le téléphone à</span><b>${esc(p.name)}</b></div>
+      <button class="mw-go" data-act="l-show">C’est moi, voir mon ${THING}</button>
+      <button class="mw-link" data-act="l-unpeek">‹ Retour</button>`;
+}
 function wordCard(w) {
   const pic = CFG.picture ? CFG.picture(w) : '';
   return w ? `<div class="mw-word">${pic}<span>${CFG.wordLabel || 'Ton mot'}</span><b>${esc(w)}</b><em>Ne le montre à personne</em></div>`
            : `<div class="mw-word mw-white">${pic}<span>Tu es</span><b>Mister White</b><em>Tu n’as pas de mot : écoute les autres et bluffe.</em></div>`;
 }
-function orderHTML(names, alive, title) {
-  return `<div class="mw-box"><p class="mw-label">${title}</p><ol class="mw-order">${names.map((n, k) => `<li class="${alive[k] ? '' : 'out'}">${esc(n)}</li>`).join('')}</ol></div>`;
+function orderHTML(names, alive, title, ids) {   // ids : sur un seul téléphone, on touche un prénom pour revoir son mot
+  return `<div class="mw-box"><p class="mw-label">${title}</p><ol class="mw-order">${names.map((n, k) => `<li class="${alive[k] ? '' : 'out'}">${ids && alive[k] ? `<button data-act="l-peek" data-i="${ids[k]}"><span>${esc(n)}</span><em>Revoir</em></button>` : esc(n)}</li>`).join('')}</ol></div>`;
 }
 // recommencer ou arrêter, pareil dans les deux modes
 const REDO = CFG.wordLabel ? 'Redistribuer les personnages' : 'Redistribuer les mots';
@@ -195,7 +211,8 @@ function localPlay() {
   const g = L.game, names = g.order.map(i => g.players[i].name), alive = g.order.map(i => g.players[i].alive);
   ROOT.innerHTML = `<p class="mw-kicker">Tour ${g.round}</p><h3 class="mw-h">Chacun décrit son mot</h3>
     <p class="mw-muted">Un mot ou une courte phrase chacun, dans cet ordre.</p>
-    ${orderHTML(names, alive, 'Ordre de parole')}
+    ${orderHTML(names, alive, 'Ordre de parole', g.order)}
+    <p class="mw-muted">Quelqu’un a oublié ? Touche son prénom pour revoir son ${THING}.</p>
     <button class="mw-go" data-act="l-vote">Passer au vote</button>
     ${againHTML('l-restart', 'l-quit', 'Arrêter et changer les joueurs')}`;
 }
@@ -593,6 +610,8 @@ ROOT.addEventListener('click', e => {
   if (a === 'l-reset') { if (!confirm('Remettre tous les points à zéro ?')) return; L.scores = {}; saveL(); return render(); }
   if (a === 'l-show') { L.game.shown = true; saveL(); return render(); }
   if (a === 'l-hide') { const g = L.game; g.shown = false; g.dealIdx++; if (g.dealIdx >= g.players.length) g.step = 'play'; saveL(); return render(); }
+  if (a === 'l-peek') { L.game.peek = +b.dataset.i; L.game.shown = false; saveL(); render(); return scrollTo(0, 0); }
+  if (a === 'l-unpeek') { L.game.peek = null; L.game.shown = false; saveL(); return render(); }
   if (a === 'l-vote') { L.game.step = 'vote'; saveL(); return render(); }
   if (a === 'l-back-play') { L.game.step = 'play'; saveL(); return render(); }
   if (a === 'l-out') { const i = +b.dataset.i; if (confirm('Éliminer ' + L.game.players[i].name + ' ?')) localEliminate(i); return; }
@@ -642,7 +661,7 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   if (me) { const r = store.get(roomKey(me.code), null); if (r) { r.at = Date.now(); store.set(roomKey(me.code), r); } }   // partie encore active
   const d = ROOT.querySelector('.mw-secret'); if (d) d.open = false;
-  if (mode === 'local' && L.game && L.game.step === 'deal' && L.game.shown) { L.game.shown = false; saveL(); render(); }
+  if (mode === 'local' && L.game && (L.game.step === 'deal' || L.game.peek != null) && L.game.shown) { L.game.shown = false; saveL(); render(); }
 });
 
 // ---------- démarrage ----------

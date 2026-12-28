@@ -138,8 +138,9 @@ async function relayUp(i) {
 // de plus en plus espacées.
 // Téléphone verrouillé ou Safari quitté : la connexion est morte mais paraît ouverte. Au retour on la rouvre
 // toujours, et le serveur renvoie tout l'historique ; chaque message n'est traité qu'une fois (identifiant unique).
+// spare : il y a d'autres serveurs, inutile d'insister sur celui-ci s'il est plein ou en panne.
 // relay : numéro du serveur. Sans précision (vote, tirage), le premier, ou le secours s'il ne répond jamais.
-function liveTopic(topic, { onMessage, onStatus, onReady, active, relay }) {
+function liveTopic(topic, { onMessage, onStatus, onReady, active, relay, spare }) {
   let srv = relay || 0, opened = false;
   const url = () => RELAYS[srv] + topic;
   const seen = new Set(), wakers = new Set();
@@ -172,7 +173,7 @@ function liveTopic(topic, { onMessage, onStatus, onReady, active, relay }) {
       drop(); fails++;
       if (relay === undefined && !opened && fails % 3 === 0) srv = 1 - srv;
       if (!ready) clearTimeout(readyT);
-      retryAt = Date.now() + Math.min(300 * 2 ** (fails - 1), 15000) * (1 + Math.random() * .3);
+      retryAt = Date.now() + Math.min(300 * 2 ** (fails - 1), spare ? 60000 : 15000) * (1 + Math.random() * .3);
       status();
     };
   }

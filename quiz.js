@@ -103,7 +103,7 @@ function stamp(msg) { msg.id = newId(); N.sent[msg.id] = Date.now(); receive(msg
 async function tellAll(msg) {   // ce que dit la personne qui mène : sur les trois serveurs, un seul suffit
   stamp(msg); const tok = N.tok, slow = setTimeout(() => { if (N.tok === tok) toast('Réseau lent, ça arrive…', 4000); }, 5000);
   for (;;) {
-    try { await Promise.any(N.chans.map(c => c.publish(msg))); return clearTimeout(slow); }
+    try { await Promise.any(N.chans.map((c, i) => c.publish(msg, N.st[i] !== 'on'))); return clearTimeout(slow); }
     catch (e) { if (N.tok !== tok) return; netFail(e.errors && e.errors[0]); await new Promise(r => setTimeout(r, 3000)); if (N.tok !== tok) return; }
   }
 }
@@ -132,7 +132,7 @@ const netOn = () => N.st.some(s => s === 'on');
 function drop() { N.tok = null; N.chans.forEach(c => c.close()); Object.assign(N, { chans: [], st: [], rd: [], ready: false, sent: {} }); }
 function connect(create) {
   drop(); G = empty(); ids = new Set(); T0 = null; N.create = create;
-  const tok = N.tok = {}, code = S.me.code;
+  const tok = N.tok = {}, code = S.me.code; N.since = Date.now();
   if (onTabNow('quiz')) history.replaceState(null, '', '#quiz/' + code);
   const go = async () => {
     if (N.tok !== tok || N.ready) return;
@@ -140,7 +140,7 @@ function connect(create) {
     N.ready = true; announce(); moved(true); render();
   };
   N.chans = RELAYS.map((_, i) => liveTopic(topic(code), {
-    relay: i, active: () => onTabNow('quiz'),
+    relay: i, spare: true, active: () => onTabNow('quiz'),
     onStatus: s => { if (N.tok !== tok) return; N.st[i] = s; paint(); },
     onReady: () => { if (N.tok !== tok) return; N.rd[i] = true; if (N.rd.filter(Boolean).length === RELAYS.length) go(); else setTimeout(go, 1500); },
     onMessage: (d, m) => { if (N.tok === tok) receive(d, m.time * 1000); },
@@ -285,7 +285,8 @@ function home() {
     (code ? `<h3 class="qz-h">Rejoindre la partie</h3>${join}<details class="qz-more"><summary>Créer une autre partie</summary>${make}</details>`
       : `<h3 class="qz-h">Rejoindre une partie</h3>${join}<h3 class="qz-h">Créer une partie</h3>${make}`);
 }
-const wait = () => `<div class="qz-mid"><b>Connexion…</b><p>Partie ${esc(S.me.code)}</p></div>${quitB}`;
+const slow = () => N.since && Date.now() - N.since > 12000;   // aucun serveur ne répond : on le dit au lieu de tourner sans fin
+const wait = () => `<div class="qz-mid"><b>${slow() ? 'Pas de réponse' : 'Connexion…'}</b><p>${slow() ? 'Les serveurs sont pleins ou injoignables. Vérifie ta connexion et garde la page ouverte, ça réessaie tout seul.' : 'Partie ' + esc(S.me.code)}</p></div>${quitB}`;
 const seg = (k, vals, unit) => `<div class="qz-seg">${vals.map(x => `<button data-a="set" data-k="${k}" data-v="${x}" class="${S.set[k] === x ? 'on' : ''}">${x}${unit}</button>`).join('')}</div>`;
 function lobby() {
   const F = folks(), me = S.me, lead = isLead(), all = !S.set.th.length, url = location.origin + location.pathname + '#quiz/' + me.code;
@@ -341,7 +342,7 @@ function paint() {   // ce qui bouge sans redessiner l'écran : temps, nombre de
 }
 let shown = '';
 setInterval(() => {
-  if (!S.me || !N.ready || document.hidden || !onTabNow('quiz')) return;
+  if (!S.me || document.hidden || !onTabNow('quiz')) return; if (!N.ready) { if (slow()) render(); return; }
   drive(); const x = q(), k = [G.gid, G.step, x && !(G.step & 1) && Date.now() >= startOf(x), canTake()].join();
   if (k !== shown) { shown = k; render(); } else paint();
 }, 200);

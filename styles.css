@@ -359,6 +359,10 @@ body[data-tab="mw"] .burger span{background:#15130f}
 .mw-order li{counter-increment:o;display:flex;align-items:center;gap:10px;font-weight:800}
 .mw-order li::before{content:counter(o);width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:.8rem}
 .mw-order li.out{opacity:.35;text-decoration:line-through}
+.mw-order button{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;min-height:44px;font-weight:800;text-align:left;color:inherit}
+.mw-order button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mw-order button em{flex:none;font-style:normal;font-weight:700;font-size:.86rem;opacity:.7;text-decoration:underline;text-underline-offset:3px}
+.mw-all p b{font-size:1rem}
 .mw-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .mw-pick button{min-height:52px;border:var(--b);border-radius:12px;background:#fff;font-weight:800;font-size:.98rem;padding:6px;overflow:hidden;text-overflow:ellipsis}
 .mw-pick button.on{background:var(--r);color:#fff}
@@ -903,7 +907,7 @@ body[data-tab="lg"] .lg:has(.lg-all){padding-bottom:84px}
 .lg-mid{text-align:center;margin-top:10px}
 
 /* ===== Le Grand Quiz : une carte blanche posée sur un fond uni. Pour changer de couleur : --qzf (fond) et --qzt (texte). ===== */
-:root{--qzf:#4b1822;--qzt:#f6f1ec}
+:root{--qzf:#15233f;--qzt:#f1f3f7}
 body[data-tab="quiz"],html:has(body[data-tab="quiz"]){background:var(--qzf)}
 body[data-tab="quiz"] .top-title{font:600 1.15rem "Fraunces",Georgia,serif;letter-spacing:0;text-transform:none;color:var(--qzt)}
 body[data-tab="quiz"] .burger span{background:var(--qzt)}
