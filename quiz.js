@@ -13,6 +13,7 @@ const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)
 const rnd = n => { const lim = Math.floor(0x100000000 / n) * n, a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
 const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const typo = s => esc(s).replace(/« /g, '«\u00a0').replace(/ ([»?!:;])/g, '\u00a0$1');   // jamais de « ? » ni de guillemet seul en début de ligne
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 const pts = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');
 const secs = ms => (ms / 1000).toFixed(1).replace('.', ',') + '\u00a0s';
@@ -21,6 +22,30 @@ const topic = code => 'cestlafolie-qz-' + code + '-k4m8p1';
 const INTRO = 3000;    // « Question 3, Géographie » avant que la question s'affiche
 const GRACE = 2500;    // temps laissé aux dernières réponses pour arriver
 const THEMES = Object.keys(QUIZ), TOTAL = THEMES.reduce((n, k) => n + QUIZ[k].q.length, 0);
+
+// ---------- décor : une couleur et un dessin par thème (encre = currentColor, creux = --qzc) ----------
+const LOOK = {
+  fete: ['#5e2283', '<g><path d="M15 22 27 19l3 17a6.500 6.500 0 0 1-12.800 2.300z"/><path d="M24 44l3.200 13M20.500 59.500l12.500-3" stroke="currentColor" stroke-width="3" fill="none"/></g><g transform="matrix(-1 0 0 1 64 0)"><path d="M15 22 27 19l3 17a6.500 6.500 0 0 1-12.800 2.300z"/><path d="M24 44l3.200 13M20.500 59.500l12.500-3" stroke="currentColor" stroke-width="3" fill="none"/></g><path d="M32 4v9M22 6l3.500 7M42 6l-3.500 7" stroke="currentColor" stroke-width="3" fill="none"/>'],
+  histoire: ['#7b4b16', '<path d="M5 22 32 6l27 16v4H5zM10 29h8v21h-8zM22 29h7v21h-7zM35 29h7v21h-7zM46 29h8v21h-8zM5 53h54v6H5z"/>'],
+  geo: ['#0a6a66', '<circle cx="32" cy="32" r="27"/><g fill="none" stroke="var(--qzc,#1b2f9e)" stroke-width="3"><path d="M32 5v54M5 32h54M10 18.500c13 6 31 6 44 0M10 45.500c13-6 31-6 44 0"/><ellipse cx="32" cy="32" rx="12.500" ry="27"/></g>'],
+  sciences: ['#0b62a0', '<path d="M23 5h18v5h-3v14l16 27a6 6 0 0 1-5 9H15a6 6 0 0 1-5-9l16-27V10h-3z"/><path d="M30 13h4v13l5.500 9.500h-15L30 26z" fill="var(--qzc,#1b2f9e)"/><circle cx="26" cy="47" r="3.500" fill="var(--qzc,#1b2f9e)"/><circle cx="37" cy="51" r="2.500" fill="var(--qzc,#1b2f9e)"/><circle cx="37" cy="43" r="2" fill="var(--qzc,#1b2f9e)"/>'],
+  nature: ['#2a6b31', '<path d="M32 31c9 0 18 10 18 18.500 0 6-5 9-10 7.500-5-1.500-11-1.500-16 0-5 1.500-10-1.500-10-7.500C14 41 23 31 32 31z"/><ellipse cx="11.500" cy="29" rx="5.500" ry="8" transform="rotate(-20 11.500 29)"/><ellipse cx="52.500" cy="29" rx="5.500" ry="8" transform="rotate(20 52.500 29)"/><ellipse cx="24" cy="15.500" rx="6" ry="9"/><ellipse cx="40" cy="15.500" rx="6" ry="9"/>'],
+  cinema: ['#8e1c3c', '<path d="M6 28h52v29a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><g transform="rotate(-13 6 26)"><path d="M6 14h52v12H6z"/><path d="M14 14h8l-6 12H8zM30 14h8l-6 12h-8zM46 14h8l-6 12h-8z" fill="var(--qzc,#1b2f9e)"/></g><path d="M27 37v14l12-7z" fill="var(--qzc,#1b2f9e)"/>'],
+  musique: ['#b13b10', '<path d="M21 13 55 6v36h-5V20l-24 5v24h-5z"/><ellipse cx="17" cy="50" rx="10" ry="7.500" transform="rotate(-18 17 50)"/><ellipse cx="46" cy="43" rx="10" ry="7.500" transform="rotate(-18 46 43)"/>'],
+  sport: ['#9a5200', '<circle cx="32" cy="32" r="27"/><g fill="none" stroke="var(--qzc,#1b2f9e)" stroke-width="3"><path d="M32 5v54M5 32h54M13 13c10 10 10 28 0 38M51 13c-10 10-10 28 0 38"/></g>'],
+  cuisine: ['#a5271f', '<path d="M12 31h40v19a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8zM3 34h7v7H7a4 4 0 0 1-4-4zM54 34h7v3a4 4 0 0 1-4 4h-3zM10 23h44v5H10zM28 17h8v4h-8z"/><path d="M22 5c-4 4 4 6 0 11M32 2c-4 4 4 6 0 11M42 5c-4 4 4 6 0 11" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>'],
+  arts: ['#93306e', '<path d="M32 6C16 6 4 17 4 32s12 26 26 26c5 0 7-3 5.500-7S36 43 42 43h7c7 0 11-5 11-12C60 16 47 6 32 6z"/><g fill="var(--qzc,#1b2f9e)"><circle cx="17" cy="29" r="4.500"/><circle cx="25" cy="17.500" r="4.500"/><circle cx="39" cy="16.500" r="4.500"/><circle cx="49" cy="26" r="4.500"/></g>'],
+  langue: ['#3d4a63', '<path d="M9 7h46a5 5 0 0 1 5 5v30a5 5 0 0 1-5 5H32L18 59V47H9a5 5 0 0 1-5-5V12a5 5 0 0 1 5-5z"/><g fill="none" stroke="var(--qzc,#1b2f9e)" stroke-width="4.500"><path d="M20 19l-7 8 7 8M29 19l-7 8 7 8M35 19l7 8-7 8M44 19l7 8-7 8"/></g>'],
+  insolite: ['#5c5f10', '<g transform="rotate(12 32 32)"><rect x="9" y="9" width="46" height="46" rx="9"/><g fill="var(--qzc,#1b2f9e)"><circle cx="21" cy="21" r="4.500"/><circle cx="43" cy="21" r="4.500"/><circle cx="32" cy="32" r="4.500"/><circle cx="21" cy="43" r="4.500"/><circle cx="43" cy="43" r="4.500"/></g></g>'],
+};
+const pic = (t, cls = '') => LOOK[t] ? `<svg class="qz-pic ${cls}" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">${LOOK[t][1].replace('<g>', '<g>')}</svg>` : '';
+function bulbs(n, gap = 0) {   // n ampoules réparties autour d'un cadre, en partant du bas ; gap : place laissée au compteur
+  const W = 2.35, H = 1, P = 2 * (W + H) - gap, S = [[W / 2 - gap / 2, d => [.5 - (gap / 2 + d) / W, 1]], [H, d => [0, 1 - d]], [W, d => [d / W, 0]], [H, d => [1, d]], [W, d => [1 - d / W, 1]]]; let h = '';
+  for (let i = 0; i < n; i++) { let d = (i + .5) / n * P, k = 0; while (d > S[k][0] && k < 4) d -= S[k++][0]; const [x, y] = S[k][1](d); h += `<i style="left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%"></i>`; }
+  return h;
+}
+const TINT = ['#ffc629', '#ff9a55', '#7fe3a9', '#8ec5ff', '#ffb0c4', '#d3b6ff', '#fff0b3', '#8fe6dc'];
+const disc = pid => { const i = Object.keys(G.people).sort((a, b) => G.people[a].t0 - G.people[b].t0 || (a < b ? -1 : 1)).indexOf(pid), p = G.people[pid]; return `<i class="qz-disc" data-p="${esc(pid)}" style="background:${TINT[Math.max(0, i) % 8]}">${esc(p ? [...p.name][0].toUpperCase() : '?')}</i>`; };
 
 // ---------- QR code (version 3, correction L : 53 caractères au plus, l'adresse d'une partie en fait 40) ----------
 function qr(text) {
@@ -200,7 +225,7 @@ function ask(k, g, gid, tot, sec) {
   if (!id) { const done = new Set(Object.values(G.qs).map(x => x.q)); id = shuffle(THEMES.flatMap(t => QUIZ[t].q.map((_, i) => t + '.' + i))).find(x => { const [t, i] = x.split('.'); return !done.has(QUIZ[t].q[i][1]); }); }   // j'ai pris la main en cours de route
   const [t, i] = id.split('.'), x = QUIZ[t].q[i];
   S.seen = [...S.seen.filter(z => z !== id), id].slice(-TOTAL); save();
-  tellAll({ k: 'q', g, gid, n: k, tot, sec, th: QUIZ[t].n, q: x[1], o: x.slice(2, 6), x: x[6], dbl: k === tot && tot > 1 ? 1 : 0 });   // la bonne réponse est la première
+  tellAll({ k: 'q', g, gid, n: k, tot, sec, t, th: QUIZ[t].n, q: x[1], o: x.slice(2, 6), x: x[6], dbl: k === tot && tot > 1 ? 1 : 0 });   // la bonne réponse est la première
 }
 function next() { const x = q(); if (!x) return; if (x.n >= x.tot) return tellAll(Object.assign({ k: 'end' }, tally(x.n), { aw: awards(x.n) })); ask(x.n + 1, G.g, G.gid, x.tot, x.sec); }
 const right = (a, x) => !!a && a.c === 0 && a.ms <= x.sec * 1000 + 500;
@@ -265,14 +290,16 @@ function mix(x) {   // les réponses ne sont pas dans le même ordre sur tous le
   for (let i = 3; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-let lastV = '';
+let lastV = '', tint = '';
 function render() {
   const inGame = N.ready && G.step < LOBBY && G.step >= 0; keepAwake('qz', inGame && G.step < FIN);
   const x = inGame && G.step < FIN ? q() : null;
   const v = !S.me ? 'home' : !N.ready ? 'wait' : G.step === LOBBY || G.step < 0 ? 'lobby' : G.step >= FIN ? 'end' : !x ? 'wait' : G.step & 1 ? 'reveal' : Date.now() < startOf(x) ? 'intro' : 'question';
+  const c = (v === 'intro' || v === 'question') && LOOK[x.t] ? LOOK[x.t][0] : ''; if (c !== tint) { tint = c; const st = document.documentElement.style; c ? st.setProperty('--qzc', c) : st.removeProperty('--qzc'); }
   V.innerHTML = ({ home, wait, lobby, intro, question, reveal: answer, end })[v](x);
-  const at = v + (x ? x.gid + x.n : ''); if (lastV && at !== lastV) scrollTo(0, 0); lastV = at;
-  paint();
+  const at = v + (x ? x.gid + x.n : ''); if (lastV && at !== lastV) scrollTo(0, 0);
+  if (at !== lastV && v === 'reveal') V.querySelector('.qz-list').classList.add('go'), V.querySelectorAll('.qz-list b[data-to]').forEach(e => { e.dataset.val = e.dataset.from; e.textContent = pts(e.dataset.from); setTimeout(() => { if (e.isConnected) tweenText(e, +e.dataset.to, pts, 700); }, 500); });
+  lastV = at; paint();
 }
 const netLine = () => `<p class="qz-net"><i></i><span>Partie ${esc(S.me.code)}</span></p>`;
 const quitB = '<button class="qz-link" data-a="leave">Quitter la partie</button>';
@@ -281,7 +308,7 @@ function home() {
   const code = (location.hash.match(/^#quiz\/(\d{4})$/) || [])[1] || '', nm = esc(store.get('mw_name', ''));
   const join = `<form class="qz-form" data-f="join" autocomplete="off">${codeInput('qz-code-in', esc(code))}<input name="name" maxlength="16" placeholder="Ton prénom" value="${nm}"><button class="qz-go">Rejoindre</button></form>`;
   const make = `<form class="qz-form" data-f="create" autocomplete="off"><input name="name" maxlength="16" placeholder="Ton prénom" value="${nm}"><button class="qz-go">Créer et inviter</button></form>`;
-  return `<div class="qz-hero"><h2>Le Grand Quiz</h2><p>${TOTAL} questions de culture générale. Chacun répond sur son téléphone, les plus rapides marquent plus de points.</p></div>` +
+  return `<div class="qz-hero"><div class="qz-sign">${bulbs(26)}<h2>Le Grand Quiz</h2></div><p>${TOTAL} questions de culture générale. Chacun répond sur son téléphone, les plus rapides marquent plus de points.</p></div>` +
     (code ? `<h3 class="qz-h">Rejoindre la partie</h3>${join}<details class="qz-more"><summary>Créer une autre partie</summary>${make}</details>`
       : `<h3 class="qz-h">Rejoindre une partie</h3>${join}<h3 class="qz-h">Créer une partie</h3>${make}`);
 }
@@ -289,22 +316,21 @@ const wait = () => `<div class="qz-mid"><b>Connexion…</b><p>Partie ${esc(S.me.
 const seg = (k, vals, unit) => `<div class="qz-seg">${vals.map(x => `<button data-a="set" data-k="${k}" data-v="${x}" class="${S.set[k] === x ? 'on' : ''}">${x}${unit}</button>`).join('')}</div>`;
 function lobby() {
   const F = folks(), me = S.me, lead = isLead(), all = !S.set.th.length, url = location.origin + location.pathname + '#quiz/' + me.code;
-  const list = `<h3 class="qz-h">Dans la partie <em>${F.length}</em></h3><div class="qz-chips">${F.map(p => `<span class="${p === me.pid ? 'me' : ''}">${esc(nameOf(p))}</span>`).join('')}</div>`;
+  const list = `<h3 class="qz-h">Dans la partie <em>${F.length}</em></h3><div class="qz-chips">${F.map(p => `<span class="${p === me.pid ? 'me' : ''}">${disc(p)}${esc(nameOf(p))}</span>`).join('')}</div>`;
   const box = `<div class="qz-code"><div><span>Code de la partie</span><b>${esc(me.code)}</b><button data-a="share" data-url="${esc(url)}">Envoyer le lien</button></div>${qr(url)}</div>`;
   if (!lead) return netLine() + `<div class="qz-mid"><b>C’est bon, tu y es</b><p>${leadGone() ? 'Plus personne ne mène la partie.' : esc(leadName()) + ' va lancer le quiz.'}</p></div>${list}${box}${takeB()}${quitB}`;
   return netLine() + box + list + `<h3 class="qz-h">Questions</h3>${seg('tot', [10, 15, 20, 30], '')}<h3 class="qz-h">Temps pour répondre</h3>${seg('sec', [10, 15, 20, 30], '\u00a0s')}
-    <h3 class="qz-h">Thèmes</h3><div class="qz-th"><button data-a="th" data-v="" class="${all ? 'on' : ''}">Tout mélanger</button>${THEMES.map(k => `<button data-a="th" data-v="${k}" class="${S.set.th.includes(k) ? 'on' : ''}">${QUIZ[k].n}</button>`).join('')}</div>
+    <h3 class="qz-h">Thèmes</h3><div class="qz-th"><button data-a="th" data-v="" class="${all ? 'on' : ''}">Tout mélanger</button>${THEMES.map(k => `<button data-a="th" data-v="${k}" class="${S.set.th.includes(k) ? 'on' : ''}" style="--qzc:${LOOK[k][0]}">${pic(k)}${QUIZ[k].n}</button>`).join('')}</div>
     <p class="qz-note">Tu joues aussi. Les questions déjà posées ne reviennent pas, même demain.</p>${quitB}
     <div class="qz-bar"><button class="qz-go" data-a="begin">Lancer le quiz</button></div>`;
 }
-const head = x => `<div class="qz-top"><span>${esc(x.th)}</span><b>${x.n}<i>/${x.tot}</i></b></div>`;
-const intro = x => `<div class="qz-intro"><span>Question ${x.n} sur ${x.tot}</span><b>${esc(x.th)}</b>${x.dbl ? '<em>Dernière question : points doublés</em>' : ''}</div>`;
+const head = x => `<div class="qz-top"><span>${pic(x.t)}${esc(x.th)}</span><b>${x.n}<i>/${x.tot}</i></b></div>`;
+const intro = x => `<div class="qz-intro"><span>Question ${x.n} sur ${x.tot}</span>${pic(x.t, 'big')}<b>${esc(x.th)}</b>${x.dbl ? '<em>Dernière question : points doublés</em>' : ''}</div>`;
 function question(x) {
   const a = ansOf(x.n)[S.me.pid];
-  return head(x) + `<div class="qz-lamps" aria-hidden="true">${'<i></i>'.repeat(x.sec)}</div>${x.dbl ? '<p class="qz-dbl">Points doublés</p>' : ''}
-    <h2 class="qz-q"><span>${esc(x.q).replace(/\S+-\S+/g, '<span class="nb">$&</span>')}</span></h2>
+  return head(x) + `<div class="qz-panel"><div class="qz-lamps" aria-hidden="true">${bulbs(x.sec, .5)}</div>${x.dbl ? '<em>Points doublés</em>' : ''}<h2 class="qz-q"><span>${typo(x.q).replace(/\S+-\S+/g, '<span class="nb">$&</span>')}</span></h2><b class="qz-sec" aria-hidden="true"></b></div>
     <div class="qz-opts">${mix(x).map((c, i) => `<button data-a="ans" data-c="${c}" class="${a ? a.c === c ? 'on' : 'off' : ''}"${a ? ' disabled' : ''}><i>${LET[i]}</i><span>${esc(x.o[c])}</span></button>`).join('')}</div>
-    <p class="qz-wait" role="status"></p>${isLead() ? '<button class="qz-link" data-a="cut">Passer sans attendre</button>' : takeB()}`;
+    <div class="qz-who" aria-hidden="true">${folks().map(disc).join('')}</div><p class="qz-wait" role="status"></p>${isLead() ? '<button class="qz-link" data-a="cut">Passer sans attendre</button>' : takeB()}`;
 }
 // classement : r.s = { joueur: [total, gagné, série, bonnes réponses, a répondu] }
 function table(r, before) {
@@ -312,36 +338,38 @@ function table(r, before) {
   const rank = (s, p) => 1 + Object.keys(s).filter(z => s[z][0] > s[p][0]).length;
   return L.map(p => ({ p, rk: rank(r.s, p), tot: r.s[p][0], gain: r.s[p][1], good: r.s[p][3], up: before && before.s[p] ? rank(before.s, p) - rank(r.s, p) : 0 }));
 }
-const row = z => `<li class="${z.p === S.me.pid ? 'me' : ''}"><i>${z.rk}</i><span>${esc(nameOf(z.p))}</span>${z.up ? `<em class="${z.up > 0 ? 'up' : 'dn'}">${z.up > 0 ? '▲' : '▼'}\u00a0${Math.abs(z.up)}</em>` : ''}${z.gain ? `<small>+${pts(z.gain)}</small>` : ''}<b>${pts(z.tot)}</b></li>`;
+const row = (z, k, L) => `<li class="${z.p === S.me.pid ? 'me' : ''}" style="--w:${L && L[0] && L[0].tot ? Math.round(z.tot / L[0].tot * 100) : 0}%;--d:${z.d || 0}"><i>${z.rk}</i>${disc(z.p)}<span>${esc(nameOf(z.p))}</span>${z.up ? `<em class="${z.up > 0 ? 'up' : 'dn'}">${z.up > 0 ? '▲' : '▼'}\u00a0${Math.abs(z.up)}</em>` : ''}${z.gain ? `<small>+${pts(z.gain)}</small>` : ''}<b${z.gain ? ` data-from="${z.tot - z.gain}" data-to="${z.tot}"` : ''}>${pts(z.tot)}</b></li>`;
+const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>', CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 function answer(x) {
   const r = G.rv[x.n], me = r.s[S.me.pid], mine = ansOf(x.n)[S.me.pid], ok = right(mine, x), T = table(r, x.n > 1 ? G.rv[x.n - 1] : null), i = T.findIndex(z => z.p === S.me.pid), last = x.n >= x.tot;
+  if (x.n > 1 && G.rv[x.n - 1]) { const old = table(G.rv[x.n - 1]).map(z => z.p); T.slice(0, 5).forEach((z, k) => { const o = old.indexOf(z.p); z.d = o < 0 ? 0 : Math.max(-5, Math.min(5, o - k)); }); }
   const bonus = ok ? 100 * Math.min((me ? me[2] : 1) - 1, 5) : 0;
-  return head(x) + `<div class="qz-res ${ok ? 'ok' : 'ko'}"><b>${ok ? 'Bonne réponse' : mine ? 'Raté' : 'Pas de réponse'}</b>${ok && me && me[4] ? `<span>+${pts(me[1])}</span>` : ''}${bonus > 0 ? `<small>${me[2]} de suite : ${bonus} points de bonus</small>` : ''}</div>
-    <p class="qz-was">${esc(x.q)}</p><p class="qz-right">${esc(x.o[0])}</p>${mine && !ok ? `<p class="qz-mine">Ta réponse : ${esc(x.o[mine.c])}</p>` : ''}
-    <p class="qz-fun">${esc(x.x)}</p>
+  return head(x) + `<div class="qz-res ${ok ? 'ok' : 'ko'}">${ok ? CHECK : CROSS}<b>${ok ? 'Bonne réponse' : mine ? 'Raté' : 'Pas de réponse'}</b>${ok && me && me[4] ? `<span>+${pts(me[1])}</span>` : ''}${bonus > 0 ? `<small>${me[2]} de suite : ${bonus} points de bonus</small>` : ''}</div>
+    <div class="qz-sol"><p class="qz-was">${typo(x.q)}</p><p class="qz-right">${esc(x.o[0])}</p>${mine && !ok ? `<p class="qz-mine">Ta réponse : ${esc(x.o[mine.c])}</p>` : ''}<p class="qz-fun">${typo(x.x)}</p></div>
     <p class="qz-stat">${r.of ? `${r.ok} sur ${r.of} ${r.ok > 1 ? 'ont' : 'a'} trouvé` : 'Personne n’a répondu'}${r.fast ? `. Réponse la plus rapide : ${esc(nameOf(r.fast[0]))}, ${secs(r.fast[1])}` : ''}</p>
-    <h3 class="qz-h">Classement</h3><ol class="qz-list">${T.slice(0, 5).map(row).join('')}${i > 4 ? '<li class="gap">…</li>' + row(T[i]) : ''}</ol>${i < 0 ? '<p class="qz-note">Tu entres au classement à la prochaine question.</p>' : ''}
+    <h3 class="qz-h">Classement</h3><ol class="qz-list">${T.slice(0, 5).map(row).join('')}${i > 4 ? '<li class="gap">…</li>' + row(T[i], i, T) : ''}</ol>${i < 0 ? '<p class="qz-note">Tu entres au classement à la prochaine question.</p>' : ''}
     ${isLead() ? `<div class="qz-bar"><button class="qz-go" data-a="next">${last ? 'Voir le podium' : 'Question suivante'}</button></div>` : `<p class="qz-note">${esc(leadName())} lance la suite.</p>${takeB()}`}`;
 }
 function end() {
   const r = G.fin, T = table(r), P = [T[1], T[0], T[2]], i = T.findIndex(z => z.p === S.me.pid), w = r.aw || {};
   const aw = [w.fast && ['Réponse la plus rapide', `${nameOf(w.fast[0])}, ${secs(w.fast[1])}`], w.run && w.run[1] > 1 && ['Plus longue série', `${nameOf(w.run[0])}, ${w.run[1]} de suite`], w.hard && ['Question la plus dure', `${w.hard[0]} (${w.hard[1] ? w.hard[1] + ' sur ' + T.length : 'personne n’a trouvé'})`]].filter(Boolean);
   return `<div class="qz-conf" aria-hidden="true">${'<i></i>'.repeat(28)}</div><h2 class="qz-end">${T.length && T[0].tot ? T[1] && T[1].rk === 1 ? `${esc(nameOf(T[0].p))} et ${esc(nameOf(T[1].p))} à égalité` : `${esc(nameOf(T[0].p))} gagne` : 'Partie terminée'}</h2>
-    <div class="qz-pod">${P.map((z, k) => z ? `<div class="p${[2, 1, 3][k]}"><b>${esc(nameOf(z.p))}</b><small>${pts(z.tot)}</small><i>${z.rk}</i></div>` : '<div class="none"></div>').join('')}</div>
+    <div class="qz-pod">${P.map((z, k) => z ? `<div class="p${[2, 1, 3][k]}">${disc(z.p)}<b>${esc(nameOf(z.p))}</b><small>${pts(z.tot)}</small><i>${z.rk}</i></div>` : '<div class="none"></div>').join('')}</div>
     ${i >= 0 ? `<p class="qz-you">Tu finis à la ${T[i].rk === 1 ? '1<sup>re</sup> place' : T[i].rk + '<sup>e</sup> place'} sur ${T.length}, avec ${T[i].good} ${T[i].good > 1 ? 'bonnes réponses' : 'bonne réponse'}.</p>` : ''}
     ${isLead() ? '<button class="qz-go" data-a="begin">Rejouer</button><button class="qz-go qz-go2" data-a="lobby">Changer les réglages</button>' : `<p class="qz-note">${esc(leadName())} peut relancer une partie.</p>${takeB()}`}
     ${aw.length ? `<dl class="qz-aw">${aw.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : ''}
-    <h3 class="qz-h">Classement complet</h3><ol class="qz-list">${T.map(z => row(Object.assign({}, z, { gain: 0 }))).join('')}</ol>${quitB}`;
+    <h3 class="qz-h">Classement complet</h3><ol class="qz-list">${T.map((z, k) => row(Object.assign({}, z, { gain: 0 }), k, T)).join('')}</ol>${quitB}`;
 }
 let sending = '';
 function paint() {   // ce qui bouge sans redessiner l'écran : lampes, nombre de réponses, état du réseau
   const net = V.querySelector('.qz-net'); if (net) { net.className = 'qz-net' + (netOn() ? ' on' : ''); }
   const L = V.querySelector('.qz-lamps'), x = q(); if (!L || !x) return;
   const left = Math.max(0, (endOf(x) - Date.now()) / 1000), c = Math.ceil(left);
-  if (L.dataset.c !== String(c)) { L.dataset.c = c; [...L.children].forEach((e, i) => e.classList.toggle('on', i < c)); L.classList.toggle('low', c <= 5); }
+  if (L.dataset.c !== String(c)) { L.dataset.c = c; [...L.children].forEach((e, i) => e.classList.toggle('on', i >= x.sec - c)); L.classList.toggle('low', c <= 5); V.querySelector('.qz-sec').textContent = c; }
   const a = ansOf(x.n), k = folks().filter(p => a[p]).length, tot = folks().length, mine = a[S.me.pid], over = left <= 0, z = V.querySelector('.qz-wait');
   const t = !netOn() ? 'Connexion perdue, ça revient…' : mine && sending === x.gid + x.n ? 'Envoi de ta réponse…' : `${over && !mine ? 'Temps écoulé. ' : ''}${k} réponse${k > 1 ? 's' : ''} sur ${tot}`;
   if (z.textContent !== t) z.textContent = t;
+  V.querySelectorAll('.qz-who i').forEach(e => { const on = !!a[e.dataset.p]; if (on !== e.classList.contains('in')) e.classList.toggle('in', on); });
   if (over && !mine) V.querySelectorAll('.qz-opts button:not([disabled])').forEach(b => { b.disabled = true; b.classList.add('off'); });
 }
 let shown = '';
