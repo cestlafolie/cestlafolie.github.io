@@ -37,7 +37,6 @@ function tally() {
   }
   return { ballots, last, rounds, max };
 }
-const verdict = (o, n) => o > n ? 'Adopté' : n > o ? 'Rejeté' : 'Égalité, rejeté';   // égalité = rejet
 
 // ---- affichage
 function setLive(on, txt) { const el = $('voteLive'); el.classList.toggle('on', on); el.lastElementChild.textContent = txt; }
@@ -46,55 +45,55 @@ function render() {
   const { ballots, last, rounds, max } = tally();
   // vote optimiste : affiché tout de suite, en attendant la confirmation du serveur
   if (pending && timeline.slice(pending.idx).some(e => e.u === me)) pending = null;
-  const mine = ballots.get(me) || (pending && pending.v);
-  let oui = 0, non = 0; ballots.forEach(v => v === 'oui' ? oui++ : non++);
-  if (pending && !ballots.has(me)) pending.v === 'oui' ? oui++ : non++;
-  const tot = oui + non, po = tot ? Math.round(oui / tot * 100) : 0, pn = tot ? 100 - po : 0;
+  const mine = ballots.has(me) || !!pending, tot = ballots.size + (pending && !ballots.has(me) ? 1 : 0), left = max - tot;
 
-  tweenText($('vOuiN'), oui, x => x);
-  tweenText($('vNonN'), non, x => x);
-  tweenText($('vOuiP'), po, x => x + '%');
-  tweenText($('vNonP'), pn, x => x + '%');
-  $('vOuiBar').style.transform = 'scaleX(' + po / 100 + ')';
-  $('vNonBar').style.transform = 'scaleX(' + pn / 100 + ')';
-  $('vTotal').textContent = max ? tot + '/' + max + ' bulletins' : tot + (tot > 1 ? ' bulletins' : ' bulletin');
+  // pendant le vote, on ne montre que le NOMBRE de bulletins : jamais la répartition, jamais son propre choix
   $('vRound').textContent = 'Manche ' + (rounds + 1);
-
-  // segments de progression (un par joueur attendu)
-  const dots = $('vDots');
-  if (max && max <= 30) {
-    if (dots.children.length !== max) dots.innerHTML = '<i></i>'.repeat(max);
-    [...dots.children].forEach((d, i) => d.classList.toggle('on', i < tot));
-  } else dots.innerHTML = '';
-
-  // résultat de la manche précédente
-  const wrap = $('vLastWrap'), box = $('vLast');
-  if (last) {
-    box.className = 'last ' + (last.oui > last.non ? 'oui' : 'non');
-    box.innerHTML = '';
-    const l = document.createElement('div');
-    const k = document.createElement('div'); k.className = 'k'; k.textContent = 'Manche ' + rounds;
-    const v = document.createElement('div'); v.className = 'v'; v.textContent = verdict(last.oui, last.non);
-    l.append(k, v);
-    const d = document.createElement('div'); d.className = 'd'; d.textContent = last.oui + ' oui – ' + last.non + ' non';
-    box.append(l, d);
+  $('vPrev').textContent = last ? 'Manche ' + rounds + ' : ' + (last.oui > last.non ? 'adopté' : 'rejeté') + ' ' + last.oui + ' à ' + last.non : '';
+  $('vCount').textContent = tot;
+  $('vOf').textContent = max ? 'sur ' + max : tot > 1 ? 'bulletins' : 'bulletin';
+  const pile = $('vPile');
+  while (pile.children.length > Math.min(tot, 40)) pile.lastChild.remove();
+  while (pile.children.length < Math.min(tot, 40)) {   // un bulletin plié par vote, tous identiques
+    const i = pile.children.length, f = document.createElement('i');
+    f.style.cssText = `left:${2 + (i % 5) * 18.5 + (i * 7) % 5 * .8}%;bottom:${4 + (i / 5 | 0) * 13}px;--r:${(i * 47) % 34 - 17}deg`;
+    if (pending && i === tot - 1) f.className = 'mien';   // le sien n'arrive qu'après le vol
+    pile.append(f);
   }
-  wrap.classList.toggle('open', !!last);
-  if (live && last && lastRounds !== null && rounds !== lastRounds) {
-    box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
-    toast('Manche ' + rounds + ' : ' + verdict(last.oui, last.non).toLowerCase() + ', ' + last.oui + ' – ' + last.non); buzz([20, 60, 20]);
-  }
+  $('mod-vote').classList.toggle('fait', mine);
+  document.querySelectorAll('.vote-btn').forEach(b => { b.disabled = mine; if (mine) b.classList.remove('choisi'); });
+  $('voteMine').textContent = !mine ? (document.querySelector('.vote-btn.choisi') ? 'Glisse-le, ou touche-le encore' : 'Glisse ton bulletin dans l’urne')
+    : !max ? 'L’admin lancera le dépouillement' : left > 1 ? 'On attend encore ' + left + ' votes' : 'On attend le dernier vote';
+
+  if (live && last && lastRounds !== null && rounds !== lastRounds) depouiller(last.oui, last.non, rounds);
   lastRounds = last ? rounds : 0;
-
-  // boutons
-  document.querySelectorAll('.vote-btn').forEach(b => {
-    b.classList.toggle('on', mine === b.dataset.v);
-    b.classList.toggle('pending', !!pending && pending.v === b.dataset.v);
-    b.disabled = !!mine;
-  });
-  $('voteMine').textContent = mine ? 'Bulletin déposé. Personne ne saura.' : 'Vote à bulletin secret.';
-
   const pl = $('votePlayers'); if (document.activeElement !== pl) pl.value = max || '';
+}
+
+// ---- dépouillement : un oui, un non, un oui… jusqu'à ce qu'un camp n'ait plus rien. Même ordre sur tous
+// les téléphones, et il ne dit rien de l'ordre des votes.
+let depT = [];
+function depouiller(o, n, round) {
+  const d = $('vDep'), list = [], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (let i = 0; i < Math.max(o, n); i++) { if (i < o) list.push('oui'); if (i < n) list.push('non'); }
+  depT.forEach(clearTimeout); depT = [];
+  const at = (ms, f) => depT.push(setTimeout(f, calm ? 0 : ms)), step = Math.min(300, 3300 / list.length);
+  d.className = 'dep'; d.style.setProperty('--h', `min(4.6dvh, ${34 / Math.max(o, n, 1)}dvh)`);
+  d.innerHTML = `<p class="dep-k">Manche ${round}</p><h2 class="dep-v">On dépouille</h2><p class="dep-s">&nbsp;</p>
+    <div class="dep-piles"><div data-c="oui"><b>0</b><span>Oui</span></div><div data-c="non"><b>0</b><span>Non</span></div></div>
+    <button class="dep-go">Passer à la manche ${round + 1}</button>`;
+  d.hidden = false;
+  list.forEach((c, i) => at(750 + i * step, () => {
+    const col = d.querySelector(`[data-c=${c}]`), nb = col.firstChild;
+    nb.textContent = +nb.textContent + 1; nb.after(document.createElement('i')); buzz(8);
+  }));
+  at(750 + list.length * step + 650, () => {
+    d.classList.add(o > n ? 'adopte' : 'rejete', 'fini');
+    d.querySelector('.dep-v').textContent = o > n ? 'Adopté' : 'Rejeté';
+    d.querySelector('.dep-s').textContent = o === n ? 'Égalité : le non l’emporte' : o + n === Math.max(o, n) ? 'À l’unanimité' : Math.abs(o - n) === 1 ? 'À une voix près' : Math.abs(o - n) + ' voix d’écart';
+    buzz([30, 50, 90]);
+  });
+  d.querySelector('.dep-go').onclick = () => { d.hidden = true; };
 }
 const scheduleRender = rafBatch(render);
 
@@ -146,13 +145,46 @@ const conn = liveTopic(TOPIC, {
 const publish = obj => conn.publish(obj);
 
 // ---- voter
-document.querySelectorAll('.vote-btn').forEach(b => b.onclick = async () => {
+async function deposer(b) {
   if (b.disabled) return;
-  pending = { v: b.dataset.v, idx: timeline.length }; buzz(); render();
+  voler(b); pending = { v: b.dataset.v, idx: timeline.length }; buzz(20); render();
   try {
     await publish({ k: 'v', v: b.dataset.v, u: me, b: Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(36)).join('') });
     setTimeout(() => { if (pending) { pending = null; scheduleRender(); } }, 10000);
   } catch (e) { pending = null; render(); netFail(e); }
+}
+// le bulletin se retourne, se plie et passe par la fente
+function voler(b) {
+  const r = b.getBoundingClientRect(), s = $('vSlot').getBoundingClientRect(), f = document.createElement('div');
+  f.className = 'v-vol'; f.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+  document.body.append(f);
+  const k = s.width * .82 / r.width, hh = r.height * k * .5, x = s.left + s.width / 2 - r.left - r.width / 2, y = s.top + s.height / 2 - hh / 2 - r.top - r.height / 2;
+  const a = f.animate([
+    { transform: 'none', clipPath: 'inset(0)' },
+    { transform: `translate(${x}px,${y - 14}px) scale(${k},${k * .5})`, clipPath: 'inset(0)', offset: .55, easing: 'ease-in' },
+    { transform: `translate(${x}px,${y + hh}px) scale(${k},${k * .5})`, clipPath: 'inset(0 0 100% 0)' },
+  ], { duration: 620, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  a.onfinish = a.oncancel = () => f.remove();
+}
+document.querySelectorAll('.vote-btn').forEach(b => {
+  let id = null, x0, y0, dy = 0, drag = false;
+  b.onpointerdown = e => { if (b.disabled || id !== null) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dy = 0; drag = false; b.setPointerCapture(id); };
+  b.onpointermove = e => {
+    if (e.pointerId !== id) return;
+    const dx = e.clientX - x0; dy = e.clientY - y0;
+    if (!drag && Math.hypot(dx, dy) < 9) return;
+    drag = true; b.classList.add('pris');
+    b.style.transform = `translate(${dx}px,${Math.min(dy, 24)}px) rotate(${dx * .05}deg) scale(${1 - Math.min(.4, Math.max(0, -dy) / 520)})`;
+    $('vUrne').classList.toggle('vise', dy < -70);
+  };
+  const end = ok => { if (id === null) return; id = null; $('vUrne').classList.remove('vise'); if (ok && drag && dy < -70) deposer(b); b.classList.remove('pris'); b.style.transform = ''; };
+  b.onpointerup = () => end(true); b.onpointercancel = () => end(false);
+  // sans glisser : un premier appui choisit, un second dépose (pas de vote par erreur, et le clavier marche)
+  b.onclick = () => {
+    if (b.disabled || drag) { drag = false; return; }
+    if (b.classList.contains('choisi')) return deposer(b);
+    document.querySelectorAll('.vote-btn').forEach(x => x.classList.toggle('choisi', x === b)); buzz(); render();
+  };
 });
 
 // ---- admin
@@ -202,6 +234,7 @@ async function sendPlayers(n) {
   $('votePlayers').value = n || '';
   try { await adminPublish({ k: 'players', n }); toast(n ? n + ' joueurs' : 'Pas de limite'); } catch (e) { netFail(e); }
 }
+$('btnVoteClose').onclick = () => { const n = tally().ballots.size; if (!adminKey) return; n ? sendPlayers(n) : toast('L’urne est vide'); };
 let plTimer = null;
 const stepPlayers = delta => { const el = $('votePlayers'); el.value = Math.max(0, Math.min(99, (+el.value || 0) + delta)) || ''; clearTimeout(plTimer); plTimer = setTimeout(() => sendPlayers(+el.value), 600); };
 $('plMinus').onclick = () => adminKey && stepPlayers(-1);

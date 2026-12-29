@@ -66,9 +66,9 @@ function applyOp(s, op) { const n = clone(s); if (op && Object.hasOwn(OPS, op.t)
 // affichage = état confirmé + nos modifications en route
 function refresh() {
   if (running) return;                                       // pendant l'animation, rien ne bouge ; on se met à jour à la fin
-  let s = cur || st; if (cur) waiting.forEach(w => { s = applyOp(s, w.op); });
-  st = s; save(); renderAll();
+  st = latest(); save(); renderAll();
 }
+function latest() { let s = cur || st; if (cur) waiting.forEach(w => { s = applyOp(s, w.op); }); return s; }
 const newId = () => Date.now().toString(36) + rnd(1e6).toString(36);
 function post(id) {
   const w = waiting.get(id); w.failed = false;
@@ -147,12 +147,14 @@ async function chase(seq) {
 
 // ---- jouer un tirage (le sien ou celui reçu d'un autre téléphone)
 async function playDraw(seq, op) {
-  const last = op.last, stage = $('rStage');
+  let last = op.last; const stage = $('rStage');
   running = true; closeFlood(); if (onTabNow('roue') && document.activeElement) document.activeElement.blur();
   $('mod-roue').classList.remove('edit'); renderControls();
   stage.classList.add('running');
   await chase(seq);
-  let from = null;
+  // deux téléphones ont lancé en même temps : tout le monde affiche le dernier tirage reçu par le serveur
+  const left = (s, l) => l.type === 'solo' && s.players.some(p => p.name === l.name && p.out) ? s.players.filter(p => !p.out).length : -1;
+  let from = null, now = cur ? latest() : applyOp(st, op); if (last && now.last) last = now.last;
   if (last && last.type === 'solo') {
     const cs = cells(), k = active().findIndex(p => p.name === last.name);
     cs.forEach((c, i) => c.classList.toggle('hot', i === k));
@@ -160,10 +162,11 @@ async function playDraw(seq, op) {
     await wait(reduce() ? 0 : 600);
   }
   buzz([18, 50, 18]);
-  if (last) openFlood(last, from, op.out ? active().length - 1 : -1);
+  if (last) openFlood(last, from, left(now, last));
   await wait(reduce() ? 0 : 600);                          // la couleur couvre l'écran, puis la grille se met à jour dessous
   stage.classList.remove('running', 'end');
   running = false; refresh();
+  if (cur && last && st.last && JSON.stringify(st.last) !== JSON.stringify(last) && !$('rFlood').hidden) openFlood(st.last, null, left(st, st.last));
 }
 
 // ---- résultat : l'écran entier prend la couleur de la personne tirée, ou se partage entre les équipes

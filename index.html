@@ -19,13 +19,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&family=Archivo+Black&family=Bangers&family=Almendra:wght@700&family=Alfa+Slab+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261229j">
+<link rel="stylesheet" href="styles.css?v=20261229k">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Texturina:wght@900&text=0123456789&display=swap">
 </head>
 <body>
 <header class="top">
   <button class="home-b" id="homeB" aria-label="Retour aux jeux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
   <span class="top-title" id="topTitle"></span>
   <span class="live" id="voteLive"><i></i><span>connexion</span></span>
+  <button class="admin-link" id="btnAdmin">admin</button>
 </header>
 
 <!--
@@ -70,30 +72,19 @@
 
   <!-- ===== Module : vote oui / non ===== -->
   <section class="module" id="mod-vote" data-title="Vote secret H">
-    <div class="dossier">
-    <div class="tag"><span class="stamp-s">Confidentiel</span><span id="vRound">Manche 1</span></div>
-    <h2 class="q">Ton bulletin</h2>
-
-    <div class="vote-btns">
-      <button class="vote-btn oui" data-v="oui"><b>Oui</b></button>
-      <button class="vote-btn non" data-v="non"><b>Non</b></button>
+    <p class="v-tete"><b id="vRound">Manche 1</b><span id="vPrev"></span></p>
+    <div class="urne" id="vUrne">
+      <div class="u-lid"><i class="u-slot" id="vSlot"></i><b id="vCount">0</b><span id="vOf"></span></div>
+      <div class="u-box" id="vPile"></div>
     </div>
-    <p class="mine" id="voteMine">Vote à bulletin secret.</p>
-
-    <div class="board">
-      <div class="score">
-        <div class="side oui"><span class="lbl">Oui</span><span class="n" id="vOuiN">0</span><span class="p" id="vOuiP">0%</span></div>
-        <span class="vs"></span>
-        <div class="side non"><span class="lbl">Non</span><span class="n" id="vNonN">0</span><span class="p" id="vNonP">0%</span></div>
+    <p class="mine" id="voteMine" role="status"></p>
+    <div class="v-bas">
+      <div class="vote-btns">
+        <button class="vote-btn" data-v="oui"><b>Oui</b></button>
+        <button class="vote-btn" data-v="non"><b>Non</b></button>
       </div>
-      <div class="split"><div id="vOuiBar"></div><div id="vNonBar"></div></div>
-      <div class="progress"><span id="vTotal">0 vote</span><span class="segs" id="vDots"></span></div>
+      <p class="a-vote" aria-hidden="true">A voté&nbsp;!</p>
     </div>
-
-    <div class="reveal" id="vLastWrap"><div><div class="last" id="vLast"></div></div></div>
-    </div>
-
-    <button class="admin-link" id="btnAdmin">admin</button>
 
     <div class="reveal" id="adminWrap"><div>
       <div class="admin">
@@ -105,6 +96,7 @@
           <button id="plPlus" aria-label="Plus">+</button>
         </div>
         <p class="note">Une fois ce nombre de bulletins atteint, le résultat tombe et une nouvelle manche démarre.</p>
+        <button class="danger" id="btnVoteClose">Dépouiller maintenant</button>
         <button class="danger" id="btnVoteReset">Tout remettre à zéro</button>
       </div>
     </div></div>
@@ -172,14 +164,17 @@
 
 </main>
 
+<!-- Dépouillement du vote -->
+<div class="dep" id="vDep" role="dialog" aria-live="assertive" hidden></div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261229j"></script>
-<script src="vote.js?v=20261229j"></script>
-<script src="roue.js?v=20261229j"></script>
-<script src="mw.js?v=20261229j"></script>
-<script src="anime.js?v=20261229j"></script>
-<script src="lg.js?v=20261229j"></script>
-<script src="quiz-data.js?v=20261229j"></script>
-<script src="quiz.js?v=20261229j"></script>
+<script src="app.js?v=20261229k"></script>
+<script src="vote.js?v=20261229k"></script>
+<script src="roue.js?v=20261229k"></script>
+<script src="mw.js?v=20261229k"></script>
+<script src="anime.js?v=20261229k"></script>
+<script src="lg.js?v=20261229k"></script>
+<script src="quiz-data.js?v=20261229k"></script>
+<script src="quiz.js?v=20261229k"></script>
 </body>
 </html>

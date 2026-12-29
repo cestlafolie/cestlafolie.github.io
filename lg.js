@@ -74,7 +74,7 @@ const wolfCount = c => WOLVES.reduce((t, r) => t + (c[r] || 0), 0);
 
 // ---------- rendu ----------
 let lastAt = '';
-let sel = null, showRoles = false, nightOpen = false;   // joueur ouvert ? rôles visibles sur le tableau ? aide de la nuit dépliée ?
+let justOut = -1, sel = null, showRoles = false, nightOpen = false;   // joueur ouvert ? rôles visibles sur le tableau ? aide de la nuit dépliée ?
 const hush = () => { sel = null; showRoles = false; };
 function mountAll(html) {
   const el = V.querySelector('.lg-all'); if (el && el._html === html) return;
@@ -163,7 +163,7 @@ function handoff() {   // un seul téléphone : tout le monde a vu sa carte, le 
 function deal() {
   const g = S.g, p = g.p[g.di];
   if (!g.shown) {
-    V.innerHTML = `<p class="lg-k">Distribution ${g.di + 1} / ${g.p.length}</p><div class="lg-pass"><span>Passe le téléphone à</span><b>${esc(p.name)}</b></div>
+    V.innerHTML = `<p class="lg-k">Distribution ${g.di + 1} / ${g.p.length}</p><div class="lg-fen">${g.p.map((_, i) => `<i class="${i < g.di ? 'on' : ''}"></i>`).join('')}</div><div class="lg-pass"><span>Passe le téléphone à</span><b>${esc(p.name)}</b></div>
       <button class="lg-go" data-a="show">C’est moi, voir mon rôle</button>${g.di ? REDEAL : ''}<button class="lg-link" data-a="quit">Arrêter la partie</button>`;
   } else {
     const r = ROLES[p.role];
@@ -196,15 +196,14 @@ function board() {
   if (sad !== null) todo.push(`<div class="lg-todo"><p>${esc(nameOf(g.lovers.find(i => i !== sad)))} et ${esc(nameOf(sad))} étaient amoureux : ${esc(nameOf(sad))} meurt de chagrin.</p><button class="lg-go lg-go-2" data-a="kill" data-i="${sad}">Éliminer ${esc(nameOf(sad))}</button></div>`);
   if (last !== undefined && roleOf(last) === 'chasseur' && al.length) todo.push(`<div class="lg-todo"><p>${esc(nameOf(last))} était le Chasseur et tire une dernière balle. Touche le prénom de sa cible pour l’éliminer.</p></div>`);
   if (needHeir() && !win && al.length) todo.push(`<div class="lg-todo"><p>${esc(nameOf(m))} était Maire et désigne quelqu’un. Touche ce prénom, puis « Devient Maire ».</p><button class="lg-go lg-go-2" data-a="heir-rnd">Tirer le nouveau Maire au sort</button></div>`);
-  V.innerHTML = `<div class="lg-top"><div><b>${al.length} en vie</b><span>${w ? `dont ${w} loup${w > 1 ? 's' : ''}` : 'aucun loup'}</span></div><button class="lg-all-b" data-a="roles">${showRoles ? 'Cacher les rôles' : 'Voir les rôles'}</button></div>` +
+  V.innerHTML = `<div class="lg-top"><div><b>${al.length} en vie</b><span> ${w ? `dont ${w} loup${w > 1 ? 's' : ''}` : 'aucun loup'}</span></div><button class="lg-all-b" data-a="roles">${showRoles ? 'Cacher les rôles' : 'Voir les rôles'}</button></div>` +
     (win ? `<div class="lg-win"><b>${WIN[win][0]}</b><p>${WIN[win][1]}</p><button class="lg-go" data-a="finish">Terminer la partie</button><small>Encore une mort à noter ? Touche d’abord son prénom.</small></div>` : '') + todo.join('') +
     (m >= 0 && g.p[m].alive ? (g.out.length ? `<div class="lg-note">${icon('maire', 'sm')}<span><b>${esc(nameOf(m))}</b> est Maire : sa voix compte double.</span></div>` : say(`Le hasard a choisi : ${esc(nameOf(m))} est Maire du village. Sa voix compte double.`)) : '') +
     `<h4 class="lg-do">Touche un prénom pour voir sa carte</h4>
     <div class="lg-pick lg-board">${g.p.map((p, i) => { const t = [showRoles || !p.alive ? roleName(i) : '', isMayor(i) && p.alive ? 'Maire' : '', showRoles && g.lovers.includes(i) ? 'Amoureux' : ''].filter(Boolean);
-      return `<button data-a="see" data-i="${i}" class="${p.alive ? '' : 'out'}${showRoles && isWolf(i) ? ' wolf' : ''}">${showRoles ? icon(p.role, 'sm') : ''}<span><b>${esc(p.name)}</b>${t.length ? `<small>${t.join(', ')}</small>` : ''}</span></button>`; }).join('')}</div>
-    ${outHTML()}
+      return `<button data-a="see" data-i="${i}" class="${p.alive ? '' : 'out'}${i === justOut ? ' vient' : ''}${showRoles && isWolf(i) ? ' wolf' : ''}">${showRoles ? icon(p.role, 'sm') : ''}<span><b>${esc(p.name)}</b>${t.length ? `<small>${t.join(', ')}</small>` : ''}</span></button>`; }).join('')}</div>
     <details class="lg-rules lg-calls"${nightOpen ? ' open' : ''}><summary>Qui appeler la nuit</summary>${CALLS.map(([r, t]) => [r, t, al.filter(i => r === 'loup' ? isWolf(i) : roleOf(i) === r)]).filter(x => x[2].length).map(([r, t, who]) => `<p>${icon(r, 'sm')}<b>${r === 'loup' ? 'Loups-Garous' : ROLES[r].n}</b> (${who.map(i => esc(nameOf(i))).join(', ')}) : ${t}</p>`).join('')}</details>
-    ${REDEAL}<button class="lg-link" data-a="quit">${S.mode === 'host' ? 'Arrêter et revenir au salon' : 'Arrêter et changer les joueurs'}</button>`;
+    <button class="lg-link" data-a="restart">Redistribuer les rôles</button><button class="lg-link" data-a="quit">${S.mode === 'host' ? 'Arrêter et revenir au salon' : 'Arrêter et changer les joueurs'}</button>`;
 }
 function sheet() {   // la carte d'un joueur, en grand, et ce qu'on peut noter dessus
   const g = S.g, i = sel, p = g.p[i], r = ROLES[p.role], nm = esc(p.name), b = [];
@@ -234,9 +233,10 @@ function winner() {
   return null;
 }
 const WIN = { village: ['Le village gagne', 'Tous les loups ont été éliminés.'], loups: ['Les Loups-Garous gagnent', 'Les loups sont aussi nombreux que les villageois.'], amoureux: ['Les amoureux gagnent', 'Un loup et un villageois, seuls contre tous.'], loupblanc: ['Le Loup Blanc gagne', 'Il est le dernier survivant.'], personne: ['Personne ne survit', 'Le village est désert…'] };
+const endHTML = w => `<div class="lg-end lg-e-${w}">${icon({ loups: 'loup', amoureux: 'amoureux', loupblanc: 'loupblanc', village: 'villageois', personne: 'ancetre' }[w], 'big')}<b>${WIN[w][0]}</b><em>${WIN[w][1]}</em></div>`;
 function end() {
-  const g = S.g, [t, sub] = WIN[g.winner];
-  V.innerHTML = `<div class="lg-end lg-e-${g.winner}">${icon({ loups: 'loup', amoureux: 'amoureux', loupblanc: 'loupblanc', village: 'villageois', personne: 'ancetre' }[g.winner], 'big')}<span>Fin de partie</span><b>${t}</b><em>${sub}</em></div>
+  const g = S.g;
+  V.innerHTML = `${endHTML(g.winner)}
     <button class="lg-go" data-a="start">Rejouer</button>
     <button class="lg-go lg-go-2" data-a="quit-end">${S.mode === 'host' ? 'Changer le narrateur ou les rôles' : 'Changer les joueurs ou les rôles'}</button>
     <button class="lg-link" data-a="reopen">Une erreur ? Revenir à la partie</button>
@@ -270,7 +270,7 @@ V.addEventListener('click', e => {
   if (a === 'roles') { showRoles = !showRoles; return render(); }
   if (a === 'see') { sel = i; return render(); }
   if (a === 'close') { sel = null; return render(); }
-  if (a === 'kill') { if (!g.p[i].alive) return; g.p[i].alive = false; g.out.push(i); sel = null; save(); render(); return scrollTo(0, 0); }
+  if (a === 'kill') { if (!g.p[i].alive) return; g.p[i].alive = false; g.out.push(i); sel = null; justOut = i; buzz([60, 40, 120]); save(); render(); justOut = -1; return scrollTo(0, 0); }
   if (a === 'revive') { g.p[i].alive = true; g.out = g.out.filter(x => x !== i); sel = null; save(); return render(); }
   if (a === 'succ' || a === 'heir-rnd') { const al = alive(), k = a === 'succ' ? i : al[rnd(al.length)]; g.mayorIdx = k; sel = null; save(); render(); toast(nameOf(k) + ' devient Maire'); return scrollTo(0, 0); }
   if (a === 'love') { g.lovers = g.lovers.includes(i) ? g.lovers.filter(x => x !== i) : [...g.lovers, i].slice(-2); save(); return render(); }
@@ -445,8 +445,8 @@ function playerView() {
     return;
   }
   const r = ROLES[P.card.role], myIdx = P.pids ? P.pids.indexOf(me.pid) : P.names ? P.names.indexOf(me.name) : -1, dead = st && myIdx >= 0 && st.alive && !st.alive[myIdx];
-  V.innerHTML = netLine() + (st ? `<div class="${/^Nuit/.test(st.phase) ? 'lg-night' : 'lg-day'}"><span>${st.winner ? 'Fin de partie' : narr ? 'Narrateur : ' + esc(narr.name) : 'En cours'}</span><b>${esc(st.winner ? WIN[st.winner][0] : st.phase)}</b></div>` : '') +
-    (dead ? `<div class="lg-death">${icon(P.card.role, 'sm')}<span>Tu es mort. Ne dis plus rien !</span></div>` : '') +
+  V.innerHTML = (st && st.winner ? endHTML(st.winner) : netLine()) + (st && !st.winner && !dead ? `<div class="${/^Nuit/.test(st.phase) ? 'lg-night' : 'lg-day'}"><span>${st.winner ? 'Fin de partie' : narr ? 'Narrateur : ' + esc(narr.name) : 'En cours'}</span><b>${esc(st.winner ? WIN[st.winner][0] : st.phase)}</b></div>` : '') +
+    (dead && !st.winner ? `<div class="lg-death"><b>Tu es mort</b><span>Ne dis plus rien !</span></div>` : '') +
     (st && !st.winner && P.names && P.names[st.mayor] ? `<div class="lg-note">${icon('maire', 'sm')}<span>${st.mayor === myIdx ? '<b>Tu es Maire</b> : ta voix compte double.' : `<b>${esc(P.names[st.mayor])}</b> est Maire : sa voix compte double.`}</span></div>` : '') +
     `<button class="lg-cardbtn" data-a="pl-show">${P.shown ? `<div class="lg-card lg-c-${r.camp}">${icon(P.card.wild ? 'loup' : P.card.role, 'big')}<b>${P.card.wild ? 'Loup-Garou' : r.n}</b><p>${P.card.wild ? 'Tu étais l’Enfant Sauvage : ton modèle est mort, tu chasses désormais avec les loups.' : r.d}</p></div><span>Toucher pour cacher</span>` : `<div class="lg-back-card">${icon('loup', 'big')}<b>Ta carte</b></div><span>Toucher pour voir ton rôle (sans que les autres regardent)</span>`}</button>` +
     (st && P.names ? (st.winner ? '<p class="lg-muted" style="text-align:center">Reste sur cette page : le narrateur peut relancer une partie.</p>' : '') + `<details class="lg-rules"${st.winner ? ' open' : ''}><summary>${st.winner ? 'Qui était qui' : 'Le village, ' + st.alive.filter(Boolean).length + ' en vie'}</summary><ul class="lg-list">${P.names.map((nm, i) => `<li class="${st.alive[i] ? '' : 'out'}">${st.dead[i] || (st.roles && st.roles[i]) ? icon((st.roles || st.dead)[i], 'sm') : ''}<span>${esc(nm)}</span><b>${st.roles ? ROLES[st.roles[i]].n : st.dead[i] ? ROLES[st.dead[i]].n : 'en vie'}</b></li>`).join('')}</ul></details>` : '') + foot;
