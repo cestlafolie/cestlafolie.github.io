@@ -379,7 +379,7 @@ function suite(x) {   // la partie avance toute seule ; la personne qui mène pe
   if (paused()) return `<div class="qz-bar qz-arret"><p>${isLead() ? 'En pause' : esc(leadName()) + ' a mis la partie en pause'}</p><button class="qz-go" data-a="next">Reprendre</button>${isLead() && x.n < x.tot ? '<button class="qz-link" data-a="stopper">Arrêter là et voir le résultat</button>' : ''}</div>`;
   return isLead() ? `<div class="qz-bar qz-mene"><button class="qz-go qz-go2" data-a="pause">Pause</button><button class="qz-go qz-file" data-a="next"><span>${what}</span></button></div>` : `<div class="qz-bar"><p class="qz-file"><span>${what} dans <b class="qz-dans"></b></span></p></div>`;
 }
-const sait = x => `<div class="qz-card qz-sait"><p class="qz-right">${esc(x.o[0])}</p><p class="qz-fun">${typo(x.x)}</p></div>`;
+const sait = x => `<div class="qz-card qz-sait"><p class="qz-right">${esc(x.o[0])}</p>${x.x ? `<p class="qz-fun">${typo(x.x)}</p>` : ''}</div>`;
 function answer(x) {
   const r = G.rv[x.n], me = r.s[S.me.pid], A = ansOf(x.n), mine = A[S.me.pid], ok = right(mine, x), nb = c => folks().filter(p => A[p] && A[p].c === c).length;
   const bonus = ok && me ? 100 * Math.min(me[2] - 1, 5) : 0;
