@@ -55,20 +55,20 @@ function tweenText(el, to, fmt, ms = 450) {
   addEventListener('pagehide', remember);
   document.addEventListener('visibilitychange', () => { if (document.hidden) remember(); });
 
-  // Boîtes entrouvertes : seulement les parties que le jeu rouvrira vraiment (mêmes règles que son propre démarrage)
+  // « Partie en cours » : seulement les parties que le jeu rouvrira vraiment (mêmes règles que son propre démarrage)
   const reprise = {
     quiz() { const s = lire('qz_v1'); return s && s.me && !deadRoom(s.me.code, s.at) && salon(s.me.code); },
     mw: () => undercover('mw'),
     anime() {
-      const q = lire('anime_quiz'), quiz = q && Array.isArray(q.qs) && q.qs[q.i] && Date.now() - q.at < 3 * 3600e3 && 'Reprendre le quiz';
+      const q = lire('anime_quiz'), quiz = q && Array.isArray(q.qs) && q.qs[q.i] && Date.now() - q.at < 3 * 3600e3 && 'Quiz en cours';
       return lire('anime_sub') === 'uc' ? undercover('an') : quiz;
     },
-    lg() { const s = lire('lg_v1'); return s && (s.mode === 'local' ? s.g && s.g.phase !== 'end' && 'Reprendre la partie' : s.mode && s.online && !deadRoom(s.online.code, s.at) && salon(s.online.code)); },
+    lg() { const s = lire('lg_v1'); return s && (s.mode === 'local' ? s.g && s.g.phase !== 'end' && 'Partie en cours' : s.mode && s.online && !deadRoom(s.online.code, s.at) && salon(s.online.code)); },
   };
-  const salon = code => 'Reprendre la partie ' + code;
+  const salon = code => 'Partie ' + code + ' en cours';
   function undercover(k) {
     const m = lire(k + '_mode'), c = lire(k + '_cur'), r = c && lire(k + '_room_' + c), l = lire(k + '_local');
-    return m === 'local' ? l && l.game && l.game.step !== 'end' && 'Reprendre la partie' : m === 'online' && r && r.name && !deadRoom(c, r.at) && salon(c);
+    return m === 'local' ? l && l.game && l.game.step !== 'end' && 'Partie en cours' : m === 'online' && r && r.name && !deadRoom(c, r.at) && salon(c);
   }
   function entrouvrir() {
     for (const k in reprise) {
@@ -94,31 +94,24 @@ function tweenText(el, to, fmt, ms = 450) {
     if (moved) dispatchEvent(new Event('tabchange'));   // les jeux ouvrent ou ferment leur connexion
   }
 
-  // ----- la boîte s'ouvre -----
-  // Deux copies de la pile, coupées sous le couvercle, glissent hors de l'écran ; le jeu est déjà affiché derrière.
-  // Rien que des déplacements (transform) : la carte graphique s'en charge, même si le jeu se prépare en même temps.
+  // ----- la carte s'ouvre -----
+  // Le jeu est affiché tout de suite, caché sous une copie du menu ; un aplat de sa couleur part de la carte touchée,
+  // remplit l'écran, puis s'efface. Au retour, l'aplat se referme sur la carte.
   let menage = null;
-  function coupe(b) {
-    const q = b.getBoundingClientRect(), h = home.getBoundingClientRect(), H = innerHeight;
-    const y = Math.round(Math.min(H, Math.max(0, q.bottom - (b.classList.contains('encours') ? 36 : b.dataset.go === 'vote' ? q.height * .7 : 6))));
-    return { y, H, parts: [`inset(0 0 ${H - y}px)`, `inset(${y}px 0 0)`].map(clip => {
-      const d = document.createElement('div'), c = home.cloneNode(true);
-      d.className = 'm-moitie'; d.style.clipPath = clip; d.setAttribute('aria-hidden', 'true'); d.inert = true;
-      c.removeAttribute('id'); c.className = 'home m-copie'; c.style.cssText = `left:${h.left}px;top:${h.top}px;width:${h.width}px;height:${h.height}px`;
-      d.append(c); return d;
-    }) };
+  const trou = b => { const q = b.getBoundingClientRect(); return `inset(${q.top}px ${innerWidth - q.right}px ${innerHeight - q.bottom}px ${q.left}px round 24px)`; };
+  function copie() {
+    const h = home.getBoundingClientRect(), d = document.createElement('div'), c = home.cloneNode(true);
+    d.className = 'm-dessous'; d.setAttribute('aria-hidden', 'true'); d.inert = true;
+    c.removeAttribute('id'); c.className = 'home m-copie'; c.style.cssText = `left:${h.left}px;top:${h.top}px;width:${h.width}px;height:${h.height}px`;
+    d.append(c); return d;
   }
-  function glisse({ y, H, parts }, ouvre, fin, dejaPris = 0) {   // téléphone lent : le temps de préparation est pris sur l'animation
-    const ms = Math.max(160, (ouvre ? 280 : 210) - dejaPris), out = [-y - 8, H - y + 8];
-    root.classList.add('m-anim');
-    document.body.append(...parts);
-    parts.forEach((d, i) => {
-      const k = [{ transform: 'none' }, { transform: `translateY(${out[i]}px)` }];
-      d.animate(ouvre ? k : k.reverse(), { duration: ms, easing: ouvre ? 'cubic-bezier(.4,0,.15,1)' : 'cubic-bezier(.2,.7,.3,1)', fill: 'both' });
-    });
-    const t = setTimeout(() => menage && menage(), ms + 20);
-    menage = () => { menage = null; clearTimeout(t); parts.forEach(d => d.remove()); if (fin) fin(); root.classList.remove('m-anim'); };
+  function aplat(couleur, de, vers, ms, ease, fin) {
+    const v = document.createElement('div'); v.className = 'm-vide'; v.style.background = couleur; document.body.append(v); root.classList.add('m-anim');
+    v.animate([{ clipPath: de }, { clipPath: vers }], { duration: ms, easing: ease, fill: 'both' });
+    const t = setTimeout(() => menage && menage(), ms + 10);
+    menage = () => { menage = null; clearTimeout(t); fin(v); root.classList.remove('m-anim'); };
   }
+  const PLEIN = 'inset(0px 0px 0px 0px round 0px)', fondDe = () => getComputedStyle(root).getPropertyValue('--fond');
   const bouge = () => !calm.matches && !document.hidden && !!document.body.animate;
 
   let retour = 0;   // la flèche a demandé un retour en arrière, le navigateur ne l'a pas encore fait
@@ -126,20 +119,20 @@ function tweenText(el, to, fmt, ms = 450) {
     if (menage || Date.now() < retour) return;
     const t = performance.now();
     root.classList.remove('pose');
-    const c = bouge() && coupe(b);
+    const de = bouge() && trou(b), c = de && copie();
+    if (c) document.body.append(c);
     history.pushState({ jeu: 1 }, '', '#' + b.dataset.go);   // le geste Retour ramène au menu
     show(b.dataset.go, true);
-    if (c) glisse(c, true, null, performance.now() - t);
+    if (c) aplat(fondDe(), de, PLEIN, Math.max(130, 210 - (performance.now() - t)), 'cubic-bezier(.4,0,.2,1)', v => {
+      c.remove(); const f = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'both' }); v.style.pointerEvents = 'none'; f.onfinish = f.oncancel = () => v.remove();
+    });
     const mod = document.querySelector('.module.active'); mod.tabIndex = -1; mod.focus({ preventScroll: true });   // le lecteur d'écran repart du jeu
   }
   function fermer() {
     if (menage) menage();
     const de = document.body.dataset.tab, b = home.querySelector(`[data-go="${de}"]`), fond = getComputedStyle(root).getPropertyValue('--fond');
     show('accueil', true);
-    if (b && bouge()) {
-      const v = document.createElement('div'); v.className = 'm-vide'; v.style.background = fond; document.body.append(v);
-      glisse(coupe(b), false, () => v.remove());
-    }
+    if (b && bouge()) aplat(fond, PLEIN, trou(b), 220, 'cubic-bezier(.3,0,.2,1)', v => v.remove());
     if (b) b.focus({ preventScroll: true });
     if (history.state && history.state.jeu) { retour = Date.now() + 500; history.back(); }
     else history.replaceState(null, '', '#accueil');
@@ -156,6 +149,8 @@ function tweenText(el, to, fmt, ms = 450) {
   // geste Retour, lien : sans animation, le téléphone joue déjà la sienne
   addEventListener('popstate', () => { retour = 0; });
   addEventListener('hashchange', () => { retour = 0; const t = tabOf() || 'accueil'; if (t === document.body.dataset.tab) return; if (menage) menage(); show(t, true); });
+  // le téléphone passe en mode sombre ou clair : la barre du navigateur suit
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { document.querySelector('meta[name=theme-color]').content = fondDe().trim(); });
   addEventListener('pageshow', e => { if (e.persisted && onTabNow('accueil')) entrouvrir(); });
   const t0 = tabOf() || recall() || 'accueil';
   show(t0);
