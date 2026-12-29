@@ -415,7 +415,7 @@ const sendCfg = () => { clearTimeout(cfgT); const o = O; cfgT = setTimeout(() =>
 function connect(code) {
   if (chan) chan.close();
   O = freshState();
-  chan = liveTopic(topicOf(code), {
+  chan = roomTopic(topicOf(code), {
     relay: relayOf(code),
     active: () => onTabNow(CFG.tab) || (me && me.host),   // l'hôte arbitre : il reste connecté même s'il regarde un autre jeu
     onStatus: s => { O.net = s; if (s === 'on' && O.ready) hostTick(); const el = ROOT.querySelector('.mw-net'); if (el) { el.className = 'mw-net ' + s; el.lastElementChild.textContent = s === 'on' ? 'Connecté' : s === 'offline' ? 'Hors ligne' : 'Connexion…'; } },

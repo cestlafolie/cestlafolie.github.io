@@ -84,7 +84,10 @@ function post(id) {
   const w = waiting.get(id); w.failed = false;
   live.publish(w.msg).catch(e => { w.failed = true; netFail(e); });
 }
-const live = liveTopic(TOPIC, {
+// tirage fait pendant que ce téléphone était verrouillé ou fermé : au retour, le résultat s'affiche tout seul, une fois
+let rateT = null, vuRes = ''; try { vuRes = localStorage.getItem('roue_vu') || ''; } catch {}
+const montrerRate = () => { if (!running && st.last && $('rFlood').hidden && key(st.last) !== vuRes && onTabNow('roue')) openFlood(st.last, null, left(st, st.last)); };
+const live = roomTopic(TOPIC, {
   active: () => onTabNow('roue'),
   onStatus: s => { setSync(s); if (s === 'on') waiting.forEach((w, id) => { if (w.failed) post(id); }); },
   onReady: () => { if (!cur && st.players.length) live.publish({ k: 'state', s: st }).catch(netFail); },   // le serveur a oublié : on renvoie la copie locale
@@ -95,7 +98,7 @@ const live = liveTopic(TOPIC, {
     cur = cur && d.op ? applyOp(cur, d.op) : sanitize(d.s);
     if (d.k === 'draw' && !own && ready && !running && Array.isArray(d.seq) && m.time > Date.now() / 1000 - 20)
       playDraw(d.seq.filter(Number.isInteger), d.op || {});
-    else refresh();
+    else { refresh(); if (d.k === 'draw' && !own && m.time > Date.now() / 1000 - 180) { clearTimeout(rateT); rateT = setTimeout(montrerRate, 400); } }
   },
 });
 function send(op, extra) {   // extra : le tirage (séquence de la lumière)
@@ -192,6 +195,7 @@ async function chase(seq, last) {
 }
 
 // ---- jouer un tirage (le sien ou celui reçu d'un autre téléphone)
+const left = (s, l) => l.type === 'solo' && s.players.some(p => p.name === l.name && p.out) ? s.players.filter(p => !p.out).length : -1;
 async function playDraw(seq, op) {
   let last = op.last; const stage = $('rStage');
   running = true; undo = null; closeFlood(); if (onTabNow('roue') && document.activeElement) document.activeElement.blur();
@@ -199,7 +203,6 @@ async function playDraw(seq, op) {
   stage.classList.add('running');
   await chase(seq, last);
   // deux téléphones ont lancé en même temps : tout le monde affiche le dernier tirage reçu par le serveur
-  const left = (s, l) => l.type === 'solo' && s.players.some(p => p.name === l.name && p.out) ? s.players.filter(p => !p.out).length : -1;
   let from = null, now = cur ? latest() : applyOp(st, op); if (last && now.last) last = now.last;
   if (last && last.type === 'solo') {
     const cs = cells(), k = active().findIndex(p => p.name === last.name);
@@ -218,6 +221,7 @@ async function playDraw(seq, op) {
 // ---- résultat : l'écran entier prend la couleur de la personne tirée, ou se partage entre les équipes
 let picked = null, shown = null;   // équipes : le premier des deux prénoms à échanger ; le résultat affiché
 function openFlood(last, from, left, still) {   // still : déjà à l'écran, on change sans rejouer l'arrivée
+  vuRes = key(last); try { localStorage.setItem('roue_vu', vuRes); } catch {}
   const f = $('rFlood'), box = $('rFloodIn'), solo = last.type === 'solo'; let color = '#03211e';
   box.innerHTML = ''; f.dataset.type = last.type; f.classList.toggle('fixe', !!still); f.hidden = false; picked = null; shown = last; $('rTip').hidden = solo;
   again = solo && left >= 0 && left < 2 ? 'back' : 'draw';

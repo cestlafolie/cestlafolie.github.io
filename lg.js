@@ -442,7 +442,7 @@ function connectRoom() {
   if (R.chan) R.chan.close();
   Object.assign(R, { net: null, ready: false, used: false, people: [], narr: null, lastSt: '' }); clearCard();
   if (onTabNow('lg')) history.replaceState(null, '', '#lg/' + S.online.code);
-  const chan = R.chan = liveTopic(topic(S.online.code), {
+  const chan = R.chan = roomTopic(topic(S.online.code), {
     relay: relayOf(S.online.code),
     active: () => onTabNow('lg'),
     onStatus: st => { R.net = st; const el = V.querySelector('.lg-net'); if (el) render(); },

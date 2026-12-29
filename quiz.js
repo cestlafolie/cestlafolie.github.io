@@ -112,7 +112,7 @@ function setLead(pid, v) { if (!G.lead || v > G.lead.v || (v === G.lead.v && pid
 // ---------- réseau ----------
 const newId = () => S.me.pid + '.' + Date.now().toString(36) + rnd(46656).toString(36);
 function stamp(msg) { msg.id = newId(); N.sent[msg.id] = Date.now(); receive(msg, Date.now() - skew); return msg; }   // je l'applique tout de suite chez moi
-async function tellAll(msg) {   // ce que dit la personne qui mène : sur les trois serveurs, un seul suffit
+async function tellAll(msg) {   // une arrivée, ou ce que dit la personne qui mène : sur les trois serveurs, un seul suffit
   stamp(msg); const tok = N.tok, slow = setTimeout(() => { if (N.tok === tok) toast('Réseau lent, ça arrive…', 4000); }, 5000);
   for (;;) {
     try { await Promise.any(N.chans.map((c, i) => c.publish(msg, N.st[i] !== 'on'))); return clearTimeout(slow); }
@@ -120,7 +120,7 @@ async function tellAll(msg) {   // ce que dit la personne qui mène : sur les tr
   }
 }
 let warned = false;
-function tellOne(msg, turn) {   // une réponse, une arrivée : un serveur, aussitôt un autre s'il refuse, ou s'il tarde
+function tellOne(msg, turn) {   // une réponse : un serveur, aussitôt un autre s'il refuse, ou s'il tarde
   stamp(msg); const start = (hash(S.me.pid) + turn) % 3, tok = N.tok;
   return new Promise((ok, ko) => {
     let done = false, rounds = 0;
@@ -163,7 +163,7 @@ function announce() {   // je me présente si la salle ne me connaît pas
   const me = S.me, p = G.people[me.pid];
   if (p && p.on && p.name === me.name && !(N.create && !G.lead)) return;
   const m = { k: 'join', pid: me.pid, name: me.name, t: Date.now(), lead: N.create && !G.lead ? 1 : 0 };
-  if (m.lead) tellAll(m); else tellOne(m, 0).catch(netFail);
+  tellAll(m);   // sur les trois serveurs : si l'un tombe, ceux qui arrivent plus tard connaissent quand même mon prénom
 }
 function enter(code, name, create) {
   code = String(code).replace(/\D/g, ''); name = String(name).trim().replace(/\s+/g, ' ').slice(0, 16);

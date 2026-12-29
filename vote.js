@@ -153,8 +153,8 @@ function restoreCache() {   // affiche tout de suite le dernier état connu, ava
 }
 function pulseDot() { const i = $('voteLive').firstElementChild; i.classList.remove('tick'); void i.offsetWidth; i.classList.add('tick'); i.addEventListener('animationend', () => i.classList.remove('tick'), { once: true }); }
 
-// Connexion (voir liveTopic dans app.js) : ouverte seulement quand l'onglet du vote est affiché
-const conn = liveTopic(TOPIC, {
+// Connexion (voir roomTopic dans app.js) : ouverte seulement quand l'onglet du vote est affiché
+const conn = roomTopic(TOPIC, {
   active: () => onTabNow('vote'),
   onStatus: s => setLive(s === 'on', s === 'on' ? 'en direct' : s === 'offline' ? 'hors ligne' : 'connexion'),
   onReady: () => { live = true; },

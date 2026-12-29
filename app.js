@@ -258,8 +258,11 @@ function liveTopic(topic, { onMessage, onStatus, onReady, active, relay, spare }
   // Envoi : dans l'ordre, et réessayé tant que ça ne passe pas (verrouillage pendant l'envoi, réseau coupé, serveur saturé)
   const pause = ms => new Promise(r => { const t = setTimeout(r, ms); wakers.add(() => { clearTimeout(t); r(); }); });
   // quick : ne pas insister, l'appelant a un autre serveur sous la main (Le Grand Quiz)
-  async function post(body, quick) {
+  // assez : l'autre serveur a déjà le message, on n'insiste que deux fois (voir roomTopic)
+  async function post(body, quick, assez) {
+    const t0 = Date.now();
     for (let i = 0; ; i++) {
+      if (assez && assez() && (i > 2 || Date.now() - t0 > 5000)) return;
       let r = null, info = null;
       // keepalive : l'envoi se termine même si on verrouille juste après ; si le navigateur le refuse, envoi classique
       try { r = await fetch(url(), { method: 'POST', body, keepalive: true }); }
@@ -274,13 +277,71 @@ function liveTopic(topic, { onMessage, onStatus, onReady, active, relay, spare }
   }
   open();
   return {
-    publish: (obj, quick) => { const body = JSON.stringify(obj), p = tail.then(() => post(body, quick)); tail = p.catch(() => {}); return p; },
-    isReady: () => ready,
+    publish: (obj, quick, assez) => { const body = JSON.stringify(obj), p = tail.then(() => post(body, quick, assez)); tail = p.catch(() => {}); return p; },
+    isReady: () => ready, wake,
     close: () => {
       closed = true; clearInterval(watch); clearTimeout(readyT); drop();
       document.removeEventListener('visibilitychange', onVis);
       removeEventListener('pageshow', onShow); removeEventListener('online', onNet); removeEventListener('offline', status); removeEventListener('tabchange', onTab);
     },
+  };
+}
+// ===== Une salle sur deux serveurs à la fois =====
+// Chaque message part sur les deux, chaque téléphone écoute les deux : si l'un tombe en pleine partie, ou si le réseau
+// d'une personne le bloque, personne n'est coupé des autres. Le premier serveur fait foi pour l'ordre (le même pour
+// tous) ; ce qui n'arrive que par le second attend une seconde le premier, puis passe quand même.
+function roomTopic(topic, { onMessage, onStatus, onReady, active, relay }) {
+  const vus = new Set(), etat = ['wait', 'wait'], ko = [false, false], pret = [false, false];
+  let attente = [], muet = false, ready = false, closed = false;
+  let lot = [[], []], lotT = null, lotDebut = 0;   // rattrapage : à l'ouverture, on réunit les deux historiques avant de les lire
+  const livrer = x => { if (vus.has(x.m.id)) return; vus.add(x.m.id); onMessage(x.d, x.m, ready); };
+  function recu(i, d, m) {
+    const x = { d, m: Object.assign({}, m, { id: typeof d._i === 'string' ? d._i : m.id }) };
+    if (closed || vus.has(x.m.id)) return;
+    if (lot) { lot[i].push(x); if (lotDebut) relire(); return; }
+    if (i === 0) { muet = false; return livrer(x); }
+    if (muet) return livrer(x);
+    attente.push(x);
+    setTimeout(() => {   // le premier serveur ne l'a pas donné : il est en panne, ou l'expéditeur ne le joint pas
+      if (closed || lot || !attente.includes(x)) return;
+      attente = attente.filter(y => !vus.has(y.m.id)); if (!attente.includes(x)) return;
+      muet = true; const a = attente; attente = []; a.forEach(livrer);
+    }, 1000);
+  }
+  const relire = () => { clearTimeout(lotT); lotT = setTimeout(vider, 300); };
+  function rattraper() { if (!lot) { lot = [[], attente]; attente = []; lotDebut = 0; } if (!lotDebut) lotDebut = Date.now(); relire(); }
+  function vider(force) {
+    if (!lot || closed) return;
+    if (force !== true && [0, 1].some(i => etat[i] !== 'on' && !ko[i]) && Date.now() - lotDebut < 1500) return relire();
+    clearTimeout(lotT); const [P, S] = lot, dansP = new Set(P.map(x => x.m.id)), avant = {}; let seuls = [];
+    // ce que seul le second a reçu se glisse à sa place, juste avant le message commun suivant
+    S.forEach(x => { if (dansP.has(x.m.id)) { avant[x.m.id] = seuls; seuls = []; } else seuls.push(x); });
+    lot = null; muet = etat[0] !== 'on';
+    P.forEach(x => { (avant[x.m.id] || []).forEach(livrer); livrer(x); }); seuls.forEach(livrer);
+  }
+  function commencer(force) {
+    if (ready || closed || !(pret[0] && pret[1]) && force !== true && !pret.some((p, i) => p && ko[1 - i])) return;
+    vider(true); ready = true; if (onReady) onReady();
+  }
+  const ch = (relay ? [1, 2] : [0, 1]).map((srv, i) => liveTopic(topic, {
+    relay: srv, spare: i === 1, active,
+    onStatus: s => {
+      const av = etat[i]; etat[i] = s;
+      if (s === 'on') { ko[i] = false; rattraper(); } else { if (s === 'wait' && av !== 'offline' && (!active || active())) ko[i] = true; commencer(); }
+      if (onStatus) onStatus(etat.includes('on') ? 'on' : s);
+    },
+    onReady: () => { pret[i] = true; commencer(); if (!ready) setTimeout(() => commencer(true), 1500); },
+    onMessage: (d, m) => recu(i, d, m),
+  }));
+  // envoyé mais jamais revenu : le réseau a changé (Wi-Fi vers 4G) et la connexion n'est plus qu'une apparence, on la rouvre
+  const echo = id => setTimeout(() => { if (!closed && !document.hidden && !lot && !vus.has(id)) ch.forEach(c => c.wake(true)); }, 3000);
+  return {
+    publish: obj => {
+      const body = Object.assign({ _i: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }, obj); let ok = false;
+      return new Promise((res, rej) => { let n = 0; ch.forEach(c => c.publish(body, false, () => ok).then(() => { ok = true; res(); echo(body._i); }, e => { if (++n === ch.length) rej(e); })); });
+    },
+    isReady: () => ready,
+    close: () => { closed = true; clearTimeout(lotT); ch.forEach(c => c.close()); },
   };
 }
 // ===== Codes de partie : 4 chiffres, tapés au clavier numérique =====
