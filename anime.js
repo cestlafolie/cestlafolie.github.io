@@ -57,6 +57,32 @@ const PHOTOS = {
   'Ashura': 'ashura.jpg', 'Zetsu noir': 'zetsunoir.jpg', 'Zetsu blanc': 'zetsublanc.jpg', 'Troisième Kazekage': 'troisiemekazekage.jpg', 'Gengetsu': 'gengetsu.jpg', 'Troisième Raikage': 'troisiemeraikage.jpg', 'Kinkaku': 'kinkaku.jpg', 'Ginkaku': 'ginkaku.jpg', 'Karura': 'karura.jpg', 'Juzo': 'juzo.jpg', 'Yahiko': 'yahiko.jpg', 'Hizashi': 'hizashi.jpg',
   'Enma': 'enma.jpg',
 };
+// descriptif affiché sous le nom du personnage (facultatif)
+const INFOS = {
+  'Naruto': 'Équipe 7, futur Hokage', 'Sakura': 'Équipe 7, ninja médecin', 'Sasuke': 'Équipe 7, dernier des Uchiha', 'Kakashi': 'Maître de l’équipe 7', 'Sai': 'Équipe 7, ninja dessinateur', 'Yamato': 'Équipe 7, ninja du bois',
+  'Hinata': 'Équipe 8, clan Hyûga', 'Kiba': 'Équipe 8, maître d’Akamaru', 'Shino': 'Équipe 8, ninja aux insectes', 'Kurenai': 'Maître de l’équipe 8', 'Akamaru': 'Chien de Kiba', 'Shikamaru': 'Équipe 10, le stratège',
+  'Ino': 'Équipe 10, clan Yamanaka', 'Choji': 'Équipe 10, clan Akimichi', 'Asuma': 'Maître de l’équipe 10', 'Rock Lee': 'Élève de Gaï', 'Neji': 'Équipe de Gaï, cousin de Hinata', 'Tenten': 'Équipe de Gaï, experte en armes',
+  'Gaï': 'Maître de Rock Lee', 'Hashirama': '1er Hokage', 'Tobirama': '2e Hokage', 'Hiruzen': '3e Hokage', 'Minato': '4e Hokage, père de Naruto', 'Tsunade': '5e Hokage, ninja médecin',
+  'Jiraiya': 'Sannin, maître de Naruto', 'Orochimaru': 'Sannin aux serpents', 'Iruka': 'Professeur de Naruto', 'Shizune': 'Assistante de Tsunade', 'Konohamaru': 'Petit-fils du 3e Hokage', 'Ebisu': 'Maître de Konohamaru',
+  'Anko': 'Ancienne élève d’Orochimaru', 'Ibiki': 'Interrogateur de Konoha', 'Genma': 'Ninja au senbon dans la bouche', 'Kotetsu': 'Gardien de Konoha', 'Danzo': 'Chef de la Racine', 'Koharu': 'Conseillère de Konoha',
+  'Hiashi': 'Père de Hinata', 'Hanabi': 'Sœur de Hinata', 'Shikaku': 'Père de Shikamaru', 'Inoichi': 'Père d’Ino', 'Choza': 'Père de Choji', 'Tsume': 'Mère de Kiba',
+  'Teuchi': 'Patron d’Ichiraku', 'Ayame': 'Fille de Teuchi', 'Kushina': 'Mère de Naruto', 'Rin': 'Équipe de Minato', 'Sakumo': 'Père de Kakashi', 'Dan': 'Compagnon de Tsunade',
+  'Mito': 'Femme de Hashirama', 'Daï Maito': 'Père de Gaï', 'Itachi': 'Grand frère de Sasuke', 'Madara': 'Légende du clan Uchiha', 'Obito': 'Tobi, ancien ami de Kakashi', 'Shisui': 'Meilleur ami d’Itachi',
+  'Izuna': 'Petit frère de Madara', 'Fugaku': 'Père de Sasuke', 'Mikoto': 'Mère de Sasuke', 'Nagato': 'Le vrai Pain', 'Pain': 'Chef de l’Akatsuki', 'Konan': 'Akatsuki, pouvoir du papier',
+  'Kisame': 'Akatsuki, l’homme requin', 'Deidara': 'Akatsuki, argile explosive', 'Sasori': 'Akatsuki, le marionnettiste', 'Hidan': 'Akatsuki, l’immortel', 'Kakuzu': 'Akatsuki, l’homme aux cinq cœurs', 'Zetsu': 'Akatsuki, l’espion mi-plante',
+  'Suigetsu': 'Équipe Taka, corps d’eau', 'Karin': 'Équipe Taka, détecte le chakra', 'Jugo': 'Équipe Taka, marque maudite', 'Kabuto': 'Bras droit d’Orochimaru', 'Kimimaro': 'Se bat avec ses os', 'Gaara': '5e Kazekage',
+  'Kankuro': 'Frère de Gaara', 'Temari': 'Sœur de Gaara', 'Baki': 'Maître de Gaara, Temari et Kankuro', 'Chiyo': 'Grand-mère de Sasori', 'Rasa': '4e Kazekage, père de Gaara', 'Raikage': '4e Raikage, frère de Killer Bee',
+  'Killer Bee': 'Hôte du démon à 8 queues', 'Darui': 'Bras droit du Raikage', 'Samui': 'Ninja de Kumo', 'Karui': 'Ninja de Kumo', 'Omoi': 'Ninja de Kumo', 'Yugito': 'Hôte du 2 queues',
+  'Mei': '5e Mizukage', 'Ao': 'Garde de la Mizukage', 'Chojuro': 'Garde de la Mizukage', 'Zabuza': 'Démon de la Brume', 'Haku': 'Compagnon de Zabuza', 'Yagura': '4e Mizukage, hôte du 3 queues',
+  'Utakata': 'Hôte du 6 queues', 'Ônoki': '3e Tsuchikage', 'Kurotsuchi': 'Petite-fille d’Ônoki', 'Mû': '2e Tsuchikage', 'Roshi': 'Hôte du 4 queues', 'Han': 'Hôte du 5 queues',
+  'Hanzo': 'La Salamandre, chef d’Ame', 'Mifune': 'Chef des samouraïs', 'Fû': 'Hôte du 7 queues', 'Shukaku': 'Démon à 1 queue, dans Gaara', 'Matatabi': 'Démon à 2 queues', 'Isobu': 'Démon à 3 queues',
+  'Son Goku': 'Démon à 4 queues', 'Kokuo': 'Démon à 5 queues', 'Saiken': 'Démon à 6 queues', 'Chomei': 'Démon à 7 queues', 'Gyuki': 'Démon à 8 queues, dans Killer Bee', 'Kurama': 'Démon à 9 queues, dans Naruto',
+  'Jubi': 'Démon à 10 queues', 'Gamabunta': 'Crapaud de Jiraiya', 'Gamakichi': 'Fils de Gamabunta', 'Fukasaku': 'Vieux crapaud ermite', 'Shima': 'Femme de Fukasaku', 'Katsuyu': 'Limace de Tsunade',
+  'Manda': 'Serpent d’Orochimaru', 'Pakkun': 'Chien de Kakashi', 'Kaguya': 'Mère de Hagoromo et Hamura', 'Hagoromo': 'L’Ermite des six chemins', 'Hamura': 'Frère de Hagoromo', 'Indra': 'Fils aîné de Hagoromo',
+  'Ashura': 'Fils cadet de Hagoromo', 'Zetsu noir': 'Moitié noire de Zetsu', 'Zetsu blanc': 'Moitié blanche de Zetsu', 'Troisième Kazekage': 'Marionnette de Sasori', 'Gengetsu': '2e Mizukage', 'Troisième Raikage': 'Père du 4e Raikage',
+  'Kinkaku': 'Frère d’or, Kumo', 'Ginkaku': 'Frère d’argent, Kumo', 'Karura': 'Mère de Gaara', 'Juzo': 'Ancien partenaire d’Itachi', 'Yahiko': 'Fondateur de l’Akatsuki', 'Hizashi': 'Père de Neji, jumeau de Hiashi',
+  'Enma': 'Singe du 3e Hokage',
+};
 const animeOf = name => Object.keys(ANIME_PAIRS).find(a => ANIME_PAIRS[a].some(p => p.includes(name)));
 const initials = n => n.split(/[\s-]+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -382,6 +408,7 @@ sub(hp[0] === 'anime' && hp[1] ? 'uc' : store.get('anime_sub', 'quiz'));
 createUndercover({
   root: $('anUc'), key: 'an', tab: 'anime', salt: 'k3v8p1', name: 'Undercover Anime', pairs: ANIME_PAIRS, maxWeight: 30,
   wordLabel: 'Ton personnage',
+  about: w => INFOS[w] || '',
   hero: `<div class="mw-hero an-hero"><h2 class="mw-title">Under<span>cover</span></h2><p class="mw-lead">Tout le monde a le même personnage d’anime… sauf l’intrus, qui en a un proche.</p></div>`,
   picture: w => {
     if (w === null) return '<img class="mw-pic" src="img/role-white.svg" alt="">';

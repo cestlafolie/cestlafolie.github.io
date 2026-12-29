@@ -215,9 +215,10 @@ function localPeek() {
       <button class="mw-go" data-act="l-show">C’est moi, voir mon ${THING}</button>
       <button class="mw-link" data-act="l-unpeek">‹ Retour</button>`;
 }
+const aboutHTML = w => { const t = w && CFG.about ? CFG.about(w) : ''; return t ? `<small class="mw-desc">${esc(t)}</small>` : ''; };
 function wordCard(w) {
   const pic = CFG.picture ? CFG.picture(w) : '';
-  return w ? `<div class="mw-word">${pic}<span>${CFG.wordLabel || 'Ton mot'}</span><b>${esc(w)}</b><em>Ne le montre à personne</em></div>`
+  return w ? `<div class="mw-word">${pic}<span>${CFG.wordLabel || 'Ton mot'}</span><b>${esc(w)}</b>${aboutHTML(w)}<em>Ne le montre à personne</em></div>`
            : `<div class="mw-word mw-white">${pic}<span>Tu es</span><b>Mister White</b><em>Tu n’as pas de mot : écoute les autres et bluffe.</em></div>`;
 }
 function orderHTML(names, alive, title, ids) {   // ids : sur un seul téléphone, on touche un prénom pour revoir son mot
@@ -274,7 +275,7 @@ function endScreen(players, civil, under, win, guess, isLocal, canReplay = true,
   const title = win === 'civils' ? 'Les Civils gagnent' : win === 'white' ? 'Mister White gagne' : 'Les intrus gagnent';
   const sub = win === 'white' ? `Il a deviné le mot « ${esc(civil)} ».` : win === 'civils' ? 'Tous les intrus ont été démasqués.' : 'Il ne reste plus qu’un Civil.';
   ROOT.innerHTML = `<div class="mw-end mw-end-${win}">${rolePic(win === 'civils' ? 'civil' : win === 'white' ? 'white' : 'under')}<span>Fin de partie</span><b>${title}</b><em>${sub}</em></div>
-    <div class="mw-box mw-words"><div><span>Civils</span><b>${esc(civil)}</b></div><div><span>Undercover</span><b>${esc(under)}</b></div></div>
+    <div class="mw-box mw-words"><div><span>Civils</span><b>${esc(civil)}</b>${aboutHTML(civil)}</div><div><span>Undercover</span><b>${esc(under)}</b>${aboutHTML(under)}</div></div>
     ${canReplay ? `<button class="mw-go" data-act="${isLocal ? 'l-replay' : 'o-replay'}">Rejouer</button>` : `<p class="mw-muted mw-center">Reste sur cette page : l’hôte peut relancer une partie.</p>`}
     <button class="mw-link" data-act="${isLocal ? 'l-edit' : 'o-lobby'}">${isLocal ? 'Changer les joueurs ou les réglages' : canReplay ? 'Revenir au salon (joueurs, réglages)' : ''}</button>
     ${rankHTML(rank)}
