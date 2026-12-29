@@ -26,6 +26,23 @@ const SHOW = 3500;     // la réponse sur les quatre touches, puis le classement
 const NEXT = 6500;     // le classement et l'anecdote, puis la question suivante arrive toute seule
 const GRACE = 2500;    // temps laissé aux dernières réponses pour arriver
 const RELAIS = 3000;   // le téléphone qui mène a ce retard : un autre prend sa place
+// une couleur et un dessin par thème
+const ICO = {
+  fete: ['#c23b7a', '<path d="M12 1.5l2 6 5.3-3.4-2.4 5.8 6.1.6-5.3 3.2 3.8 4.9-6-1.4.5 6.2L12 18.7l-4 4.7.5-6.2-6 1.4 3.8-4.9L1 10.5l6.1-.6-2.4-5.8L10 7.5z"/>'],
+  histoire: ['#a5642a', '<path d="M12 2l10 5v2H2V7zM4 11h3v7H4zm6.5 0h3v7h-3zM17 11h3v7h-3zM2 19.5h20V22H2z"/>'],
+  geo: ['#1f7fb8', '<path fill-rule="evenodd" d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zM10.9 4v3.7H8.3C8.9 5.9 9.9 4.5 10.9 4zm2.2 0c1 .5 2 1.9 2.6 3.7h-2.6zM5.6 7.7a8 8 0 0 1 1.7-2A12 12 0 0 0 6 7.7zm12.8 0H18a12 12 0 0 0-1.3-2 8 8 0 0 1 1.7 2zM4.1 9.9h3.3a18 18 0 0 0 0 4.2H4.1a8 8 0 0 1 0-4.2zm5.5 0h1.3v4.2H9.6a16 16 0 0 1 0-4.2zm3.5 0h1.3a16 16 0 0 1 0 4.2h-1.3zm3.5 0h3.3a8 8 0 0 1 0 4.2h-3.3a18 18 0 0 0 0-4.2zM5.6 16.3H7.3a12 12 0 0 0 1.3 2.8 8 8 0 0 1-3-2.8zm2.7 0h2.6V20c-1-.5-2-1.9-2.6-3.7zm4.8 0h2.6c-.6 1.8-1.6 3.2-2.6 3.7zm3.6 0h1.7a8 8 0 0 1-3 2.8 12 12 0 0 0 1.3-2.8z"/>'],
+  sciences: ['#7a4fd0', '<path fill-rule="evenodd" d="M8 1.5h8v2.3h-1.3v5.3l6.1 10.3A2.1 2.1 0 0 1 19 22.5H5a2.1 2.1 0 0 1-1.8-3.1L9.3 9.1V3.8H8zm3.6 8.2L8.9 14.3h6.2l-2.7-4.6V3.8h-.8z"/>'],
+  nature: ['#2f8f4a', '<path d="M12 11.5c3.2 0 6.3 3.2 6.3 6.7 0 2.3-1.7 3.6-3.6 3.6-1.1 0-1.8-.5-2.7-.5s-1.6.5-2.7.5c-1.9 0-3.6-1.3-3.6-3.6 0-3.5 3.1-6.7 6.3-6.7z"/><ellipse cx="4" cy="11.5" rx="2.2" ry="2.9"/><ellipse cx="9" cy="5.7" rx="2.3" ry="3.2"/><ellipse cx="15" cy="5.7" rx="2.3" ry="3.2"/><ellipse cx="20" cy="11.5" rx="2.2" ry="2.9"/>'],
+  cinema: ['#c4452f', '<path d="M2 10.5h20V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM1.6 6.4l3.4-.9 1.7 3.3-4.4 1.2zM7.2 4.9l3.6-1 1.7 3.3-3.6 1zM13 3.3l3.6-1 1.7 3.4-3.6 1zM18.8 1.8l1.7-.5 1 3.6-1.1.3z"/>'],
+  musique: ['#d0407f', '<path d="M8 4.2L21 1.5v15.3a3.7 3.7 0 1 1-2.6-3.5V7.2l-7.8 1.6v10a3.7 3.7 0 1 1-2.6-3.5z"/>'],
+  sport: ['#d9741b', '<path fill-rule="evenodd" d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zm0 5.7l4.3 3.1-1.6 5H9.3l-1.6-5zM10.8 4.1v1.5L6.5 8.7l-1.4-.5a8.2 8.2 0 0 1 5.7-4.1zm2.4 0a8.2 8.2 0 0 1 5.7 4.1l-1.4.5-4.3-3.1zM3.9 11.2l1.5.5 1.6 5-.9 1.2a8.2 8.2 0 0 1-2.2-6.7zm16.2 0a8.2 8.2 0 0 1-2.2 6.7l-.9-1.2 1.6-5zM9.2 17.7h5.6l.9 1.3a8.2 8.2 0 0 1-7.4 0z"/>'],
+  cuisine: ['#b8860b', '<path d="M4 1.5h1.7v6.7h1.2V1.5h1.7v6.7h1.2V1.5h1.7V9a3.9 3.9 0 0 1-2.7 3.7v8.3a1.6 1.6 0 0 1-3.2 0v-8.3A3.9 3.9 0 0 1 4 9zM15 8c0-3.8 2-6.5 4.8-6.5V21a1.6 1.6 0 0 1-3.2 0v-6.5H15z"/>'],
+  arts: ['#3f63d6', '<path d="M11 5.2C8.8 3.5 5.5 3 1.5 3.2v15.3c4-.2 7.3.3 9.5 2zm2 0c2.2-1.7 5.5-2.2 9.5-2v15.3c-4-.2-7.3.3-9.5 2z"/>'],
+  langue: ['#138a8a', '<path fill-rule="evenodd" d="M4 2.5h16a2.5 2.5 0 0 1 2.5 2.5v9.5A2.5 2.5 0 0 1 20 17h-7.5L7 22v-5H4a2.5 2.5 0 0 1-2.5-2.5V5A2.5 2.5 0 0 1 4 2.5zM6.5 7v2.2h11V7zm0 4v2.2h7V11z"/>'],
+  insolite: ['#6a6f86', '<path fill-rule="evenodd" d="M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm2.5 3.8a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm9 0a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zM12 10.1a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm-4.5 4.3a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm9 0a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8z"/>'],
+};
+const ico = k => ICO[k] ? `<i class="qz-ico" style="--t:${ICO[k][0]}" aria-hidden="true"><svg viewBox="0 0 24 24">${ICO[k][1]}</svg></i>` : '';
+const themeOf = x => x.dk && x.dk[x.n - 1] ? x.dk[x.n - 1].split('.')[0] : '';
 const THEMES = Object.keys(QUIZ), TOTAL = THEMES.reduce((n, k) => n + QUIZ[k].q.length, 0);
 
 // ---------- QR code (version 3, correction L : 53 caractères au plus, l'adresse d'une partie en fait 40) ----------
@@ -57,7 +74,7 @@ const save = () => { S.at = Date.now(); store.set('qz_v1', S); };
 // ---------- l'état de la partie, reconstruit à partir des messages ----------
 // g : numéro de la partie (chaque « Rejouer » ajoute 1) ; step : 2n = question n posée, 2n+1 = réponse n montrée
 const LOBBY = 1e7, FIN = 1e6;
-const empty = () => ({ people: {}, lead: null, g: 0, gid: '', step: LOBBY, qs: {}, rv: {}, fin: null, ans: {}, stop: null, used: false });
+const empty = () => ({ people: {}, lead: null, g: 0, gid: '', step: LOBBY, qs: {}, rv: {}, fin: null, ans: {}, stop: null, th: null, used: false });
 let G = empty(), ids = new Set();
 const N = { tok: null, chans: [], st: [], rd: [], ready: false, create: false, sent: {} };
 let skew = store.get('qz_skew', 0);   // avance de l'horloge du téléphone sur celle des serveurs
@@ -90,6 +107,7 @@ function receive(d, at) {
   } else if (d.k === 'leave') { const p = G.people[d.pid]; if (p && d.t >= p.t) Object.assign(p, { t: d.t, on: false }); }
   else if (d.k === 'lead') setLead(d.pid, d.v);
   else if (d.k === 'off') { const p = G.people[d.pid]; if (p && d.t >= (p.offT || 0)) Object.assign(p, { offT: d.t, off: d.on ? at : 0 }); }
+  else if (d.k === 'th' && Array.isArray(d.v)) { if (!G.th || d.t >= G.th.t) G.th = { t: d.t, v: d.v.filter(k => QUIZ[k]) }; }
   else if (d.k === 'stop') { if (!G.stop || d.t >= G.stop.t) G.stop = d; }
   else if (d.k === 'a') { if (G.people[d.pid] && G.people[d.pid].off < at) G.people[d.pid].off = 0; const k = d.gid + '.' + d.n, m = G.ans[k] = G.ans[k] || {}, o = m[d.pid]; if (!o || d.ms < o.ms) m[d.pid] = { c: d.c, ms: d.ms }; late(d); }
   else if (['q', 'r', 'end', 'lobby'].includes(d.k)) {
@@ -311,24 +329,26 @@ const ABCD = '<span class="h-abcd qz-abcd" aria-hidden="true"><i>A</i><i>B</i><i
 function home() {
   const code = (location.hash.match(/^#quiz\/(\d{4})$/) || [])[1] || '', name = `<input name="name" maxlength="16" placeholder="Ton prénom" aria-label="Ton prénom" enterkeyhint="go" value="${esc(store.get('mw_name', ''))}">`;
   if (code) return `<div class="qz-hero">${ABCD}<h2>Le Grand Quiz</h2></div><form class="qz-form" data-f="join" autocomplete="off"><p class="qz-inv">On t’attend dans la partie <b>${esc(code)}</b></p><input type="hidden" name="code" value="${esc(code)}">${name}<button class="qz-go">Rejoindre</button></form><button class="qz-link" data-a="autre">Autre code, ou nouvelle partie</button>`;
-  return `<div class="qz-hero">${ABCD}<h2>Le Grand Quiz</h2><p>${TOTAL} questions, chacun sur son téléphone. Plus tu réponds vite, plus tu marques.</p></div>
+  return `<div class="qz-hero">${ABCD}<h2>Le Grand Quiz</h2><p>${TOTAL} questions, ${THEMES.length} thèmes, chacun sur son téléphone. Plus tu réponds vite, plus tu marques.</p></div>
     <form class="qz-form" data-f="join" autocomplete="off">${name}<div class="qz-duo">${codeInput('qz-code-in', '')}<button class="qz-go">Rejoindre</button></div><p class="qz-ou">ou</p><button type="button" class="qz-go qz-go2" data-a="create">Créer une partie</button></form>`;
 }
 const slow = () => N.since && Date.now() - N.since > 12000;   // aucun serveur ne répond : on le dit au lieu de tourner sans fin
 const wait = () => `<div class="qz-mid"><b>${slow() && !N.ready ? 'Pas de réponse' : 'Connexion…'}</b><p>${slow() && !N.ready ? 'Les serveurs sont pleins ou injoignables. Vérifie ta connexion et garde la page ouverte, ça réessaie tout seul.' : 'Partie ' + esc(S.me.code)}</p></div>${quitB}`;
 const vide = () => `<div class="qz-mid"><b>Personne dans la partie ${esc(S.me.code)}</b><p>Vérifie le code avec la personne qui l’a créée. Si la partie s’ouvre, tu y entres directement.</p></div><button class="qz-go" data-a="leave">Changer de code</button>`;
 const seg = (k, vals, unit) => `<div class="qz-seg">${vals.map(x => `<button data-a="set" data-k="${k}" data-v="${x}" aria-pressed="${S.set[k] === x}" class="${S.set[k] === x ? 'on' : ''}">${x}${unit}</button>`).join('')}</div>`;
+let thT = null;   // un seul message quand on a fini de choisir
+const direThemes = () => { clearTimeout(thT); const tok = N.tok; thT = setTimeout(() => { if (N.tok === tok && isLead()) tellAll({ k: 'th', v: S.set.th, t: Date.now() }); }, 600); };
 let regle = false; const vus = new Set();   // vus : les prénoms déjà affichés au salon, seuls les nouveaux arrivent en sautant
 function lobby() {
   const F = folks(), me = S.me, lead = isLead(), th = S.set.th, all = !th.length, url = location.origin + location.pathname + '#quiz/' + me.code;
   const list = `<h3 class="qz-h">Dans la partie <em>${F.length}</em></h3><div class="qz-chips">${F.map(p => `<span class="${p === me.pid ? 'me' : vus.has(p) ? '' : 'neuf'}">${esc(nameOf(p))}</span>`).join('')}</div>`;
   if (F.some(p => !vus.has(p))) setTimeout(() => F.forEach(p => vus.add(p)), 600);
   const box = `<div class="qz-code"><div><span>Code de la partie</span><b>${esc(me.code)}</b><button data-a="share" data-url="${esc(url)}">Envoyer le lien</button></div>${qr(url)}</div>`;
-  if (!lead) return netLine() + `<div class="qz-mid"><b>C’est bon, tu y es</b><p>${leadGone() ? 'Plus personne ne mène la partie.' : esc(leadName()) + ' va lancer le quiz.'}</p></div>${list}${box}${takeB()}${quitB}`;
-  const sum = `${S.set.tot} questions, ${S.set.sec}\u00a0s, ${all ? 'tous les thèmes' : th.length === 1 ? QUIZ[th[0]].n : th.length + ' thèmes'}`;
+  if (!lead) return netLine() + `<div class="qz-mid"><b>C’est bon, tu y es</b><p>${leadGone() ? 'Plus personne ne mène la partie.' : esc(leadName()) + ' va lancer le quiz.'}</p></div>${G.th && G.th.v.length ? `<div class="qz-choisis">${G.th.v.map(k => `<span>${ico(k)}${QUIZ[k].n}</span>`).join('')}</div>` : ''}${list}${box}${takeB()}${quitB}`;
+  const sum = `${S.set.tot} questions, ${S.set.sec}\u00a0s pour répondre`;
   return netLine() + box + list + (F.length < 2 ? '<p class="qz-note">Fais scanner le code autour de toi.</p>' : '') +
+    `<h3 class="qz-h">Thèmes <em>${all ? 'Tous' : th.length}</em></h3><div class="qz-th"><button data-a="th" data-v="" aria-pressed="${all}" class="${all ? 'on' : ''}">Tout mélanger</button>${THEMES.map(k => `<button data-a="th" data-v="${k}" aria-pressed="${th.includes(k)}" class="${th.includes(k) ? 'on' : ''}">${ico(k)}<span>${QUIZ[k].n}</span></button>`).join('')}</div>` +
     `<details class="qz-more"${regle ? ' open' : ''}><summary><span>Réglages<small>${sum}</small></span></summary><h3 class="qz-h">Questions</h3>${seg('tot', [10, 15, 20, 30], '')}<h3 class="qz-h">Temps pour répondre</h3>${seg('sec', [10, 15, 20, 30], '\u00a0s')}
-    <h3 class="qz-h">Thèmes</h3><div class="qz-th"><button data-a="th" data-v="" aria-pressed="${all}" class="${all ? 'on' : ''}">Tout mélanger</button>${THEMES.map(k => `<button data-a="th" data-v="${k}" aria-pressed="${th.includes(k)}" class="${th.includes(k) ? 'on' : ''}">${QUIZ[k].n}</button>`).join('')}</div>
     <p class="qz-note">Les questions déjà posées ne reviennent pas, même demain.</p></details>${quitB}
     <div class="qz-bar"><button class="qz-go" data-a="begin">Lancer le quiz</button></div>`;
 }
@@ -340,11 +360,11 @@ function enjeu(r) {   // ce qui se joue pour moi, en une phrase
   if (me.rk === 1) { const o = T.filter(z => z.rk === 1 && z !== me).map(z => nameOf(z.p)); return o.length ? `À égalité en tête avec ${et(o.slice(0, 2))}.` : `Tu mènes, ${pt(me.tot - T[1].tot)} devant ${nameOf(T[1].p)}.`; }
   const up = T[me.rk - 2]; return `${pt(up.tot - me.tot)} derrière ${nameOf(up.p)}.`;
 }
-const intro = x => head(x) + `<div class="qz-card qz-intro">${x.dbl ? `<h2>Dernière question</h2><p>Les points comptent double. ${esc(enjeu(G.rv[x.n - 1]))}</p>` : `<h2>${esc(x.th)}</h2>`}</div><div class="qz-opts qz-vide" aria-hidden="true">${'<button disabled><i></i></button>'.repeat(4)}</div><div class="qz-pied"></div>`;
+const intro = x => head(x) + `<div class="qz-card qz-intro">${x.dbl ? `<h2>Dernière question</h2><p>Les points comptent double. ${esc(enjeu(G.rv[x.n - 1]))}</p>` : `${ico(themeOf(x))}<h2>${esc(x.th)}</h2>`}</div><div class="qz-opts qz-vide" aria-hidden="true">${'<button disabled><i></i></button>'.repeat(4)}</div><div class="qz-pied"></div>`;
 const quest = x => `<h2 class="qz-q ${x.q.length < 42 ? 'court' : x.q.length > 70 ? 'long' : ''}"><span>${typo(x.q).replace(/\S+-\S+/g, '<span class="nb">$&</span>')}</span></h2>`;
 function question(x) {
   const a = ansOf(x.n)[S.me.pid];
-  return head(x) + `<div class="qz-card"><p class="qz-time"><span class="qz-sec" role="timer"></span><small>${x.dbl ? 'Points doublés' : esc(x.th)}</small></p>${quest(x)}</div>
+  return head(x) + `<div class="qz-card"><p class="qz-time"><span class="qz-sec" role="timer"></span><small>${x.dbl ? 'Points doublés' : ico(themeOf(x)) + esc(x.th)}</small></p>${quest(x)}</div>
     <div class="qz-opts">${mix(x).map(c => `<button data-a="ans" data-c="${c}" class="${a ? a.c === c ? 'on' : 'off' : ''}"${a ? ' disabled' : ''}><i></i><span>${esc(x.o[c])}</span></button>`).join('')}</div>
     <div class="qz-pied"><p class="qz-wait"></p>${isLead() && a ? '<button data-a="cut">Passer</button>' : ''}</div>`;
 }
@@ -383,7 +403,7 @@ function end() {
   return `<h2 class="qz-end${winners(T).length > 28 ? ' long' : ''}">${esc(winners(T))}</h2><p class="qz-moi">${me && me.rk > 1 ? `Tu finis ${me.rk}e sur ${T.length}` : ''}</p>${pod ? `<ol class="qz-podium">${pod}</ol>` : ''}
     ${rest.length ? `<ol class="qz-list qz-reste">${rest.map(row).join('')}</ol>` : ''}
     ${aw.length ? `<h3 class="qz-h">À retenir</h3><ul class="qz-aw">${aw.map(a => `<li>${typo(a)}</li>`).join('')}</ul>` : ''}
-    ${isLead() ? '<button class="qz-link" data-a="lobby">Changer les réglages</button>' : `<p class="qz-note">${leadGone() ? '' : esc(leadName()) + ' peut relancer une partie.'}</p>${takeB()}`}${quitB}${isLead() ? `<div class="qz-bar${pod ? ' qz-mene' : ''}">${pod ? '<button class="qz-go qz-go2" data-a="podium">Partager</button>' : ''}<button class="qz-go" data-a="begin">Rejouer</button></div>` : pod ? '<div class="qz-bar"><button class="qz-go qz-go2" data-a="podium">Partager le résultat</button></div>' : ''}`;
+    ${isLead() ? '<button class="qz-link" data-a="lobby">Changer de thème ou de réglages</button>' : `<p class="qz-note">${leadGone() ? '' : esc(leadName()) + ' peut relancer une partie.'}</p>${takeB()}`}${quitB}${isLead() ? `<div class="qz-bar${pod ? ' qz-mene' : ''}">${pod ? '<button class="qz-go qz-go2" data-a="podium">Partager</button>' : ''}<button class="qz-go" data-a="begin">Rejouer</button></div>` : pod ? '<div class="qz-bar"><button class="qz-go qz-go2" data-a="podium">Partager le résultat</button></div>' : ''}`;
 }
 // ---------- l'image du podium, à envoyer dans la conversation ----------
 let photo = null;   // préparée d'avance : le téléphone n'accepte de partager qu'aussitôt après l'appui
@@ -449,7 +469,7 @@ V.addEventListener('click', e => {
     return void tellOne(m, x.n).then(() => { if (sending === k) { sending = ''; paint(); } }, netFail);
   }
   if (a === 'set') { S.set[b.dataset.k] = +b.dataset.v; save(); return render(); }
-  if (a === 'th') { const v = b.dataset.v, t = S.set.th; S.set.th = !v ? [] : t.includes(v) ? t.filter(z => z !== v) : [...t, v]; if (S.set.th.length === THEMES.length) S.set.th = []; save(); return render(); }
+  if (a === 'th') { const v = b.dataset.v, t = S.set.th; S.set.th = !v ? [] : t.includes(v) ? t.filter(z => z !== v) : [...t, v]; if (S.set.th.length === THEMES.length) S.set.th = []; save(); buzz(8); direThemes(); return render(); }
   if (a === 'share') return share({ title: 'Le Grand Quiz', text: 'Rejoins le quiz, code ' + S.me.code, url: b.dataset.url }, b.dataset.url);
   if (a === 'podium') { const f = photo && photo.file, o = f && navigator.canShare && navigator.canShare({ files: [f] }) ? { files: [f] } : { text: photo.txt }; return share(o, photo.txt); }
   if (a === 'create') { const nm = b.form.elements.name.value; return createRoom(nm, c => enter(c, nm, true)); }

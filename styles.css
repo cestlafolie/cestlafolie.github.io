@@ -779,10 +779,15 @@ body[data-tab="vote"] .live.on+.admin-link{display:block}
 .qz-chips .neuf{animation:qz-arrive .4s var(--ease)}
 @keyframes qz-arrive{from{transform:scale(.5);opacity:0}}
 .qz-more{margin-top:20px;padding-bottom:24px}.qz-more summary{min-height:44px;font:400 1.2rem/1.3 var(--ft)}.qz-more small{display:block;font:800 .95rem/1.3 var(--fc);color:var(--soft)}
-.qz-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.qz-th{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.qz-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.qz-th{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 :is(.qz-seg,.qz-th) button{min-height:52px;padding:4px 10px;border-radius:16px;background:var(--pale);font-weight:800;line-height:1.15}
-.qz-th button:first-child{grid-column:1/-1}
-:is(.qz-seg,.qz-th) .on{background:var(--acc);color:var(--acct)}
+.qz-th button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:98px;padding:10px 6px;background:var(--voile);color:#fff;font-size:.98rem;text-wrap:balance}
+.qz-th button:first-child{grid-column:1/-1;min-height:52px}
+.qz-ico{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--t)}.qz-ico svg{width:24px;height:24px;fill:#fff}
+.qz-seg .on{background:var(--acc);color:var(--acct)}.qz-th .on{background:#ffd21f;color:var(--nuit)}
+.qz-choisis{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin:4px 0 8px}.qz-choisis span{display:flex;align-items:center;gap:8px;font-weight:800}.qz-choisis .qz-ico{width:32px;height:32px;border-radius:10px}.qz-choisis svg{width:19px;height:19px}
+.qz-intro .qz-ico{width:76px;height:76px;margin:0 auto 14px;border-radius:22px}.qz-intro svg{width:46px;height:46px}
+.qz-time small{display:flex;align-items:center;gap:8px}.qz-time .qz-ico{width:26px;height:26px;border-radius:8px}.qz-time svg{width:16px;height:16px}
 /* barre du bas : la suite */
 .qz-mene{display:grid;grid-template-columns:auto 1fr;gap:10px}.qz-mene .qz-go2{padding-inline:20px}
 .qz-file{position:relative;isolation:isolate;overflow:hidden}
