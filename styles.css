@@ -131,28 +131,12 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 .mw-codebox,.lg-code{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px}
 :is(.mw-codebox,.lg-code)>span,.qz-code span{flex-basis:100%;display:block;color:var(--soft);font-weight:800}
 :is(.mw-codebox,.lg-code) b,.qz-code b{display:block;font:400 3.4rem/1.1 var(--ft);letter-spacing:.08em;color:var(--acc)}
-.mw-share,.lg-code button,.qz-code button{min-height:48px;padding:0 18px 5px;border-radius:16px;background:var(--acc);color:var(--acct);box-shadow:inset 0 -5px 0 var(--acc2);font:400 1.1rem var(--ft)}
+.mw-share,.lg-code button,.qz-code button{min-height:48px;padding:0 18px 5px;border-radius:16px;background:var(--acc);color:var(--acct);box-shadow:inset 0 -5px 0 var(--acc2);font:400 1.1rem var(--ft)}/* ===== Accueil : les tuiles se partagent la hauteur de l'écran ===== */
 
-/* ===== Accueil : les tuiles se partagent la hauteur de l'écran ===== */
-.h-title{height:62px;display:grid;place-items:center;font:400 clamp(2rem,10vw,2.5rem)/1 var(--ft)}
-.h-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1.05fr 1.3fr 1.05fr .72fr;gap:14px 12px;height:clamp(400px,calc(100dvh - 62px - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),760px)}
-.h-card{position:relative;min-width:0;min-height:0;display:flex;align-items:center;border-radius:22px;overflow:hidden;color:#fff;text-align:center;transition:transform .12s}
-.h-card::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--creux);pointer-events:none}
-.h-card:active{transform:translateY(3px) scale(.985)}
-.h-name{display:block;font:400 1.45rem/1.05 var(--ft)}.h-desc{display:block;margin-top:5px;font:800 1rem/1.25 var(--fc)}
-.h-wide{grid-column:1/-1;gap:16px;padding:0 18px 6px;text-align:left}.h-wide .h-name{font-size:1.8rem}
-.h-tall{flex-direction:column;justify-content:space-between;padding-bottom:17px}
-.h-low{justify-content:center;gap:12px;padding:0 8px 6px}
-.h-quiz{background:#15244a}.h-mw{background:#ffd21f;color:#1c1706}.h-anime{background:#cf2a35}.h-lg{background:#101828}.h-wheel{background:#0b7d74}.h-vote{background:#e6cc9c;color:#2b1d0c}
 .h-abcd{flex:none;display:grid;grid-template-columns:repeat(2,42px);gap:6px}
 .h-abcd i{height:42px;border-radius:12px;display:grid;place-items:center;font:400 1.3rem var(--ft);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
 .h-abcd i:nth-child(1){background:var(--rouge)}.h-abcd i:nth-child(2){background:#2f7bff}.h-abcd i:nth-child(3){background:#ffd21f;color:#15244a}.h-abcd i:nth-child(4){background:#23b26b}
-.h-two{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding-top:8px}.h-two img{width:min(84px,24vw);height:auto;max-height:100%;margin:0 -9px}
-.h-anime img{flex:1;min-height:0;width:100%;object-fit:cover;object-position:50% 22%;margin-bottom:11px}
-.h-wolf{flex:none;position:relative;width:92px;height:92px;border-radius:18px;overflow:hidden}.h-wolf img{position:absolute;width:128px;left:-18px;top:-16px}
-.h-disc{flex:none;width:42px;height:42px;border-radius:50%;border:3px solid #fff;background:conic-gradient(var(--rouge) 0 25%,#ffc12e 0 50%,#23b26b 0 75%,#2f7bff 0)}
-.h-yn{display:flex;gap:4px}.h-yn i{padding:7px 7px;border-radius:9px;background:var(--vert);color:#fff;font:900 .9rem var(--fc)}.h-yn i+i{background:var(--rouge)}
-@media(max-height:700px){.h-title{height:50px;font-size:2.1rem}.h-games{gap:11px;height:clamp(372px,calc(100dvh - 50px - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),760px)}.h-wide .h-name{font-size:1.55rem}.h-desc{font-size:.93rem}.h-tall{padding-bottom:14px}.h-anime img{margin-bottom:8px}.h-abcd{grid-template-columns:repeat(2,34px);gap:5px}.h-abcd i{height:34px;font-size:1.1rem}.h-wolf{width:74px;height:74px}.h-wolf img{width:104px;left:-15px;top:-13px}}
+@media(max-height:700px){.h-abcd{grid-template-columns:repeat(2,34px);gap:5px}.h-abcd i{height:34px;font-size:1.1rem}}
 
 /* ===== Vote secret ===== */
 .tag{display:flex;align-items:center;justify-content:space-between;color:var(--soft);font-weight:800}
@@ -415,7 +399,7 @@ body:has(#mod-quiz.active .qz-top) .top-title{visibility:hidden}
 .lg-all-h{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 0 12px;background:var(--fond)}
 .lg-all-h b{min-width:0;font:400 1.7rem/1.1 var(--ft);overflow-wrap:anywhere}.lg-all-h button{flex:none;min-height:46px;padding:0 16px;border-radius:15px;background:var(--voile);font-weight:900}
 
-@media(max-width:350px){.h-wide{gap:12px;padding:0 13px 6px}.h-wide .h-name{font-size:1.5rem}.h-name{font-size:1.25rem}.h-desc{font-size:.88rem}.mw-word>b{font-size:2.1rem}.vote-btn b{font-size:2.6rem}}
+@media(max-width:350px){.mw-word>b{font-size:2.1rem}.vote-btn b{font-size:2.6rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ===== Décors propres à un jeu ===== */
@@ -512,9 +496,8 @@ body:has(#mod-anime.active[data-sub="quiz"] .an-q) .top{display:none}.an-top{pad
 .r-flood[data-type="teams"] .r-flood-a{animation-delay:calc(var(--n)*.28s + .3s)}
 .r-flood[data-type="teams"] .r-flood-a button{background:var(--p);color:var(--pt)}
 .r-flood[data-type="teams"] .r-flood-a button+button{background:none;color:#fff;box-shadow:inset 0 0 0 3px rgba(255,255,255,.5)}
-@media(prefers-reduced-motion:reduce){.r-flood,.r-band,.r-flood-a{animation:none!important}}
-/* accueil : la pastille montre le vrai jeu (une case allumée), plus une roue qui n'existe pas */
-.h-disc{width:12px;height:12px;margin:15px;border:0;border-radius:3px;background:#ffd21f;--k:#06564f;box-shadow:-15px -15px var(--k),0 -15px var(--k),15px -15px var(--k),-15px 0 var(--k),15px 0 var(--k),-15px 15px var(--k),0 15px var(--k),15px 15px var(--k)}
+@media(prefers-reduced-motion:reduce){.r-flood,.r-band,.r-flood-a{animation:none!important}}/* accueil : la pastille montre le vrai jeu (une case allumée), plus une roue qui n'existe pas */
+
 
 /* ===== Loup-Garou : le village ===== */
 /* 1. Couleurs : jaune = lumière (vivant, action), rouge = loup ou mort, rien d'autre */
@@ -593,22 +576,9 @@ body:has(#mod-lg.active :is(.lg-board,.lg-sum,.lg-cardbtn,.lg-chips,.lg-end))::b
 .lg-rules .lg-list li.out{opacity:1}
 
 /* ===== Menu : chaque tuile est un morceau de son jeu ===== */
-:root[data-tab="accueil"]{--motif:none}
-.h-mw .h-name{font:400 1.18rem/1.05 "Archivo Black","Arial Black",sans-serif}
-.h-anime .h-name{font:400 2rem/.9 "Bangers","Lilita One",sans-serif;letter-spacing:.04em}
-.h-wide.h-lg .h-name{font:700 2rem/1 "Almendra","Georgia",serif;white-space:nowrap}
-.h-vote .h-name{font:400 1.4rem/1 "Alfa Slab One","Rockwell",serif}
-/* les images touchent les bords au lieu de flotter dans une vignette */
-.h-quiz,.h-lg{padding:0 14px 0 0}
-.h-quiz .h-abcd{align-self:stretch;width:39%;grid-template-columns:1fr 1fr!important;gap:0}
-.h-quiz .h-abcd i{height:auto!important;border-radius:0;box-shadow:none;font-size:1.75rem!important}
-.h-wolf{align-self:stretch;width:45%!important;height:auto!important;border-radius:0;clip-path:polygon(0 0,100% 0,84% 100%,0 100%)}
-.h-wolf img{width:auto!important;max-width:none;height:148%;left:50%!important;top:-13%!important;transform:translateX(-51%)}
-.h-low{justify-content:flex-end;padding:0 16px 6px}
-.h-yn{position:absolute;left:14px;bottom:-4px;width:74px;height:60%;display:block;border:3px solid rgba(255,255,255,.9);border-top:0;background:rgba(255,255,255,.35)}
-.h-yn i{position:absolute;left:14px;top:-26px;width:40px;height:30px;padding:3px 0 0;border-radius:2px;background:#fff;color:#161310;font:400 .82rem "Alfa Slab One",serif;text-align:center}
-.h-yn i+i{left:-9px;right:-9px;top:0;width:auto;height:15px;border-radius:4px;background:#1d1a17;color:transparent}
-@media(max-width:350px){.h-wolf{width:41%!important}.h-wide.h-lg .h-name{font-size:1.75rem}.h-yn{width:42px;left:15px}.h-yn i{left:3px;width:30px;font-size:.66rem;height:24px;top:-20px}.h-yn i+i{left:-8px;right:-8px;width:auto;top:0;height:13px}.h-low{padding-right:12px}.h-vote .h-name{font-size:1.2rem}}
+:root[data-tab="accueil"]{--motif:none}/* les images touchent les bords au lieu de flotter dans une vignette */
+
+
 
 /* ===== Vote : l'urne ===== */
 /* papier blanc, encre noire, tampon bleu. Le vert et le rouge n'existent qu'au résultat. */
@@ -906,3 +876,76 @@ body[data-tab="vote"] .live.on+.admin-link{display:block}
 :root[data-tab="anime"] .mw-word .an-white{display:flex;align-items:flex-end;justify-content:center;background:var(--encre)}
 :root[data-tab="anime"] .mw-word .an-white img{width:auto;height:112%;margin-bottom:-14%;object-fit:contain}
 :root[data-tab="anime"] .mw-word.mw-white>span{display:none}
+
+/* une animation qui sort de l'écran n'élargit jamais la page */
+.modules{overflow-x:clip}
+
+/* ===== Menu : la pile de boîtes de jeux =====
+   Six boîtes empilées sur une table, vues par la tranche. L'épaisseur dit l'importance, l'impression dit le jeu.
+   --cote : face latérale (l'impression continue dessous, assombrie) · --g/--d : décalage de la boîte dans la pile */
+#mod-accueil.active{display:flex;flex-direction:column;min-height:440px;height:calc(100dvh - 50px - env(safe-area-inset-top) - env(safe-area-inset-bottom));animation:none}
+/* la table */
+.home::before{content:"";position:fixed;z-index:-1;left:0;right:0;bottom:0;height:calc(46px + env(safe-area-inset-bottom));background:#12388f}
+/* le titre est posé debout sur la pile */
+.home .m-titre{flex:none;position:relative;z-index:1;font:400 min(16.4vw,80px)/.74 var(--ft);text-align:center;white-space:nowrap;color:#fff;padding:clamp(8px,2.6dvh,30px) 0 0;margin-bottom:-1px}
+.home .m-titre b{font-weight:400}.home .m-titre i:nth-child(1){--p:-6deg}.home .m-titre i:nth-child(5){--p:8deg;--o:70%}
+.home .m-titre i{display:inline-block;font-style:normal;transform-origin:var(--o,0) 88%;transform:rotate(var(--p,0deg))}
+.home .m-pile{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1.42fr 1fr 1fr 1.08fr .92fr;max-height:900px}
+.home .m-b{--cote:13px;--r:7px;position:relative;grid-column:1/-1;min-width:0;min-height:0;margin:0 var(--d,0) 0 var(--g,0);overflow:hidden;border-radius:var(--r);background:var(--f);color:#fff;text-align:left;transition:transform .16s var(--ease)}
+/* la face latérale, puis l'ombre portée par la boîte du dessus */
+.home .m-b::after{content:"";position:absolute;z-index:3;inset:0;pointer-events:none;background:linear-gradient(var(--ton,rgba(0,0,0,.36)) 0 0) var(--face,100%) 0/var(--cote) 100% no-repeat,linear-gradient(rgba(0,0,0,.24) 0 0) 0 0/100% 5px no-repeat;border-bottom:4px solid rgba(0,0,0,.3)}
+.home .m-quiz::after{background-size:var(--cote) 100%,0 0}
+.home .m-b:active{transform:translateX(var(--tire,-12px))}
+.home .m-b:focus-visible{outline:4px solid #ffd21f;outline-offset:-4px;z-index:4}
+.home .m-nom{position:relative;z-index:2;display:block;font:400 2.3rem/1 var(--ft)}
+
+.home .m-quiz{--f:#15244a;--d:8px;display:flex;flex-direction:column}
+.home .m-quiz .m-nom{flex:1;display:grid;align-items:center;padding-left:18px;font-size:min(3.6rem,12.4vw)}
+.home .m-touches{flex:none;height:43%;display:grid;grid-template-columns:repeat(4,1fr)}
+.home .m-touches i{display:grid;place-items:center;font:400 1.75rem/1 var(--ft);padding-bottom:4px}
+.home .m-touches i:nth-child(1){background:#d8303c}.home .m-touches i:nth-child(2){background:#2b63ea}.home .m-touches i:nth-child(3){background:#ffd21f;color:#15244a}.home .m-touches i:nth-child(4){background:#14824b}
+
+.home .m-mw{--f:#ffd21f;--g:12px;--face:0;--ton:rgba(255,255,255,.2);--tire:12px;display:flex}
+.home .m-mw .m-nom{flex:none;display:grid;align-content:center;width:57%;padding:0 0 4px 26px;background:#000;color:#ffd21f;font:400 min(2.6rem,8.8vw)/1 "Archivo Black","Arial Black",sans-serif;letter-spacing:-.02em}
+.home .m-suspects{flex:1;min-width:0;align-self:end;height:92%;fill:#000;overflow:visible}
+.home .m-intrus{fill:#fff;stroke:#ffd21f;stroke-width:0}.home .m-intrus use{stroke:#ffd21f;stroke-width:5;paint-order:stroke}
+.home .m-intrus path{fill:none;stroke:#000;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}.home .m-intrus circle{fill:#000}
+
+.home .m-anime{--f:#cf2a35;--d:14px}
+.home .m-regard{position:absolute;inset:0 0 0 43%;clip-path:polygon(16% 0,100% 0,100% 100%,0 100%);background:#fff}
+.home .m-regard img{position:absolute;width:112%;left:0;top:50%;transform:translateY(-38%);filter:grayscale(1) contrast(1.35) brightness(1.1)}
+.home .m-anime .m-nom{display:grid;align-items:center;height:100%;padding:0 0 4px 18px;font:400 min(4rem,14vw)/1 "Bangers","Lilita One",sans-serif;letter-spacing:.02em}
+
+.home .m-lg{--f:#101828;--g:4px;--face:0;--ton:rgba(255,255,255,.2);--tire:12px}
+.home .m-lg .m-nom{display:grid;align-items:center;height:100%;padding:0 0 4px 26px;color:#f4ecd9;font:700 min(2.7rem,9vw)/1 "Almendra","Georgia",serif}
+.home .m-loup{position:absolute;inset:0;overflow:hidden}
+.home .m-loup img{position:absolute;width:44%;right:-2%;top:50%;clip-path:ellipse(42.5% 33% at 50% 39.5%);transform:translateY(-36%) scaleX(-1);filter:grayscale(1) brightness(1.7) contrast(1.3) brightness(.74) sepia(1) saturate(2.3) hue-rotate(4deg);mix-blend-mode:lighten}
+
+.home .m-tirage,.home .m-vote{grid-column:auto}
+.home .m-tirage{--f:#0b7d74;--g:10px;--d:3px;--face:0;--ton:rgba(255,255,255,.2);--tire:-8px;display:flex;flex-direction:column}
+.home .m-cases{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr;gap:4px;margin:4px -14px 0}
+.home .m-cases i{border-radius:5px;background:#06564f}
+.home .m-cases i:nth-child(8){background:#ffd21f}
+.home .m-tirage .m-nom{padding:7px 0 12px 24px;font-size:min(2.2rem,8vw)}
+.home .m-vote{--f:none;--g:3px;--d:16px;--tire:8px;overflow:visible;color:#1d1a17}
+.home .m-vote::after{content:none}
+.home .m-urne{position:absolute;inset:0 7px 0;border-radius:0 0 7px 7px;border:4px solid #fff;border-top:0;background:#e2c797;overflow:hidden}
+.home .m-vote::before{content:"";position:absolute;z-index:1;inset:0 0 auto;height:30%;border-radius:7px;background:linear-gradient(#000,#000) 50% 45%/52% 6px no-repeat #1d1a17}
+.home .m-urne i{position:absolute;width:29%;aspect-ratio:1.8;border-radius:2px;background:linear-gradient(#fff 0 47%,#c9c2b4 47% 53%,#fff 53%);box-shadow:0 0 0 1px rgba(43,29,12,.35)}
+.home .m-urne i:nth-child(1){right:3px;bottom:3px;transform:rotate(-4deg)}.home .m-urne i:nth-child(2){right:-5%;bottom:20px;transform:rotate(13deg)}
+.home .m-vote .m-nom{position:absolute;left:19px;bottom:14px;font:400 min(1.9rem,7vw)/1 "Alfa Slab One","Rockwell",serif}
+/* à l'ouverture la pile se monte, du bas vers le haut ; puis le tirage s'arrête sur sa case */
+.home .m-b{animation:m-tombe .24s cubic-bezier(.45,0,.85,.65) calc(var(--n)*55ms) backwards}
+.home .m-titre{animation:m-tombe .24s cubic-bezier(.45,0,.85,.65) .275s backwards}
+.home .m-vote{--n:0}.home .m-tirage{--n:.5}.home .m-lg{--n:1.5}.home .m-anime{--n:2.5}.home .m-mw{--n:3.5}.home .m-quiz{--n:4.3}
+@keyframes m-tombe{from{transform:translateY(-100dvh)}}
+.home .m-cases i:is(:nth-child(-n+4):not(:first-child),:nth-child(9)){animation:m-passe .1s step-end var(--q)}
+.home .m-cases i:nth-child(2){--q:.55s}.home .m-cases i:nth-child(3){--q:.65s}.home .m-cases i:nth-child(4){--q:.75s}.home .m-cases i:nth-child(9){--q:.86s}
+.home .m-cases i:nth-child(8){animation:m-arret .98s step-end}
+@keyframes m-passe{from,to{background:#ffd21f}}
+@keyframes m-arret{from{background:#06564f}}
+/* beaucoup de hauteur : le titre s'empile lui aussi */
+@media(min-height:780px){.home .m-titre{font-size:min(28.5vw,137px);line-height:.755;padding-top:clamp(0px,1.4dvh,20px)}.home .m-titre b{display:block}}
+/* téléphone couché ou écran très court : la page défile, donc plus de table fixe */
+@media(max-height:489px){.home::before{content:none}}
+@media(max-height:549px) and (orientation:landscape){#mod-accueil.active{min-height:600px}}

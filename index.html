@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&family=Archivo+Black&family=Bangers&family=Almendra:wght@700&family=Alfa+Slab+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261229l">
+<link rel="stylesheet" href="styles.css?v=20261229m">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Texturina:wght@900&text=0123456789&display=swap">
 </head>
 <body>
@@ -38,29 +38,35 @@
 
   <!-- ===== Accueil ===== -->
   <section class="module home" id="mod-accueil" data-title="Accueil">
-    <h1 class="h-title">C’est la folie</h1>
-    <div class="h-games">
-      <button class="h-card h-wide h-quiz" data-go="quiz">
-        <span class="h-abcd" aria-hidden="true"><i>A</i><i>B</i><i>C</i><i>D</i></span>
-        <span><span class="h-name">Le Grand Quiz</span><span class="h-desc">Chacun répond sur son téléphone</span></span>
+    <h1 class="m-titre" aria-label="C’est la folie"><span aria-hidden="true"><b>C’est la</b> <b><i>f</i><i>o</i><i>l</i><i>i</i><i>e</i></b></span></h1>
+    <div class="m-pile">
+      <button class="m-b m-quiz" data-go="quiz">
+        <span class="m-nom">Le Grand Quiz</span>
+        <span class="m-touches" aria-hidden="true"><i>A</i><i>B</i><i>C</i><i>D</i></span>
       </button>
-      <button class="h-card h-tall h-mw" data-go="mw">
-        <span class="h-two" aria-hidden="true"><img src="img/role-civil.svg" alt=""><img src="img/role-white.svg" alt=""></span>
-        <span class="h-name">Mystère White</span>
+      <button class="m-b m-mw" data-go="mw">
+        <span class="m-nom">Mystère<br>White</span>
+        <svg class="m-suspects" viewBox="0 0 172 104" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs><g id="m-tete"><path d="M-37 74C-34 36-19 14 0 14s34 22 37 60z"/><circle cy="-10" r="22"/></g></defs>
+          <use href="#m-tete" x="31" y="44"/><use href="#m-tete" x="141" y="44"/>
+          <g class="m-intrus"><use href="#m-tete" x="84" y="34"/><path d="M75 18q0-9 9.5-9t9 8.5q0 6-6.5 8.5-2.5 1.2-2.5 5"/><circle cx="84.5" cy="37" r="3.2"/></g>
+        </svg>
       </button>
-      <button class="h-card h-tall h-anime" data-go="anime">
-        <img src="img/anime/naruto.jpg" alt="">
-        <span class="h-name">Anime</span>
+      <button class="m-b m-anime" data-go="anime">
+        <span class="m-regard" aria-hidden="true"><img src="img/anime/naruto.jpg" alt=""></span>
+        <span class="m-nom">Anime</span>
       </button>
-      <button class="h-card h-wide h-lg" data-go="lg">
-        <span class="h-wolf" aria-hidden="true"><img src="img/lg/loup.webp" alt=""></span>
-        <span><span class="h-name">Loup-Garou</span><span class="h-desc">Le village contre les loups</span></span>
+      <button class="m-b m-lg" data-go="lg">
+        <span class="m-nom">Loup-Garou</span>
+        <span class="m-loup" aria-hidden="true"><img src="img/lg/loup.webp" alt=""></span>
       </button>
-      <button class="h-card h-low h-wheel" data-go="roue">
-        <span class="h-disc" aria-hidden="true"></span><span class="h-name">Tirage</span>
+      <button class="m-b m-tirage" data-go="roue">
+        <span class="m-cases" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="m-nom">Tirage</span>
       </button>
-      <button class="h-card h-low h-vote" data-go="vote">
-        <span class="h-yn" aria-hidden="true"><i>Oui</i><i>Non</i></span><span class="h-name">Vote</span>
+      <button class="m-b m-vote" data-go="vote">
+        <span class="m-urne" aria-hidden="true"><i></i><i></i></span>
+        <span class="m-nom">Vote</span>
       </button>
     </div>
   </section>
@@ -168,13 +174,13 @@
 <div class="dep" id="vDep" role="dialog" aria-live="assertive" hidden></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261229l"></script>
-<script src="vote.js?v=20261229l"></script>
-<script src="roue.js?v=20261229l"></script>
-<script src="mw.js?v=20261229l"></script>
-<script src="anime.js?v=20261229l"></script>
-<script src="lg.js?v=20261229l"></script>
-<script src="quiz-data.js?v=20261229l"></script>
-<script src="quiz.js?v=20261229l"></script>
+<script src="app.js?v=20261229m"></script>
+<script src="vote.js?v=20261229m"></script>
+<script src="roue.js?v=20261229m"></script>
+<script src="mw.js?v=20261229m"></script>
+<script src="anime.js?v=20261229m"></script>
+<script src="lg.js?v=20261229m"></script>
+<script src="quiz-data.js?v=20261229m"></script>
+<script src="quiz.js?v=20261229m"></script>
 </body>
 </html>
