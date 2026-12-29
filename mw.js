@@ -167,7 +167,7 @@ function firstHint({ fU, fW }) {
   if (fU && fW) return 'Tiré au hasard parmi tous les joueurs.';
   if (fU) return 'Tiré au hasard, mais jamais Mister White.';
   if (fW) return 'Tiré au hasard, mais jamais un Undercover.';
-  return 'Toujours un Civil. Attention, tout le monde saura qu’il est innocent.';
+  return 'Toujours un Civil : tout le monde saura que cette personne est innocente.';
 }
 const nb = (n, role) => `${n}\u00a0${n > 1 ? PLURAL[role] : ROLE[role]}`.replace('Mister White', 'Mister\u00a0White');
 function settingsHTML(n, cfg, editable = true) {
@@ -182,7 +182,7 @@ function settingsHTML(n, cfg, editable = true) {
       <p class="mw-label mw-first-l">Qui peut parler en premier ?</p>
       <div class="mw-cats"><button class="mw-cat on" data-act="first-civil">Civil</button><button class="mw-cat${fU ? ' on' : ''}" data-act="fU" aria-pressed="${fU}">Undercover</button><button class="mw-cat${fW ? ' on' : ''}" data-act="fW" aria-pressed="${fW}">Mister White</button></div>
       <p class="mw-hint">${firstHint(cfg)}</p>`)
-    : `<div class="mw-ro"><b>Rôles</b><span>${n < 3 ? 'selon le nombre de joueurs' : compo}</span></div>`}
+    : `<div class="mw-ro"><b>Rôles</b><span>${n < 3 ? 'selon le nombre de joueurs' : compo}</span></div><div class="mw-ro"><b>Qui commence</b><span class="mw-ordre">${firstHint(cfg)}</span></div>`}
     ${editable ? volet('themes', 'mw-th', 'Thèmes', themes, `<div class="mw-cats">${CATS.map(c => `<button class="mw-cat${cats.includes(c) ? ' on' : ''}" data-act="cat" data-v="${esc(c)}" aria-pressed="${cats.includes(c)}">${esc(c)}</button>`).join('')}</div>`) : `<div class="mw-ro"><b>Thèmes</b><span>${themes}</span></div>`}
     ${volet('mots', 'mw-all', `Tous les ${THING}s`, '', ouverts.mots ? (cats.length ? CATS.filter(c => cats.includes(c)) : CATS).map(c => `<p><b>${esc(c)}</b><br>${[...new Set(CFG.pairs[c].flat())].sort((a, b) => a.localeCompare(b, 'fr')).map(esc).join(', ')}</p>`).join('') : '')}
   </div>${n >= 3 && !ok ? `<p class="mw-warn">Il faut au moins 1 intrus et plus de Civils que d’intrus.</p>` : ''}`;
@@ -308,7 +308,7 @@ function localPlay() {
 function localVote() {
   const g = L.game;
   ROOT.innerHTML = `<p class="mw-kicker">Tour ${g.round}, vote</p><h3 class="mw-h">Qui éliminer ?</h3>
-    <p class="mw-muted">Discutez, votez à main levée, puis touchez la personne éliminée.</p>
+    <p class="mw-muted">Votez à main levée, puis touchez un prénom.</p>
     <div class="mw-pick">${g.players.map((p, i) => p.alive ? `<button${g.pick === i ? ' class="on"' : ''} data-act="l-pick" data-i="${i}">${esc(p.name)}</button>` : '').join('')}</div>
     <button class="mw-link" data-act="l-back-play">Revenir au tour ${g.round}</button>
     <div class="act"><button class="mw-go" data-act="l-out"${g.pick == null ? ' disabled' : ''}>${g.pick == null ? 'Choisis un prénom' : 'Éliminer ' + esc(g.players[g.pick].name)}</button></div>`;
@@ -638,7 +638,7 @@ function sceneEnLigne() {
   let bas = s.votes ? voixHTML(s.votes) : '';
   if (cherche) bas = s.pid === me.pid ? (O.last.guess !== null ? '<p>Réponse envoyée…</p>' : `<p>Dernière chance : devine le ${THING} des Civils.</p>
       <form class="mw-add" data-form="oguess" autocomplete="off"><input name="g" maxlength="30" placeholder="Le ${THING} des Civils" aria-label="Le ${THING} des Civils" enterkeyhint="done"><button>Valider</button></form>`)
-    : bas + `<p>Dernière chance : ${esc(s.name)} cherche le ${THING} des Civils…</p>${me.host ? `<button class="mw-link" data-act="o-skipguess">Passer sans sa réponse</button>` : ''}`;
+    : `<p>Dernière chance : ${esc(s.name)} cherche le ${THING} des Civils…</p>${bas}${me.host ? `<button class="mw-link" data-act="o-skipguess">Passer sans sa réponse</button>` : ''}`;
   else bas += `<button class="mw-go" data-act="o-suite">${s.k === 'egal' ? 'Revoter' : 'Continuer'}</button>`;
   const corps = scene(s, bas);
   if (s.corps === corps && ROOT.querySelector('.mw-reveal')) return;   // rien de neuf : l'animation continue
