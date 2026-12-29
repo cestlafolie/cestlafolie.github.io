@@ -113,38 +113,40 @@
   <!-- ===== Module : roue du hasard ===== -->
   <section class="module roue" id="mod-roue" data-title="Tirage au sort">
     <div class="r-mode" role="tablist">
-      <button class="r-mode-b" data-mode="solo">Individuel</button>
+      <button class="r-mode-b" data-mode="solo">Une personne</button>
       <button class="r-mode-b" data-mode="teams">Équipes</button>
       <span class="r-mode-k" aria-hidden="true"></span>
     </div>
 
+    <form class="r-add" id="rAdd" autocomplete="off">
+      <input id="rName" maxlength="24" placeholder="Ajouter un prénom" enterkeyhint="done">
+      <button type="submit">Ajouter</button>
+    </form>
     <p class="r-sync" id="rSync"><i></i><span>Connexion…</span></p>
+
     <div class="r-stage" id="rStage"><div class="r-grid" id="rGrid"></div></div>
 
+    <div class="r-tools">
+      <button class="r-link" id="rLast"></button>
+      <button class="r-link" id="rBack">Tout remettre</button>
+      <button class="r-link" id="rClear">Effacer la liste</button>
+      <button class="r-link" id="rEdit">Modifier</button>
+    </div>
     <div class="r-opts" id="rOptsSolo">
       <label class="r-check"><input type="checkbox" id="rRemove"><span></span>Retirer la personne tirée</label>
     </div>
     <div class="r-opts" id="rOptsTeams">
-      <span class="r-lbl">Équipes</span>
       <div class="r-stepper">
         <button id="rTeamMinus" aria-label="Moins d'équipes">−</button>
-        <b id="rTeamN">2</b>
+        <b id="rTeamN">2</b><span class="r-lbl">équipes</span>
         <button id="rTeamPlus" aria-label="Plus d'équipes">+</button>
       </div>
     </div>
-
     <button class="r-go" id="rSpin">Lancer</button>
 
-    <div class="reveal" id="rResultWrap"><div><div class="r-result" id="rResult"></div></div></div>
-
-    <div class="r-players">
-      <div class="r-players-h"><span>Joueurs <em id="rCount">0</em></span><button class="r-link" id="rBack">Remettre tout le monde</button></div>
-      <form class="r-add" id="rAdd" autocomplete="off">
-        <input id="rName" maxlength="24" placeholder="Prénom" enterkeyhint="done">
-        <button type="submit">Ajouter</button>
-      </form>
-      <div class="r-chips" id="rChips"></div>
-      <button class="r-link r-clear" id="rClear">Effacer la liste</button>
+    <div class="r-flood" id="rFlood" role="dialog" aria-live="assertive" hidden>
+      <div class="r-flood-in" id="rFloodIn"></div>
+      <div class="r-flood-a"><button id="rAgain">Relancer</button><button id="rClose">Voir la liste</button></div>
     </div>
   </section>
 

@@ -9,8 +9,9 @@
 (() => {
 const TOPIC = 'cestlafolie-tirage-521wwesyqhkkvh4u';
 const KEY = 'roue_v1';
-const PALETTE = ['#ff4d6d', '#ffb703', '#3a86ff', '#06d6a0', '#8338ec', '#fb5607', '#00bbf9', '#f15bb5'];
-const TEAM = ['#ff4d6d', '#06d6a0', '#3a86ff', '#ffb703', '#8338ec', '#fb5607', '#00bbf9', '#f15bb5'];
+const PALETTE = ['#ff4d6d', '#ffb703', '#3a86ff', '#06d6a0', '#a56bff', '#fb5607', '#00bbf9', '#f15bb5'];
+const TEAM = ['#ff4d6d', '#06d6a0', '#3a86ff', '#ffb703', '#a56bff', '#ff7a1a', '#ffffff', '#f58fd0'];
+const TEAM_N = ['Les Rouges', 'Les Verts', 'Les Bleus', 'Les Jaunes', 'Les Violets', 'Les Oranges', 'Les Blancs', 'Les Roses'];
 const MAX = 40, MAX_BYTES = 3800;   // le serveur limite un message à 4 Ko
 
 let st = load(), running = false;     // st : ce qui est affiché
@@ -44,13 +45,12 @@ const rnd = n => { // entier aléatoire uniforme dans [0, n)
 const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const active = () => st.players.filter(p => !p.out);
 const colorOf = p => PALETTE[Math.max(0, st.players.findIndex(q => q.name === p.name)) % PALETTE.length];
-const initial = name => (name.match(/\p{L}|\d/u) || ['?'])[0].toUpperCase();
 const clone = o => JSON.parse(JSON.stringify(o));
 
 // ---- partage en direct
 function setSync(state) {
   const el = $('rSync'); el.className = 'r-sync ' + state;
-  el.lastElementChild.textContent = state === 'on' ? 'Partagé en direct avec tous les téléphones' : state === 'offline' ? 'Hors ligne — modifications gardées sur ce téléphone' : 'Connexion…';
+  el.lastElementChild.textContent = state === 'on' ? '' : state === 'offline' ? 'Hors ligne : la liste reste sur ce téléphone' : 'Connexion…';
 }
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const OPS = {
@@ -84,7 +84,7 @@ const live = liveTopic(TOPIC, {
     const own = waiting.delete(d.id);
     cur = cur && d.op ? applyOp(cur, d.op) : sanitize(d.s);
     if (d.k === 'draw' && !own && ready && !running && Array.isArray(d.seq) && m.time > Date.now() / 1000 - 20)
-      playDraw(d.seq.filter(Number.isInteger), d.op && d.op.last);
+      playDraw(d.seq.filter(Number.isInteger), d.op || {});
     else refresh();
   },
 });
@@ -96,22 +96,28 @@ function send(op, extra) {   // extra : le tirage (séquence de la lumière)
 }
 function commit(op) { if (send(op)) { st = applyOp(st, op); save(); renderAll(); } }
 
-// ---- grille
+// ---- grille : la seule liste de joueurs. Les absents du tirage sont à la fin, hors de cells()
+const pen = document.createElement('canvas').getContext('2d');
+function fit(name, width, max, min) {   // taille qui fait tenir le mot le plus long sur une ligne
+  pen.font = '400 100px "Lilita One"';
+  return Math.max(min, Math.min(max, width / Math.max(...name.replace(/-/g, '- ').split(/\s+/).map(x => pen.measureText(x).width)) * 100));
+}
 function drawGrid() {
-  const grid = $('rGrid'), list = active(), n = list.length;
+  const grid = $('rGrid'), list = active(), n = st.players.length;
   grid.innerHTML = '';
-  const cols = n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5;
-  grid.style.setProperty('--cols', cols);
+  const cols = n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5, inner = ((grid.clientWidth || innerWidth - 32) - 8 * (cols - 1)) / cols - 14;
+  grid.style.setProperty('--cols', cols); grid.style.setProperty('--rows', Math.ceil(list.length / cols) || 1);
+  grid.style.setProperty('--hmax', n <= 4 ? '120px' : '170px');   // peu de joueurs = clignotement rapide : on garde des cases petites
   grid.dataset.size = n <= 9 ? 'l' : n <= 16 ? 'm' : 's';
-  if (!n) { const e = document.createElement('p'); e.className = 'r-empty'; e.textContent = 'Ajoute des joueurs ci-dessous'; grid.appendChild(e); return; }
-  list.forEach(p => {
-    const c = document.createElement('div'); c.className = 'r-cell'; c.style.setProperty('--c', colorOf(p));
-    const av = document.createElement('i'); av.textContent = initial(p.name);
-    const nm = document.createElement('span'); nm.textContent = p.name;
-    c.append(av, nm); grid.appendChild(c);
+  if (!n) { const e = document.createElement('p'); e.className = 'r-empty'; e.textContent = 'Chacun peut ajouter des prénoms depuis son téléphone.'; grid.appendChild(e); return; }
+  [...list, ...st.players.filter(p => p.out)].forEach(p => {
+    const c = document.createElement('button'); c.className = 'r-cell' + (p.out ? ' out' : ''); c.textContent = p.name;
+    c.style.setProperty('--c', colorOf(p)); c.style.setProperty('--s', fit(p.name, inner, n <= 9 ? 23 : n <= 16 ? 19 : 16, 11) + 'px');
+    c.onclick = () => { if (running) return; commit($('mod-roue').classList.contains('edit') ? { t: 'del', name: p.name } : { t: 'out', name: p.name, v: !p.out }); };
+    grid.appendChild(c);
   });
 }
-const cells = () => [...$('rGrid').querySelectorAll('.r-cell')];
+const cells = () => [...$('rGrid').querySelectorAll('.r-cell:not(.out)')];
 
 // ---- séquence de la lumière (calculée par celui qui lance, rejouée par tous)
 function makeSeq(target, steps, n) {
@@ -128,7 +134,7 @@ function makeSeq(target, steps, n) {
 async function chase(seq) {
   const cs = cells(), n = cs.length;
   if (!n) return;
-  if (reduce() || seq.length === 1) { const c = cs[seq[seq.length - 1]]; if (c) c.classList.add('hot'); await wait(250); return; }
+  if (reduce() || seq.length === 1) { const c = cs[seq[seq.length - 1]]; if (c) c.classList.add('hot'); await wait(400); return; }
   let prev = null;
   for (let s = 0; s < seq.length; s++) {
     if (prev) prev.classList.remove('hot');
@@ -140,98 +146,59 @@ async function chase(seq) {
 }
 
 // ---- jouer un tirage (le sien ou celui reçu d'un autre téléphone)
-async function playDraw(seq, last) {
-  running = true; renderControls();
-  $('rResultWrap').classList.remove('open');
-  cells().forEach(c => { c.classList.remove('hot', 'won', 'lost'); c.style.removeProperty('--t'); c.removeAttribute('data-team'); });
-  $('rStage').classList.add('running');
+async function playDraw(seq, op) {
+  const last = op.last, stage = $('rStage');
+  running = true; closeFlood(); if (onTabNow('roue') && document.activeElement) document.activeElement.blur();
+  $('mod-roue').classList.remove('edit'); renderControls();
+  stage.classList.add('running');
   await chase(seq);
-  const win = last && last.type === 'solo' ? active().findIndex(p => p.name === last.name) : -1;
-  if (win >= 0) {
-    cells().forEach((c, k) => { c.classList.remove('hot'); c.classList.add(k === win ? 'won' : 'lost'); });
-    await wait(reduce() ? 0 : 900);              // on laisse voir la case gagnante avant de la retirer
+  let from = null;
+  if (last && last.type === 'solo') {
+    const cs = cells(), k = active().findIndex(p => p.name === last.name);
+    cs.forEach((c, i) => c.classList.toggle('hot', i === k));
+    stage.classList.add('end'); from = cs[k];              // tout s'éteint sauf la case tirée
+    await wait(reduce() ? 0 : 600);
   }
-  $('rStage').classList.remove('running');
-  running = false;
-  buzz([18, 50, 18]); refresh(); confetti();
+  buzz([18, 50, 18]);
+  if (last) openFlood(last, from, op.out ? active().length - 1 : -1);
+  await wait(reduce() ? 0 : 600);                          // la couleur couvre l'écran, puis la grille se met à jour dessous
+  stage.classList.remove('running', 'end');
+  running = false; refresh();
 }
 
-// ---- confettis
-function confetti() {
-  if (reduce()) return;
-  const cv = document.createElement('canvas'); cv.className = 'r-confetti';
-  const dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
-  cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
-  document.body.appendChild(cv);
-  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
-  const w = (document.querySelector('.r-cell.won') || $('rStage')).getBoundingClientRect(), ox = w.left + w.width / 2, oy = w.top + w.height / 2;
-  const parts = Array.from({ length: 90 }, () => {
-    const ang = (rnd(360) / 180) * Math.PI, sp = 4 + rnd(70) / 10;
-    return { x: ox, y: oy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 4, s: 4 + rnd(5), r: rnd(360), vr: rnd(20) - 10, c: PALETTE[rnd(PALETTE.length)] };
-  });
-  const t0 = performance.now();
-  (function frame(now) {
-    const t = now - t0; ctx.clearRect(0, 0, innerWidth, innerHeight);
-    parts.forEach(p => { p.vy += .22; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-      ctx.save(); ctx.globalAlpha = Math.max(0, 1 - t / 1600); ctx.translate(p.x, p.y); ctx.rotate(p.r * Math.PI / 180); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); });
-    if (t < 1600) requestAnimationFrame(frame); else cv.remove();
-  })(t0);
-}
-
-// ---- résultat (carte sous la grille + état de la grille)
-function showResult() {
-  const box = $('rResult'), wrap = $('rResultWrap'), last = st.last;
-  box.innerHTML = '';
-  cells().forEach(c => { c.classList.remove('hot', 'won', 'lost'); c.style.removeProperty('--t'); c.removeAttribute('data-team'); c.style.transitionDelay = ''; });
-  if (!last) { wrap.classList.remove('open'); return; }
-  if (last.type === 'solo') {
-    const k = document.createElement('div'); k.className = 'r-k'; k.textContent = 'Tiré au sort';
-    const v = document.createElement('div'); v.className = 'r-win';
-    const p = st.players.find(x => x.name === last.name);
-    const dot = document.createElement('i'); dot.style.setProperty('--wc', p ? colorOf(p) : '#fff');
-    const nm = document.createElement('span'); nm.textContent = last.name;
-    v.append(dot, nm); box.append(k, v);
-    const idx = active().findIndex(x => x.name === last.name);
-    if (idx >= 0) cells().forEach((c, i) => c.classList.add(i === idx ? 'won' : 'lost'));
+// ---- résultat : l'écran entier prend la couleur de la personne tirée, ou se partage entre les équipes
+function openFlood(last, from, left) {
+  const f = $('rFlood'), box = $('rFloodIn'), solo = last.type === 'solo'; let color = '#03211e';
+  box.innerHTML = ''; f.dataset.type = last.type; f.hidden = false;
+  $('rAgain').textContent = solo ? 'Relancer' : 'Refaire';
+  $('rClose').textContent = solo ? 'Voir la liste' : 'Fermer';
+  if (solo) {
+    const p = st.players.find(x => x.name === last.name), q = from ? from.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+    color = p ? colorOf(p) : '#ffd21f';
+    f.style.setProperty('--wc', color); f.style.setProperty('--x', q.left + q.width / 2 + 'px'); f.style.setProperty('--y', q.top + q.height / 2 + 'px');
+    const b = document.createElement('b'); b.textContent = last.name; b.style.setProperty('--s', fit(last.name, innerWidth - 40, innerHeight * .34, 30) + 'px'); box.append(b);
+    if (left >= 0) { const s = document.createElement('p'); s.textContent = left ? 'Sort du tirage. Il reste ' + left + (left > 1 ? ' personnes.' : ' personne.') : 'Sort du tirage. Tout le monde est passé.'; box.append(s); }
   } else {
-    const k = document.createElement('div'); k.className = 'r-k'; k.textContent = last.teams.length + ' équipes';
-    const grid = document.createElement('div'); grid.className = 'r-teams';
+    const n = last.teams.length; f.style.setProperty('--n', n); f.style.setProperty('--tc', n > 4 ? 2 : 1);
     last.teams.forEach((team, i) => {
-      const c = document.createElement('div'); c.className = 'r-team'; c.style.setProperty('--tc', TEAM[i % TEAM.length]);
-      const h = document.createElement('b'); h.textContent = 'Équipe ' + (i + 1);
-      const ul = document.createElement('ul');
-      team.forEach(name => { const li = document.createElement('li'); li.textContent = name; ul.appendChild(li); });
-      c.append(h, ul); grid.appendChild(c);
+      const d = document.createElement('div'), h = document.createElement('small'), l = document.createElement('span'); d.className = 'r-band';
+      d.style.setProperty('--c', TEAM[i % 8]); d.style.setProperty('--i', i); h.textContent = TEAM_N[i % 8];
+      team.forEach(name => { const e = document.createElement('em'); e.textContent = name; l.append(e); });
+      d.append(h, l); box.append(d);
     });
-    box.append(k, grid);
-    const list = active();
-    last.teams.forEach((team, ti) => team.forEach(name => {
-      const idx = list.findIndex(x => x.name === name);
-      if (idx >= 0) { const c = cells()[idx]; c.style.setProperty('--t', TEAM[ti % TEAM.length]); c.dataset.team = ti + 1; c.style.transitionDelay = (idx * 45) + 'ms'; }
-    }));
+    for (let s = 46; s >= 12; s -= 2) { box.style.setProperty('--s', s + 'px'); if ([...box.children].every(d => d.scrollHeight <= d.clientHeight && d.scrollWidth <= d.clientWidth)) break; }
   }
-  wrap.classList.add('open');
+  if (onTabNow('roue')) document.querySelector('meta[name=theme-color]').content = color;
 }
+function closeFlood() { $('rFlood').hidden = true; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--fond').trim(); }
 
-// ---- liste des joueurs
 function renderPlayers() {
-  const chips = $('rChips'); chips.innerHTML = '';
-  st.players.forEach(p => {
-    const c = document.createElement('div'); c.className = 'r-chip' + (p.out ? ' out' : '');
-    const name = document.createElement('button'); name.className = 'r-chip-n';
-    const av = document.createElement('i'); av.textContent = initial(p.name); av.style.setProperty('--cc', colorOf(p));
-    const nm = document.createElement('span'); nm.textContent = p.name;
-    name.append(av, nm);
-    name.title = p.out ? 'Remettre dans le tirage' : 'Sortir du tirage';
-    name.onclick = () => { if (running) return; commit({ t: 'out', name: p.name, v: !p.out }); };
-    const x = document.createElement('button'); x.className = 'r-chip-x'; x.setAttribute('aria-label', 'Supprimer ' + p.name); x.textContent = '×';
-    x.onclick = () => { if (running) return; commit({ t: 'del', name: p.name }); };
-    c.append(name, x); chips.appendChild(c);
-  });
-  const n = active().length;
-  $('rCount').textContent = st.players.length === n ? n : n + ' / ' + st.players.length;
-  $('rBack').style.visibility = st.players.some(p => p.out) ? 'visible' : 'hidden';
-  $('rClear').style.display = st.players.length ? '' : 'none';
+  const l = st.last, edit = $('mod-roue').classList.contains('edit') && st.players.length > 0;
+  $('mod-roue').classList.toggle('edit', edit);
+  $('rLast').textContent = edit || !l || (l.type === 'solo') !== (st.mode === 'solo') ? '' : 'Revoir ' + (l.type === 'solo' ? l.name : 'les équipes');
+  $('rBack').style.display = !edit && st.players.some(p => p.out) ? '' : 'none';
+  $('rClear').style.display = edit ? '' : 'none';
+  $('rEdit').style.display = st.players.length ? '' : 'none'; $('rEdit').textContent = edit ? 'Terminé' : 'Modifier';
 }
 
 function renderControls() {
@@ -241,10 +208,10 @@ function renderControls() {
   const n = active().length;
   const shown = Math.max(2, Math.min(st.teams, Math.max(2, n), 8));
   $('rTeamN').textContent = shown;
-  $('rSpin').textContent = running ? 'Tirage…' : st.mode === 'solo' ? 'Lancer le tirage' : 'Former les équipes';
-  $('rSpin').disabled = running || (st.mode === 'solo' ? n < 1 : n < 2);
+  $('rSpin').textContent = n < 2 ? 'Il faut au moins 2 prénoms' : st.mode === 'solo' ? 'Tirer une personne' : 'Former les équipes';
+  $('rSpin').disabled = running || n < 2;
 }
-function renderAll() { if (!running) { drawGrid(); showResult(); } renderPlayers(); renderControls(); }
+function renderAll() { if (!running) drawGrid(); renderPlayers(); renderControls(); }
 
 // ---- actions
 $('rAdd').onsubmit = e => {
@@ -278,9 +245,14 @@ $('rSpin').onclick = () => {
   }
   if (!send(op, { k: 'draw', seq })) return;
   buzz(10);
-  playDraw(seq, op.last);
+  playDraw(seq, op);
 };
+$('rEdit').onclick = () => { $('mod-roue').classList.toggle('edit'); renderAll(); };
+$('rLast').onclick = () => { if (st.last && !running) openFlood(st.last, $('rLast'), -1); };
+$('rAgain').onclick = () => { closeFlood(); $('rSpin').click(); };
+$('rClose').onclick = closeFlood;
 
 setSync('wait');
 renderAll();
+if (document.fonts) document.fonts.load('400 20px "Lilita One"').then(() => { if (!running) drawGrid(); }).catch(() => {});
 })();
