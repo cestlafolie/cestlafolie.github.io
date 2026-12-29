@@ -297,8 +297,8 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 .an-tile-mix{grid-column:1/-1;background:var(--fe);color:var(--fx);box-shadow:inset 0 -6px 0 var(--bord)}.an-tile-mix .an-tile-n{font-size:1.6rem}
 .an-top{display:flex;align-items:center;gap:12px;margin-bottom:14px;font:400 1.15rem var(--ft)}
 .an-x{width:44px;height:44px;flex:none;border-radius:14px;background:var(--voile);font:800 1.6rem/1 var(--fc)}
-.an-bar{flex:1;height:14px;border-radius:10px;background:var(--voile);overflow:hidden}.an-bar i{display:block;height:100%;border-radius:10px;background:var(--jaune);transition:width .4s var(--ease)}
-.anime:has(.an-q)[data-sub="quiz"] .an-subs{display:none}
+.an-cases{flex:1;display:flex;gap:3px}.an-cases i{flex:1;height:16px;background:var(--voile)}
+.anime:has(.an-q,.an-score)[data-sub="quiz"] .an-subs{display:none}
 .an-question{display:grid;align-content:center;min-height:138px;margin-bottom:14px;font:900 clamp(1.3rem,6vw,1.6rem)/1.22 var(--fc)}
 .an-opts{display:grid;gap:11px}
 .an-opt{min-height:64px;padding:10px 16px 15px;border-radius:18px;background:var(--fe);color:var(--fx);box-shadow:inset 0 -5px 0 var(--bord);text-align:left;font-weight:800;font-size:1.1rem;line-height:1.2;transition:transform .1s}
@@ -412,7 +412,6 @@ body:has(#mod-quiz.active .qz-top) .top-title{visibility:hidden}
 :root[data-tab="lg"] :is(.lg-mode b,.lg-top b){font-size:1.75rem}:root[data-tab="lg"] :is(.lg-rules summary,.lg-add button,.lg-do,.lg-code button){font-size:1.35rem}
 :root[data-tab="anime"] :is(.top-title,.mw-go,.an-next,.an-big,.an-tile-n,.mw-kicker,.an-k,.mw-h){font-size:1.5rem}:root[data-tab="anime"] :is(.an-sub,.mw-label,.mw-rules summary,.mw-add button){font-size:1.3rem}
 :root[data-tab="anime"] .an-tile-mix .an-tile-n,:root[data-tab="anime"] .mw-card b{font-size:1.8rem}
-:root[data-tab="anime"] .an-tile:not(.an-tile-mix){box-shadow:var(--creux),0 0 0 3px #fff}
 
 /* ===== Écrans courts (passer le téléphone, voir sa carte, rôle révélé) : carte au milieu, bouton en bas ===== */
 #mwView:has(>:is(.mw-pass:not(.mw-wait),.mw-word,.mw-reveal)),#anUc:has(>:is(.mw-pass:not(.mw-wait),.mw-word,.mw-reveal)),#lgView:has(>:is(.lg-pass,.lg-card)){display:flex;flex-direction:column;min-height:calc(100dvh - 104px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
@@ -686,14 +685,40 @@ body[data-tab="vote"] .live.on+.admin-link{display:block}
 :root[data-tab="anime"] .an-opt.bad i::before{content:"×";color:#cf2a35;font:900 2rem/.8 var(--fc)}
 :root[data-tab="anime"] .an-opt:disabled:not(.good):not(.bad){background:#b0212c;color:#fff;border-color:transparent}
 :root[data-tab="anime"] .an-opt:disabled:not(.good):not(.bad) i{background:rgba(0,0,0,.22);color:#fff}
+/* les dix cases de la partie : blanche = juste, noire = ratée, jaune = en cours */
+:root[data-tab="anime"] .an-cases i{height:20px;border:2px solid transparent;transform:skewX(-9deg)}
+:root[data-tab="anime"] .an-cases i:is(.ok,.ko,.on){border-color:var(--encre)}
+.an-cases .ok{background:#fff!important}.an-cases .ko{background:var(--encre,#1a070b)!important}.an-cases .on{background:var(--jaune)!important}
+:root[data-tab="anime"] .an-top>span{min-width:46px;text-align:right;white-space:nowrap}
+.an-dit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.an-q [tabindex="-1"],.an-score [tabindex="-1"]{outline:0}
+/* juste : le bouton se remplit, puis la suite arrive seule */
+.an-next.auto{position:relative;overflow:hidden;z-index:0}
+.an-next.auto::before{content:"";position:absolute;z-index:-1;inset:0;background:#fff;transform-origin:0;animation:anrempli 1.5s linear both}
+@keyframes anrempli{from{transform:scaleX(0)}}
 /* 4. l'onomatopée : DON (juste) / GAAN (raté), seule image forte de l'écran */
-:root[data-tab="anime"] .an-q:has(.good) .an-k::after{content:"";position:absolute;right:-7px;top:-19px;width:176px;height:88px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -14 256 126' preserveAspectRatio='xMaxYMid'%3E%3Cg fill='%231a070b' stroke='%23fff' stroke-width='11' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M30 6l20-4-3 34 40 20-9 17-32-17-4 44-17 2z'/%3E%3Cpath d='M64 10l11-6 9 17-11 5zM85 3l11-6 9 17-11 5z'/%3E%3Cpath d='M116 22l12-13 28 20-11 15zM112 86c44-8 66-32 78-68l15 9c-12 44-40 70-88 78z'/%3E%3Cpath d='M218 2l24-5-9 70h-9zM216 80l17-2v19l-17 2z'/%3E%3C/g%3E%3C/svg%3E") 100% 50%/contain no-repeat;transform:rotate(-5deg);animation:don .22s cubic-bezier(.2,1.6,.4,1)}
+:root[data-tab="anime"] .an-q:has(.good) .an-k::after,:root[data-tab="anime"] .an-rec .an-k::after{content:"";position:absolute;right:-7px;top:-19px;width:176px;height:88px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -14 256 126' preserveAspectRatio='xMaxYMid'%3E%3Cg fill='%231a070b' stroke='%23fff' stroke-width='11' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M30 6l20-4-3 34 40 20-9 17-32-17-4 44-17 2z'/%3E%3Cpath d='M64 10l11-6 9 17-11 5zM85 3l11-6 9 17-11 5z'/%3E%3Cpath d='M116 22l12-13 28 20-11 15zM112 86c44-8 66-32 78-68l15 9c-12 44-40 70-88 78z'/%3E%3Cpath d='M218 2l24-5-9 70h-9zM216 80l17-2v19l-17 2z'/%3E%3C/g%3E%3C/svg%3E") 100% 50%/contain no-repeat;transform:rotate(-5deg);animation:don .22s cubic-bezier(.2,1.6,.4,1)}
 :root[data-tab="anime"] .an-q:has(.bad) .an-k::after{width:196px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -16 308 128' preserveAspectRatio='xMaxYMid'%3E%3Cg fill='%231a070b' stroke='%23fff' stroke-width='11' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M4 28l30-2 2-24 17-2-1 25 32-2-7 70-26-3 1-15 11 2 4-40-17 1C48 66 38 86 14 102L2 90c20-12 29-28 31-48L5 44z'/%3E%3Cpath d='M88 4l10-5 8 16-10 5zM107-2l10-5 8 16-10 5z'/%3E%3Cpath d='M108 46l82-8-2 20-76 6z'/%3E%3Cpath d='M206 22l12-13 28 20-11 15zM202 86c44-8 66-32 78-68l15 9c-12 44-40 70-88 78z'/%3E%3C/g%3E%3C/svg%3E")}
 @keyframes don{from{transform:rotate(-5deg) scale(2.1);opacity:0}}
 
 /* 5. score */
-:root[data-tab="anime"] .an-score{padding:0 0 22px;background:#fff;color:var(--encre);overflow:hidden}
-:root[data-tab="anime"] .an-score .an-k{display:flex;align-items:flex-end;height:120px;margin:0 0 14px;border-bottom:3px solid var(--encre);background:var(--mo)}
+:root[data-tab="anime"] .an-score{margin-top:0;padding:0 0 18px;background:#fff;color:var(--encre)}
+:root[data-tab="anime"] .an-score h3{font:400 2.1rem/1.1 var(--ft);letter-spacing:.02em}
+:root[data-tab="anime"] .an-score>.an-cases{margin:10px 18px 14px}:root[data-tab="anime"] .an-score>.an-cases i{height:24px;border-color:var(--encre)}
+:root[data-tab="anime"] .an-score .an-ligne{width:max-content;max-width:calc(100% - 28px);margin:10px auto 0;padding:4px 14px 2px;border:3px solid var(--encre);font:400 1.15rem/1.2 var(--ft)}
+:root[data-tab="anime"] .an-rec .an-ligne{background:#ffd21f}
+:root[data-tab="anime"] .an-passe .an-k{border-width:0 0 3px;border-bottom:3px solid var(--encre)}
+:root[data-tab="anime"] .an-passe p:last-child{max-width:270px;margin:6px auto 0;line-height:1.35}
+/* le défi : une ligne par personne, la meilleure en négatif */
+.an-duel{margin:14px 14px 0;padding:0;list-style:none;text-align:left}
+.an-duel li{display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:0 14px;border-top:3px solid var(--encre);font-weight:800;font-size:1.15rem}
+:root[data-tab="anime"] .an-duel b{font-size:2rem}:root[data-tab="anime"] .an-duel b small{font-size:1.15rem}
+.an-duel .top{background:var(--encre);color:#fff}
+/* second bouton, les erreurs */
+:root[data-tab="anime"] .an-clair{margin-top:10px;background:#fff;color:var(--encre);box-shadow:inset 0 -6px 0 var(--bord)}
+.an-clair small{display:block;margin-top:2px;font:800 .98rem/1.2 var(--fc);letter-spacing:0;color:var(--fs)}
+.an-rates p{padding-top:12px;border-top:2px solid var(--bord)}.an-rates b{color:#0f7a45;font-size:1.1rem}
+:root[data-tab="anime"] .an-score .an-k{position:relative;display:flex;align-items:flex-end;height:104px;margin:0 0 14px;border-bottom:3px solid var(--encre);background:var(--mo)}
 
 /* 6. carte du personnage : la photo remplit la case */
 :root[data-tab="anime"] .mw-word{overflow:hidden;padding:0 0 18px}
@@ -704,7 +729,13 @@ body[data-tab="vote"] .live.on+.admin-link{display:block}
 :root[data-tab="anime"] .an-avatar:not(.an-photo) i{display:none}
 :root[data-tab="anime"] :is(.an-avatar em,.an-k span){max-width:none;padding:5px 12px 3px;background:#fff;border:solid var(--encre);border-width:3px 3px 0 0;color:var(--encre);font:400 1.2rem/1.05 var(--ft);letter-spacing:.02em}
 :root[data-tab="anime"] .mw-word>span{display:none}
-:root[data-tab="anime"] .mw-word>em{margin-top:8px}
+:root[data-tab="anime"] .mw-kicker:has(+.mw-h){margin-bottom:2px;font-size:1.05rem}
+:root[data-tab="anime"] #anUc .mw-lead{text-wrap:balance}
+:root[data-tab="anime"] .mw-word>em{margin-top:8px;padding:0 16px;text-wrap:balance}
+:root[data-tab="anime"] .mw-word>.mw-desc{padding:0 12px;text-wrap:balance}
+/* sur la carte secrète, pas de visage : on croirait que c’est celui du personnage */
+.mw-word [style*="--ac:#2ec27e"]{--mo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 118' preserveAspectRatio='xMidYMid slice'%3E%3Cpath fill='%231f63c4' d='M0 0h160v118H0z'/%3E%3Cg fill='%23ffd21f' stroke='%231a070b' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M78 124C74 74 54 30 14 10c14 18 26 52 34 114z'/%3E%3Cpath d='M82 124c4-50 24-94 64-114-14 18-26 52-34 114z'/%3E%3C/g%3E%3C/svg%3E") 50%/cover}
+.mw-word [style*="--ac:#e9b949"]{--mo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 118' preserveAspectRatio='xMidYMid slice'%3E%3Cpath fill='%23ffcb1f' d='M0 0h160v118H0z'/%3E%3Cpath fill='%23fff' stroke='%231a070b' stroke-width='5' stroke-linejoin='round' stroke-linecap='round' d='M-6-6h172v44c-24 4-46 0-60-14L80 40 54 24C40 38 18 42-6 38z'/%3E%3Cpath fill='none' stroke='%231a070b' stroke-width='5' stroke-linejoin='round' stroke-linecap='round' d='M80 40v84M72 54h16M72 68h16M72 82h16M72 96h16M72 110h16'/%3E%3Cg fill='%23ffcb1f' stroke='%231a070b' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'%3E%3Ccircle cx='34' cy='30' r='11'/%3E%3Ccircle cx='126' cy='30' r='11'/%3E%3C/g%3E%3C/svg%3E") 50%/cover}
 /* 7. rôles : l'intrus en négatif, le Mister White en page vide */
 :root[data-tab="anime"] :is(.mw-reveal,.mw-end){border-radius:3px}
 :root[data-tab="anime"] :is(.mw-under,.mw-end-intrus){background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 330' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M468 206L404 201 468 216zM466 229L398 217 465 237zM463 247L379 230 460 266zM459 273L372 242 457 281zM451 302L350 257 446 320zM441 333L391 304 439 340zM434 351L335 281 432 356zM426 369L372 333 419 385zM410 400L360 360 400 416zM395 425L351 375 391 430zM373 453L323 380 370 456zM359 469L298 371 353 475zM345 482L288 375 342 485zM333 493L272 374 321 503zM299 517L259 404 294 520zM273 531L240 420 261 536zM260 536L231 419 251 539zM226 546L209 424 220 547zM192 551L187 431 188 551zM165 551L167 399 153 549zM149 549L154 471 145 548zM136 547L140 467 124 544zM114 541L124 467 108 539zM89 532L109 440 83 529zM71 523L113 379 65 520zM48 509L78 415 35 500zM14 482L71 370 11 479zM0 468L31 404 -11 456zM-18 447L41 358 -23 441zM-32 429L41 329 -41 415zM-52 396L-3 340 -59 383zM-69 363L11 293 -75 350zM-79 339L-20 295 -83 330zM-85 322L-23 282 -87 315zM-92 300L14 245 -93 294zM-99 271L-47 247 -101 261zM-106 233L-8 203 -108 214zM-108 209L-24 194 -109 203zM-110 174L-9 167 -110 163zM-110 147L-36 147 -109 133zM-107 110L-33 118 -105 93zM-105 92L-8 111 -102 74zM-98 56L-30 78 -96 46zM-93 35L2 77 -91 27zM-89 21L-13 54 -84 4zM-80 -6L-30 22 -77 -15zM-69 -34L-11 8 -65 -41zM-56 -59L36 20 -47 -75zM-42 -84L10 -35 -33 -97zM-15 -120L51 -26 -12 -124zM-5 -132L32 -77 -1 -137zM11 -149L69 -52 23 -160zM41 -174L91 -59 49 -179zM65 -190L113 -58 79 -197zM91 -202L126 -74 101 -207zM113 -211L139 -77 118 -212zM127 -215L145 -117 138 -217zM147 -219L159 -92 150 -219zM173 -221L177 -93 179 -221zM186 -221L189 -112 199 -220zM202 -220L197 -99 207 -219zM224 -217L210 -71 235 -214zM238 -213L224 -94 250 -210zM258 -207L246 -133 265 -204zM274 -200L247 -81 284 -195zM293 -191L277 -122 305 -183zM314 -177L284 -93 319 -174zM329 -166L300 -97 332 -164zM343 -154L296 -51 354 -144zM371 -126L303 -17 377 -118zM379 -116L329 -39 386 -107zM403 -81L345 -14 406 -77zM414 -63L330 24 420 -52zM424 -43L377 3 430 -32zM432 -27L376 21 436 -16zM448 16L349 74 450 24zM458 53L377 93 462 72zM461 70L373 106 464 88zM468 115L404 132 469 129zM469 134L368 150 470 151zM470 161L406 169 470 179z'/%3E%3C/svg%3E") 50%/100% 100% var(--encre);border-color:#fff}
@@ -713,7 +744,7 @@ body[data-tab="vote"] .live.on+.admin-link{display:block}
 :root[data-tab="anime"] :is(.mw-word.mw-white,.mw-reveal,.mw-end)>:is(span,em,b){position:relative}
 :root[data-tab="anime"] .mw-word.mw-white>span{display:block}
 @media(max-height:700px){:root[data-tab="anime"] .an-q .an-k{height:66px}:root[data-tab="anime"] .an-question{min-height:104px}}
-@media(max-height:600px){:root[data-tab="anime"] .an-q .an-k{height:54px}:root[data-tab="anime"] .an-question{min-height:88px;margin-bottom:9px;font-size:1.2rem}:root[data-tab="anime"] .an-opts{gap:7px}:root[data-tab="anime"] .an-opt{min-height:54px;padding:5px 12px}:root[data-tab="anime"] .an-q .an-k::after{width:148px!important;height:64px!important;top:-14px!important}:root[data-tab="anime"] .an-next{min-height:54px;margin-top:9px;padding:6px 16px 11px}}
+@media(max-height:600px){:root[data-tab="anime"] .an-q .an-k{height:54px}:root[data-tab="anime"] .an-score .an-k{height:72px}:root[data-tab="anime"] :is(.an-score h3 b,.an-passe>b){font-size:4rem}:root[data-tab="anime"] .an-question{min-height:88px;margin-bottom:9px;font-size:1.2rem}:root[data-tab="anime"] .an-opts{gap:7px}:root[data-tab="anime"] .an-opt{min-height:54px;padding:5px 12px}:root[data-tab="anime"] .an-q .an-k::after{width:148px!important;height:64px!important;top:-14px!important}:root[data-tab="anime"] .an-next{min-height:54px;margin-top:9px;padding:6px 16px 11px}}
 
 /* ===== Le Grand Quiz : l’écran est le chrono ===== */
 /* L'écran est le chrono */
@@ -873,7 +904,7 @@ body[data-tab="vote"] .live.on+.admin-link{display:block}
 /* Anime : toutes les cartes secrètes ont le même format, personne ne repère Mister White de loin */
 :root[data-tab="anime"] .mw-word .an-avatar,:root[data-tab="anime"] .mw-word .an-avatar:not(.an-photo){aspect-ratio:1/.74}
 :root[data-tab="anime"] .mw-word.mw-white{padding:0 0 18px;background:#fff}
-:root[data-tab="anime"] .mw-word .an-white{display:flex;align-items:flex-end;justify-content:center;background:var(--encre)}
+:root[data-tab="anime"] .mw-word .an-white{display:flex;align-items:flex-end;justify-content:center;background:var(--encre);overflow:hidden}
 :root[data-tab="anime"] .mw-word .an-white img{width:auto;height:112%;margin-bottom:-14%;object-fit:contain}
 :root[data-tab="anime"] .mw-word.mw-white>span{display:none}
 

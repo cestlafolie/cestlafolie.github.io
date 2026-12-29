@@ -538,7 +538,7 @@ const root = $('mod-anime');
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 function sub(name) {
   root.dataset.sub = name;
-  root.querySelectorAll('.an-sub').forEach(b => b.classList.toggle('on', b.dataset.sub === name));
+  root.querySelectorAll('.an-sub').forEach(b => { b.classList.toggle('on', b.dataset.sub === name); b.setAttribute('aria-pressed', b.dataset.sub === name); });
   store.set('anime_sub', name);
 }
 root.querySelectorAll('.an-sub').forEach(b => b.onclick = () => sub(b.dataset.sub));
@@ -550,7 +550,7 @@ createUndercover({
   root: $('anUc'), key: 'an', tab: 'anime', salt: 'k3v8p1', name: 'Undercover Anime', pairs: ANIME_PAIRS, maxWeight: 30,
   wordLabel: 'Ton personnage',
   about: w => INFOS[w] || '',
-  hero: `<div class="mw-hero an-hero"><h2 class="mw-title">Under<span>cover</span></h2><p class="mw-lead">Tout le monde a le même personnage d’anime… sauf l’intrus, qui en a un proche.</p></div>`,
+  hero: `<div class="mw-hero an-hero"><h2 class="mw-title">Under<span>cover</span></h2><p class="mw-lead">Tout le monde a le même personnage. Sauf l’intrus, qui en a un proche.</p></div>`,
   picture: w => {
     if (w === null) return '<div class="an-avatar an-white"><img src="img/role-white.svg" alt=""></div>';   // même format que les autres cartes : de loin, rien ne la distingue
     const a = animeOf(w);
@@ -567,58 +567,96 @@ let Q = null;
 const best = () => store.get('anime_best', {});
 
 const MIX = 'Mélange', MIX_COLOR = '#4a4466', PER_GAME = 10;
-const total = Object.values(QUIZ).reduce((t, l) => t + l.length, 0);
+const esp = t => esc(t).replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+let avance = 0;
 // quiz en cours, gardé si le téléphone recharge la page (verrouillage long, Safari quitté)
 const keepQuiz = () => store.set('anime_quiz', Q && Object.assign({ at: Date.now() }, Q));
+const stopAvance = () => { clearTimeout(avance); avance = 0; QV.querySelector('.an-next.auto')?.classList.remove('auto'); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopAvance(); });
 function quizHome() {
-  Q = null; keepQuiz();
+  stopAvance(); Q = null; keepQuiz();
   const b = best();
-  const tile = (a, ac, sub) => `
-    <button class="an-tile${a === MIX ? ' an-tile-mix' : ''}" data-anime="${esc(a)}" style="--ac:${ac};--fs:${a.length > 16 ? .78 : a.length > 12 ? .86 : .98}rem">
+  const tile = (a, ac) => `
+    <button class="an-tile${a === MIX ? ' an-tile-mix' : ''}" data-anime="${esc(a)}" style="--ac:${ac}"${b[a] != null ? ` aria-label="${esc(a)}, record ${b[a]} sur ${PER_GAME}"` : ''}>
       <span class="an-tile-n">${esc(a)}</span>
       <span class="an-tile-s">${b[a] != null ? b[a] + '/' + PER_GAME : ''}</span>
     </button>`;
-  QV.innerHTML = `<div class="an-grid">${tile(MIX, MIX_COLOR, 'Tous les animes, ' + total + ' questions')}${Object.keys(QUIZ).map(a => tile(a, COLORS[a], QUIZ[a].length + ' q.')).join('')}</div>`;
+  QV.innerHTML = `<div class="an-grid">${tile(MIX, MIX_COLOR)}${Object.keys(QUIZ).map(a => tile(a, COLORS[a])).join('')}</div>`;
 }
-// 10 questions par partie, en priorité celles qu'on n'a pas vues depuis longtemps
+// 10 questions par partie : d'abord celles qu'on n'a pas vues depuis longtemps, posées de la plus facile à la plus dure
 function start(anime) {
   const pool = anime === MIX ? Object.keys(QUIZ).flatMap(a => QUIZ[a].map(x => [x, a])) : QUIZ[anime].map(x => [x, anime]);
   const seen = store.get('anime_seen', {});
-  const picked = shuffle(pool).sort((x, y) => (seen[x[0][0]] || 0) - (seen[y[0][0]] || 0)).slice(0, PER_GAME);
+  const picked = shuffle(pool).sort((x, y) => (seen[x[0][0]] || 0) - (seen[y[0][0]] || 0)).slice(0, PER_GAME).sort((x, y) => (x[0][2] || 2) - (y[0][2] || 2));
   const now = Date.now(); picked.forEach(x => seen[x[0][0]] = now); store.set('anime_seen', seen);
-  Q = { anime, qs: shuffle(picked).map(([[q, opts], a]) => ({ q, a, good: opts[0], opts: shuffle(opts) })), i: 0, score: 0, picked: null };
+  Q = { anime, qs: picked.map(([[q, opts], a]) => ({ q, a, good: opts[0], opts: shuffle(opts) })), i: 0, score: 0, picked: null, log: [] };
   question();
+}
+// défi : les mêmes questions pour la personne suivante ; Q.duel = scores déjà faits, dans l'ordre
+function defier() {
+  Q = { anime: Q.anime, qs: Q.qs.map(x => ({ ...x, opts: shuffle(x.opts) })), i: 0, score: 0, picked: null, log: [], duel: [...(Q.duel || []), Q.score], wait: true };
+  passe();
+}
+const cases = () => `<div class="an-cases" role="img" aria-label="Question ${Math.min(Q.i + 1, Q.qs.length)} sur ${Q.qs.length}, ${Q.score} juste${Q.score > 1 ? 's' : ''}">${Q.qs.map((_, j) => `<i class="${Q.log[j] === undefined ? (j === Q.i ? 'on' : '') : Q.log[j] === Q.qs[j].good ? 'ok' : 'ko'}"></i>`).join('')}</div>`;
+const haut = droite => `<div class="an-top"><button class="an-x" data-q="quit" aria-label="Quitter le quiz">×</button>${cases()}<span>${droite}</span></div>`;
+const suite = () => Q.duel ? Math.max(...Q.duel) + ' à battre' : Q.i + 1 + '/' + Q.qs.length;
+const poser = html => { QV.innerHTML = html; scrollTo(0, 0); QV.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true }); };
+function passe() {
+  keepQuiz();
+  const n = Q.duel.length + 1;
+  poser(`<div class="an-q" style="--ac:${COLORS[Q.anime] || MIX_COLOR}">${haut('')}
+    <div class="an-score an-passe"><p class="an-k"><span>${esc(Q.anime)}</span></p><h3 tabindex="-1">Passe le téléphone</h3><b>${Math.max(...Q.duel)}<small>/${Q.qs.length}</small></b><p>C’est le score à battre, avec les mêmes questions.</p></div>
+    <button class="an-big" data-q="go">Joueur ${n}, à toi</button></div>`);
 }
 function question() {
   const it = Q.qs[Q.i], ac = COLORS[it.a];
   keepQuiz();
-  QV.innerHTML = `<div class="an-q" style="--ac:${ac}">
-    <div class="an-top"><button class="an-x" data-q="quit" aria-label="Quitter">×</button><div class="an-bar"><i style="width:${(Q.i + 1) / Q.qs.length * 100}%"></i></div><span>${Q.i + 1}/${Q.qs.length}</span></div>
+  poser(`<div class="an-q" style="--ac:${ac}">
+    ${haut(suite())}
     <p class="an-k"><span>${esc(it.a)}</span></p>
-    <h3 class="an-question">${esc(it.q).replace(/ ([?!:;»])/g,'\u00a0$1')}</h3>
-    <div class="an-opts">${it.opts.map((o, k) => `<button class="an-opt" data-q="pick" data-k="${k}"><i>${'ABCD'[k]}</i><span>${esc(o)}</span></button>`).join('')}</div>
-    <button class="an-next" data-q="next" hidden>${Q.i + 1 < Q.qs.length ? 'Question suivante' : 'Voir mon score'}</button></div>`;
+    <h3 class="an-question" tabindex="-1">${esp(it.q)}</h3>
+    <div class="an-opts">${it.opts.map((o, k) => `<button class="an-opt" data-q="pick" data-k="${k}"><i aria-hidden="true">${'ABCD'[k]}</i><span>${esc(o)}</span></button>`).join('')}</div>
+    <p class="an-dit" role="status"></p>
+    <button class="an-next" data-q="next" hidden>${Q.i + 1 < Q.qs.length ? 'Question suivante' : 'Voir ' + (Q.duel ? 'qui gagne' : 'mon score')}</button></div>`);
 }
 function pick(k) {
   if (Q.picked !== null) return;
-  const it = Q.qs[Q.i]; Q.picked = k;
-  const ok = it.opts[k] === it.good; if (ok) Q.score++;
+  const it = Q.qs[Q.i], ok = it.opts[k] === it.good; Q.picked = k; Q.log[Q.i] = it.opts[k]; if (ok) Q.score++;
   keepQuiz(); showPick(k);
   buzz(ok ? 12 : [30, 40, 30]);
+  // juste : la question suivante arrive seule ; raté : on laisse le temps de lire la bonne réponse. La dernière attend toujours.
+  if (ok && Q.i + 1 < Q.qs.length) { QV.querySelector('.an-next').classList.add('auto'); avance = setTimeout(next, 1500); }
 }
 function showPick(k) {
   const it = Q.qs[Q.i];
   QV.querySelectorAll('.an-opt').forEach((b, j) => { b.disabled = true; if (it.opts[j] === it.good) b.classList.add('good'); else if (j === k) b.classList.add('bad'); });
+  QV.querySelector('.an-cases').outerHTML = cases();
+  QV.querySelector('.an-dit').textContent = it.opts[k] === it.good ? 'Juste' : 'Raté. La bonne réponse : ' + it.good;
   QV.querySelector('.an-next').hidden = false;
 }
 function next() {
-  Q.i++; Q.picked = null;
+  if (Q.picked === null) return;
+  stopAvance(); Q.i++; Q.picked = null;
   if (Q.i < Q.qs.length) return question();
-  const b = best(); if (b[Q.anime] == null || Q.score > b[Q.anime]) { b[Q.anime] = Q.score; store.set('anime_best', b); }
   store.set('anime_quiz', null);
-  const s = Q.score, n = Q.qs.length, r = s / n, msg = s === n ? 'Parfait, tu es un vrai otaku !' : r >= .8 ? 'Excellent !' : r >= .5 ? 'Pas mal du tout.' : 'Il va falloir revoir quelques épisodes…';
-  QV.innerHTML = `<div class="an-score" style="--ac:${COLORS[Q.anime] || MIX_COLOR}"><p class="an-k"><span>${esc(Q.anime)}</span></p><b>${s}<small>/${n}</small></b><p>${msg}</p></div>
-    <button class="an-big" data-q="again">Rejouer</button><button class="an-link" data-q="home">Choisir un autre anime</button>`;
+  fin();
+}
+function fin() {
+  const s = Q.score, n = Q.qs.length, r = s / n, ac = COLORS[Q.anime] || MIX_COLOR, b = best(), av = b[Q.anime];
+  const rates = Q.qs.filter((x, j) => Q.log[j] !== undefined && Q.log[j] !== x.good);
+  const erreurs = rates.length ? `<details class="mw-rules an-rates"><summary>${rates.length > 1 ? 'Les ' + rates.length + ' erreurs' : 'L’erreur'}</summary>${rates.map(x => `<p>${esp(x.q)}<br><b>${esc(x.good)}</b></p>`).join('')}</details>` : '';
+  const tete = cls => `<div class="an-score ${cls}" style="--ac:${ac}"><p class="an-k"><span>${esc(Q.anime)}</span></p>`;
+  if (Q.duel) {   // un défi ne compte pas dans le record : les réponses ont pu être vues
+    const T = [...Q.duel, s], m = Math.max(...T), g = T.flatMap((x, j) => x === m ? [j + 1] : []);
+    return poser(`${tete(g.length === 1 ? 'an-rec' : '')}<h3 tabindex="-1">${g.length > 1 ? 'Égalité' : 'Joueur ' + g[0] + ' gagne'}</h3>
+      <ol class="an-duel">${T.map((x, j) => `<li class="${x === m ? 'top' : ''}"><span>Joueur ${j + 1}</span><b>${x}<small>/${n}</small></b></li>`).join('')}</ol></div>
+      <button class="an-big" data-q="duel">Au joueur ${T.length + 1}</button><button class="an-big an-clair" data-q="again">Nouvelles questions</button>${erreurs}<button class="an-link" data-q="home">Choisir un autre anime</button>`);
+  }
+  const rec = av == null || s > av; if (rec) { b[Q.anime] = s; store.set('anime_best', b); }
+  const msg = s === n ? 'Sans-faute, tu peux frimer.' : r >= .8 ? 'À un cheveu du sans-faute.' : r >= .5 ? 'Pas mal du tout.' : 'Il va falloir revoir quelques épisodes…';
+  const ligne = av == null ? 'Premier score, à toi de le battre' : rec ? `Nouveau record, l’ancien était ${av}` : s === av ? 'Record égalé' : `Ton record : ${av}/${n}`;
+  poser(`${tete(rec && av != null || s === n ? 'an-rec' : '')}<h3 tabindex="-1"><b>${s}<small>/${n}</small></b></h3>${cases()}<p>${msg}</p><p class="an-ligne">${s === n && !rec ? 'Encore un sans-faute' : ligne}</p></div>
+    <button class="an-big" data-q="again">Rejouer</button><button class="an-big an-clair" data-q="duel">Défier quelqu’un<small>Mêmes questions, passe le téléphone</small></button>${erreurs}<button class="an-link" data-q="home">Choisir un autre anime</button>`);
 }
 QV.addEventListener('click', e => {
   const t = e.target.closest('[data-anime],[data-q]'); if (!t) return;
@@ -627,11 +665,13 @@ QV.addEventListener('click', e => {
   if (a === 'pick') pick(+t.dataset.k);
   else if (a === 'next') next();
   else if (a === 'again') start(Q.anime);
-  else if (a === 'home' || a === 'quit') { Q = null; quizHome(); }
+  else if (a === 'duel') defier();
+  else if (a === 'go') { Q.wait = false; question(); }
+  else if (a === 'home' || a === 'quit') { const a = Q.anime; quizHome(); QV.querySelector(`[data-anime="${a}"]`)?.scrollIntoView({ block: a === MIX ? 'end' : 'center' }); }
 });
 {
   const q = store.get('anime_quiz', null);
-  if (q && Array.isArray(q.qs) && q.qs[q.i] && Date.now() - q.at < 3 * 3600e3) { const k = q.picked; Q = q; question(); if (k !== null) { Q.picked = k; showPick(k); } }
+  if (q && Array.isArray(q.qs) && q.qs[q.i] && Date.now() - q.at < 3 * 3600e3) { const k = q.picked; Q = q; Q.log = Q.log || []; Q.wait ? passe() : question(); if (k !== null) { Q.picked = k; showPick(k); } }
   else quizHome();
 }
 })();
