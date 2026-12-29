@@ -5,6 +5,8 @@
 //  - nombre de joueurs (admin) : combien de votes on attend
 //  - quand ce nombre est atteint : résultat affiché + nouveau vote ouvert automatiquement
 //  - dans un vote, seul le 1er vote de chaque personne compte
+//  - question (facultative) : n'importe qui l'écrit ou la corrige, jusqu'au premier bulletin. Un téléphone resté sur
+//    l'ancienne version ignore ce message et compte les mêmes voix
 // Les messages admin sont signés (ECDSA) ; la clé privée n'est déchiffrable qu'avec le mot de passe.
 (() => {
 const TOPIC = 'badgheure-vote-k7q2m9x4w8d1p5z3';
@@ -28,27 +30,30 @@ const me = (() => {
 
 // ---- calcul du résultat à partir de l'historique
 function tally() {
-  let max = 0, ballots = new Map(), last = null, rounds = 0;
-  const close = () => { let o = 0, n = 0; ballots.forEach(v => v === 'oui' ? o++ : n++); last = { oui: o, non: n }; rounds++; ballots = new Map(); };
+  let max = 0, ballots = new Map(), last = null, rounds = 0, q = '';
+  const close = () => { let o = 0, n = 0; ballots.forEach(v => v === 'oui' ? o++ : n++); last = { oui: o, non: n, q }; rounds++; ballots = new Map(); q = ''; };
   for (const e of timeline) {
-    if (e.k === 'reset') { ballots = new Map(); last = null; rounds = 0; }
+    if (e.k === 'reset') { ballots = new Map(); last = null; rounds = 0; q = ''; }
+    else if (e.k === 'q') { if (!ballots.size) q = e.q; }
     else if (e.k === 'players') { max = e.n; if (max && ballots.size >= max) close(); }
     else if (!ballots.has(e.u)) { ballots.set(e.u, e.v); if (max && ballots.size >= max) close(); }
   }
-  return { ballots, last, rounds, max };
+  return { ballots, last, rounds, max, q };
 }
 
 // ---- affichage
 function setLive(on, txt) { const el = $('voteLive'); el.classList.toggle('on', on); el.lastElementChild.textContent = txt; }
 
 function render() {
-  const { ballots, last, rounds, max } = tally();
+  const { ballots, last, rounds, max, q } = tally();
   // vote optimiste : affiché tout de suite, en attendant la confirmation du serveur
   if (pending && timeline.slice(pending.idx).some(e => e.u === me)) pending = null;
   const mine = ballots.has(me) || !!pending, tot = ballots.size + (pending && !ballots.has(me) ? 1 : 0), left = max - tot;
 
   // pendant le vote, on ne montre que le NOMBRE de bulletins : jamais la répartition, jamais son propre choix
   $('vRound').textContent = 'Manche ' + (rounds + 1);
+  const ask = $('vAsk'), free = !tot;   // la question se fige au premier bulletin
+  ask.textContent = q || (free ? 'Écrire la question' : 'Question posée à voix haute'); ask.className = 'v-ask ' + (q ? 'dite' + (q.length > 45 ? ' long' : '') : free ? 'vide' : 'orale'); ask.disabled = !free;
   $('vPrev').textContent = last ? 'Manche ' + rounds + ' : ' + (last.oui > last.non ? 'adopté' : 'rejeté') + ' ' + last.oui + ' à ' + last.non : '';
   $('vCount').textContent = tot;
   $('vOf').textContent = max ? 'sur ' + max : tot > 1 ? 'bulletins' : 'bulletin';
@@ -62,39 +67,48 @@ function render() {
   }
   $('mod-vote').classList.toggle('fait', mine);
   document.querySelectorAll('.vote-btn').forEach(b => { b.disabled = mine; if (mine) b.classList.remove('choisi'); });
-  $('voteMine').textContent = !mine ? (document.querySelector('.vote-btn.choisi') ? 'Glisse-le, ou touche-le encore' : 'Glisse ton bulletin dans l’urne')
-    : !max ? 'L’admin lancera le dépouillement' : left > 1 ? 'On attend encore ' + left + ' votes' : 'On attend le dernier vote';
+  const slow = pending && Date.now() - pending.at > 1500, alone = !mine && max > 1 && left === 1;
+  $('voteMine').textContent = !mine ? (document.querySelector('.vote-btn.choisi') ? 'Glisse-le, ou touche-le encore' : alone ? 'Il ne manque plus que ton bulletin' : 'Glisse ton bulletin dans l’urne')
+    : slow ? 'Envoi de ton bulletin…' : !max ? (adminKey ? 'Touche « admin » pour dépouiller' : 'L’admin lancera le dépouillement') : left > 1 ? 'On attend encore ' + left + ' votes' : 'On attend le dernier vote';
+  if (alone && live && !$('mod-vote').classList.contains('seul')) buzz([20, 60, 20]);
+  $('mod-vote').classList.toggle('seul', alone);
 
-  if (live && last && lastRounds !== null && rounds !== lastRounds) depouiller(last.oui, last.non, rounds);
+  if (live && last && lastRounds !== null && rounds !== lastRounds) depouiller(last, rounds);
   lastRounds = last ? rounds : 0;
+  $('aNote').textContent = max ? 'À ' + max + (max > 1 ? ' bulletins' : ' bulletin') + ', le résultat tombe tout seul.' : 'Sans nombre, c’est toi qui dépouilles.';
   const pl = $('votePlayers'); if (document.activeElement !== pl) pl.value = max || '';
 }
 
-// ---- dépouillement : un oui, un non, un oui… jusqu'à ce qu'un camp n'ait plus rien. Même ordre sur tous
-// les téléphones, et il ne dit rien de l'ordre des votes.
+// ---- dépouillement : un oui, un non, un oui… jusqu'à ce qu'un camp n'ait plus rien, avec un silence avant le bulletin
+// qui décide. Même ordre sur tous les téléphones, et il ne dit rien de l'ordre des votes.
 let depT = [];
-function depouiller(o, n, round) {
-  const d = $('vDep'), list = [], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function depouiller({ oui: o, non: n, q }, round, again) {   // again : on revoit un résultat déjà connu
+  const d = $('vDep'), list = [], calm = again || matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (let i = 0; i < Math.max(o, n); i++) { if (i < o) list.push('oui'); if (i < n) list.push('non'); }
+  let left = o > n ? Math.floor((o + n) / 2) + 1 : Math.ceil((o + n) / 2);
+  const key = list.findIndex(c => c === (o > n ? 'oui' : 'non') && !--left);
   depT.forEach(clearTimeout); depT = [];
-  const at = (ms, f) => depT.push(setTimeout(f, calm ? 0 : ms)), step = Math.min(300, 3300 / list.length);
-  d.className = 'dep'; d.style.setProperty('--h', `min(4.6dvh, ${34 / Math.max(o, n, 1)}dvh)`);
-  d.innerHTML = `<p class="dep-k">Manche ${round}</p><h2 class="dep-v">On dépouille</h2><p class="dep-s">&nbsp;</p>
+  if ($('vPose').open) $('vPose').close();
+  const at = (ms, f) => depT.push(setTimeout(f, calm ? 0 : ms)), step = Math.min(300, 3300 / list.length), hold = i => list.length > 1 && i >= key ? 700 : 0;
+  d.className = 'dep'; d.style.setProperty('--h', `min(7dvh, ${(q ? 30 : 34) / Math.max(o, n, 1)}dvh)`);
+  d.innerHTML = `<p class="dep-k">Manche ${round}</p><p class="dep-q"></p><div role="status"><h2 class="dep-v">On dépouille</h2><p class="dep-s">&nbsp;</p></div>
     <div class="dep-piles"><div data-c="oui"><b>0</b><span>Oui</span></div><div data-c="non"><b>0</b><span>Non</span></div></div>
-    <button class="dep-go">Passer à la manche ${round + 1}</button>`;
+    <button class="dep-go">${again ? 'Fermer' : 'Passer à la manche ' + (round + 1)}</button>`;
+  d.querySelector('.dep-q').textContent = q;
   d.hidden = false;
-  list.forEach((c, i) => at(750 + i * step, () => {
+  list.forEach((c, i) => at(750 + i * step + hold(i), () => {
     const col = d.querySelector(`[data-c=${c}]`), nb = col.firstChild;
-    nb.textContent = +nb.textContent + 1; nb.after(document.createElement('i')); buzz(8);
+    nb.textContent = +nb.textContent + 1; nb.after(document.createElement('i')); if (!again) buzz(8);
   }));
-  at(750 + list.length * step + 650, () => {
+  at(750 + list.length * step + 1350, () => {
     d.classList.add(o > n ? 'adopte' : 'rejete', 'fini');
     d.querySelector('.dep-v').textContent = o > n ? 'Adopté' : 'Rejeté';
     d.querySelector('.dep-s').textContent = o === n ? 'Égalité : le non l’emporte' : o + n === Math.max(o, n) ? 'À l’unanimité' : Math.abs(o - n) === 1 ? 'À une voix près' : Math.abs(o - n) + ' voix d’écart';
-    buzz([30, 50, 90]);
+    if (!again) buzz([30, 50, 90]);
   });
   d.querySelector('.dep-go').onclick = () => { d.hidden = true; };
 }
+$('vPrev').onclick = () => { const { last, rounds } = tally(); if (last) depouiller(last, rounds, true); };
 const scheduleRender = rafBatch(render);
 
 // ---- réception des messages
@@ -105,6 +119,10 @@ function handle(d) {
   else if (d.k === 'v' && (d.v === 'oui' || d.v === 'non') && typeof d.u === 'string' && d.u.length <= 40) {
     if (typeof d.b === 'string') { if (ballotIds.has(d.b)) return; ballotIds.add(d.b); }
     timeline.push({ k: 'v', u: d.u, v: d.v });
+  }
+  else if (d.k === 'q' && typeof d.q === 'string') {
+    if (typeof d.b === 'string') { if (ballotIds.has(d.b)) return; ballotIds.add(d.b); }
+    timeline.push({ k: 'q', q: d.q.replace(/\s+/g, ' ').trim().slice(0, 80) });
   }
   else return;
   scheduleRender();
@@ -145,11 +163,13 @@ const conn = liveTopic(TOPIC, {
 const publish = obj => conn.publish(obj);
 
 // ---- voter
+const tag = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(36)).join('');
 async function deposer(b) {
   if (b.disabled) return;
-  voler(b); pending = { v: b.dataset.v, idx: timeline.length }; buzz(20); render();
+  voler(b); pending = { v: b.dataset.v, idx: timeline.length, at: Date.now() }; buzz(20); render(); setTimeout(render, 1600);
+  $('mod-vote').classList.remove('neuf'); store.set('badgheure_deja', '1');
   try {
-    await publish({ k: 'v', v: b.dataset.v, u: me, b: Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(36)).join('') });
+    await publish({ k: 'v', v: b.dataset.v, u: me, b: tag() });
     setTimeout(() => { if (pending) { pending = null; scheduleRender(); } }, 10000);
   } catch (e) { pending = null; render(); netFail(e); }
 }
@@ -187,6 +207,30 @@ document.querySelectorAll('.vote-btn').forEach(b => {
   };
 });
 
+// ---- feuilles posées sur l'écran : la question, l'admin
+function sheet(d, on) {
+  if (on === d.open) return;
+  if (!on) return d.close ? d.close() : d.removeAttribute('open');
+  d.showModal ? d.showModal() : d.setAttribute('open', '');
+}
+for (const d of [$('vPose'), $('adminWrap')]) {
+  d.onclick = e => { const r = d.getBoundingClientRect(); if (e.target === d && e.clientY > r.bottom) sheet(d, false); };   // toucher à côté ferme
+  d.querySelector('.v-x').onclick = () => sheet(d, false);
+}
+addEventListener('tabchange', () => { if (!onTabNow('vote')) { sheet($('vPose'), false); sheet($('adminWrap'), false); $('vDep').hidden = true; } });
+
+// ---- poser la question
+$('vAsk').onclick = () => { $('vQ').value = tally().q; sheet($('vPose'), true); $('vQ').focus(); };
+$('vPoseF').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('vQ').value.replace(/\s+/g, ' ').trim().slice(0, 80), now = tally(), btn = e.target.querySelector('.r-go');
+  if (q === now.q) return sheet($('vPose'), false);
+  if (now.ballots.size) { sheet($('vPose'), false); return toast('Trop tard : le vote a commencé'); }
+  btn.disabled = true; btn.textContent = 'Envoi…';
+  try { await publish({ k: 'q', q, b: tag() }); sheet($('vPose'), false); document.activeElement.blur(); } catch (x) { sheet($('vPose'), false); netFail(x); }
+  btn.disabled = false; btn.textContent = 'Montrer à tout le monde';
+};
+
 // ---- admin
 const b64 = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
 const tob64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -202,11 +246,12 @@ async function verify(d) {
     return ok;
   } catch { return false; }
 }
-async function adminPublish(d) {
+async function signed(d) {
   d.nonce = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
   d.sig = tob64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, adminKey, enc(canon(d))));
-  return publish(d);
+  return d;
 }
+const adminPublish = async d => publish(await signed(d));
 async function unlock(pw) {
   const base = await crypto.subtle.importKey('raw', enc(pw), 'PBKDF2', false, ['deriveKey']);
   const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(VADMIN.salt), iterations: 300000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
@@ -215,38 +260,49 @@ async function unlock(pw) {
 async function setAdmin(pkcs8) {
   adminKey = pkcs8 ? await crypto.subtle.importKey('pkcs8', pkcs8, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']) : null;
   $('adminWrap').classList.toggle('open', !!adminKey);
-  $('btnAdmin').textContent = adminKey ? 'admin actif' : 'admin';
+  $('aPass').hidden = !!adminKey; $('aPanel').hidden = !adminKey; $('btnAdmin').classList.toggle('on', !!adminKey);
   render();
 }
+const say = (t, bad) => { const e = $('aSay'); e.textContent = t; e.classList.toggle('bad', !!bad); };
 
-$('btnAdmin').onclick = async () => {
-  if (adminKey) { $('adminWrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-  const pw = prompt('Mot de passe admin'); if (!pw) return;
-  const btn = $('btnAdmin'); btn.textContent = 'vérification…'; btn.disabled = true;
-  try { const pk = await unlock(pw.trim()); store.set('badgheure_admin', tob64(pk)); await setAdmin(pk); toast('Mode admin'); }
-  catch { btn.textContent = 'admin'; toast('Mauvais mot de passe'); }
-  btn.disabled = false;
+$('btnAdmin').onclick = () => { say(''); sheet($('adminWrap'), true); if (!adminKey) $('aPw').focus(); };
+$('aPass').onsubmit = async e => {
+  e.preventDefault();
+  const pw = $('aPw').value.trim(), btn = e.target.querySelector('.r-go'); if (!pw || btn.disabled) return;
+  btn.textContent = 'Vérification…'; btn.disabled = true; say('');
+  try { const pk = await unlock(pw); store.set('badgheure_admin', tob64(pk)); $('aPw').value = ''; await setAdmin(pk); }
+  catch { say('Mauvais mot de passe', true); $('aPw').select(); }
+  btn.textContent = 'Entrer'; btn.disabled = false;
 };
-$('btnAdminOut').onclick = () => { store.del('badgheure_admin'); setAdmin(null); toast('Admin fermé'); };
+$('btnAdminOut').onclick = () => { store.del('badgheure_admin'); setAdmin(null); sheet($('adminWrap'), false); toast('Admin fermé'); };
 
 async function sendPlayers(n) {
   n = Math.max(0, Math.min(99, Math.round(n || 0)));
   $('votePlayers').value = n || '';
-  try { await adminPublish({ k: 'players', n }); toast(n ? n + ' joueurs' : 'Pas de limite'); } catch (e) { netFail(e); }
+  try { await adminPublish({ k: 'players', n }); say(''); } catch (e) { netFail(e); }
 }
-$('btnVoteClose').onclick = () => { const n = tally().ballots.size; if (!adminKey) return; n ? sendPlayers(n) : toast('L’urne est vide'); };
+// dépouiller avant la fin : on annonce le nombre de bulletins déjà là (la manche se ferme), puis on remet le nombre attendu
+$('btnVoteClose').onclick = async () => {
+  const { ballots, max } = tally(), n = ballots.size; if (!adminKey) return; if (!n) return say('L’urne est vide', true);
+  try { const a = await signed({ k: 'players', n }), b = await signed({ k: 'players', n: max }); sheet($('adminWrap'), false); publish(a).catch(() => {}); await publish(b); } catch (e) { netFail(e); }
+};
 let plTimer = null;
 const stepPlayers = delta => { const el = $('votePlayers'); el.value = Math.max(0, Math.min(99, (+el.value || 0) + delta)) || ''; clearTimeout(plTimer); plTimer = setTimeout(() => sendPlayers(+el.value), 600); };
 $('plMinus').onclick = () => adminKey && stepPlayers(-1);
 $('plPlus').onclick = () => adminKey && stepPlayers(1);
 $('votePlayers').onchange = e => { if (adminKey) { clearTimeout(plTimer); sendPlayers(+e.target.value); } };
-$('btnVoteReset').onclick = async () => {
-  if (!adminKey || !confirm('Tout remettre à zéro pour tout le monde ?')) return;
-  try { await adminPublish({ k: 'reset' }); toast('Remis à zéro'); buzz(); } catch (e) { netFail(e); }
+let sure = null;   // tout effacer : un second appui confirme
+$('btnVoteReset').onclick = async e => {
+  const b = e.currentTarget, back = () => { clearTimeout(sure); sure = null; b.textContent = 'Tout remettre à zéro'; };
+  if (!adminKey) return;
+  if (!sure) { b.textContent = 'Effacer pour tout le monde ?'; sure = setTimeout(back, 4000); return; }
+  back(); sheet($('adminWrap'), false);
+  try { await adminPublish({ k: 'reset' }); toast('Remis à zéro'); buzz(); } catch (x) { netFail(x); }
 };
 
 // ---- démarrage
 { const s = store.get('badgheure_admin'); if (s) setAdmin(b64(s)).catch(() => store.del('badgheure_admin')); }
+$('mod-vote').classList.toggle('neuf', !store.get('badgheure_deja'));
 restoreCache();
 render();
 })();

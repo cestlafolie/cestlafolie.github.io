@@ -175,6 +175,7 @@ async function chase(seq, last) {
   if (!n) return;
   const team = i => { const t = teams.findIndex(x => x.includes(names[i])); if (t >= 0) { cs[i].style.setProperty('--c', TEAM[t % 8]); cs[i].classList.add('lit'); } };
   if (reduce()) { if (!teams && cs[seq[seq.length - 1]]) cs[seq[seq.length - 1]].classList.add('hot'); await wait(400); return; }
+  if (teams) cs.forEach(c => c.style.setProperty('--c', '#a9d3ce'));   // sans équipe : pas de couleur
   let prev = -1;
   for (let s = 0; s < seq.length; s++) {
     const i = seq[s] % n;
