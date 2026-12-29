@@ -43,9 +43,8 @@ function tweenText(el, to, fmt, ms = 450) {
   el._raf = requestAnimationFrame(step);
 }
 
-// ===== Onglets (accueil et barre du bas) =====
+// ===== Navigation : l'accueil ouvre un jeu, la flèche en ramène =====
 (() => {
-  const tabs = [...document.querySelectorAll('.tab')];
   // Dernier jeu ouvert : relancé depuis l'écran d'accueil du téléphone, le site revient sur la partie en cours
   function remember() { try { localStorage.setItem('last_tab', JSON.stringify({ t: document.body.dataset.tab, at: Date.now() })); } catch {} }
   function recall() { try { const l = JSON.parse(localStorage.getItem('last_tab')); return l && Date.now() - l.at < 3 * 3600e3 && document.getElementById('mod-' + l.t) ? l.t : ''; } catch { return ''; } }
@@ -55,8 +54,6 @@ function tweenText(el, to, fmt, ms = 450) {
     const mod = document.getElementById('mod-' + name) || document.querySelector('.module');
     name = mod.id.slice(4);
     document.querySelectorAll('.module').forEach(m => m.classList.toggle('active', m === mod));
-    const near = tabs.some(t => t.dataset.tab === name) ? name : 'accueil';
-    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === near));
     const title = mod.dataset.title || name;
     $('topTitle').textContent = title; document.title = title === 'Accueil' ? 'C’est la folie' : title + ' – C’est la folie';
     const moved = document.body.dataset.tab !== name;
@@ -66,7 +63,6 @@ function tweenText(el, to, fmt, ms = 450) {
     if (push && location.hash.slice(1).split('/')[0] !== name) history.replaceState(null, '', '#' + name);
     if (moved) dispatchEvent(new Event('tabchange'));   // les jeux ouvrent ou ferment leur connexion
   }
-  tabs.forEach(t => t.onclick = () => show(t.dataset.tab, true));
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go, true));
   // la flèche remonte d'un cran dans les réglages, sinon elle revient aux jeux (la partie en cours reste ouverte)
   $('homeB').onclick = () => { const up = document.querySelector('.module.active .lg-back.up, #mod-mw.active .mw-back, #mod-anime.active[data-sub="uc"] .mw-back'); up ? up.click() : show('accueil', true); };
@@ -74,7 +70,7 @@ function tweenText(el, to, fmt, ms = 450) {
   const tabOf = () => decodeURIComponent(location.hash.slice(1)).split('/')[0];
   addEventListener('hashchange', () => show(tabOf()));
   if (!tabOf() && recall()) history.replaceState(null, '', '#' + recall());
-  show(tabOf() || tabs[0].dataset.tab);
+  show(tabOf() || 'accueil');
 
 })();
 
