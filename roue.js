@@ -216,10 +216,10 @@ async function playDraw(seq, op) {
 }
 
 // ---- résultat : l'écran entier prend la couleur de la personne tirée, ou se partage entre les équipes
-let picked = null;   // équipes : le premier des deux prénoms à échanger
+let picked = null, shown = null;   // équipes : le premier des deux prénoms à échanger ; le résultat affiché
 function openFlood(last, from, left, still) {   // still : déjà à l'écran, on change sans rejouer l'arrivée
   const f = $('rFlood'), box = $('rFloodIn'), solo = last.type === 'solo'; let color = '#03211e';
-  box.innerHTML = ''; f.dataset.type = last.type; f.classList.toggle('fixe', !!still); f.hidden = false; picked = null; $('rTip').hidden = solo;
+  box.innerHTML = ''; f.dataset.type = last.type; f.classList.toggle('fixe', !!still); f.hidden = false; picked = null; shown = last; $('rTip').hidden = solo;
   again = solo && left >= 0 && left < 2 ? 'back' : 'draw';
   $('rAgain').textContent = again === 'back' ? 'Tout remettre' : solo ? 'Relancer' : 'Refaire';
   $('rClose').textContent = solo ? 'Voir la liste' : 'Fermer';
@@ -246,6 +246,9 @@ function openFlood(last, from, left, still) {   // still : déjà à l'écran, o
 // échanger deux prénoms d'équipes différentes, pour tout le monde
 const TIP = 'Pour échanger, touche deux prénoms';
 function pick(el, t, i) {
+  if (key(st.last) !== key(shown)) {   // un autre téléphone a changé ou effacé ce résultat pendant qu'on le regardait
+    const l = st.last; toast('Les équipes viennent de changer'); return l && l.type === 'teams' ? openFlood(l, null, -1, true) : closeFlood();
+  }
   if (picked) picked.el.classList.remove('pris');
   if (!picked || picked.t === t) {
     const off = picked && picked.i === i; picked = off ? null : { el, t, i }; if (!off) el.classList.add('pris');
