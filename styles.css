@@ -675,13 +675,13 @@ body[data-tab="vote"] .live.on+.admin-link{display:block}
 /* ===== Le Grand Quiz : l’écran est le chrono ===== */
 :root[data-tab="quiz"]{--motif:none}
 /* le niveau de l'écran : il monte pendant l'annonce, descend pendant la question. Toujours bleu */
-#qzView::before{content:"";position:fixed;inset:0;z-index:-1;background:#23428f;border-top:4px solid #7f9ff0;opacity:0;pointer-events:none}
+#qzView::before{content:"";position:fixed;inset:0;z-index:-1;background:#23428f;border-top:3px solid #6284dc;opacity:0;pointer-events:none}
 #qzView[data-v="intro"]::before{opacity:1;animation:qz-monte var(--intro,2.2s) linear}
 #qzView[data-v="question"]::before{opacity:1;transform:translateY(calc((1 - var(--t,1))*100%));transition:transform .2s linear,background .4s}
 @keyframes qz-monte{from{transform:translateY(102%)}}
 /* cinq dernières secondes, si on n'a pas encore répondu : l'écran bat une fois par seconde */
 #qzView::after{content:"";position:fixed;inset:0;z-index:-1;background:#3d6cf0;opacity:0;pointer-events:none}
-#qzView.fin[data-v="question"]::before{background:#2c52b4}
+#qzView.fin[data-v="question"]::before{background:#2c52b4}:is(.fin,[data-v="reveal"]) .qz-pied{color:#fff}
 #qzView.fin[data-v="question"][data-b="0"]::after{animation:qz-coup0 1s ease-out}
 #qzView.fin[data-v="question"][data-b="1"]::after{animation:qz-coup1 1s ease-out}
 @keyframes qz-coup0{0%{opacity:.8}}
@@ -771,7 +771,8 @@ body:has(#mod-quiz.active .qz-top) .top-title{visibility:hidden}
 .qz-enjeu{min-height:1.4em;margin:12px 0 14px;text-align:center;font-size:1.1rem}
 /* podium : le troisième, le deuxième, puis on attend le premier */
 .qz-qui{margin:auto 0 0;padding-top:16px;text-align:center;font:400 clamp(2.1rem,11vw,3rem)/1.05 var(--ft)}
-.qz-end{margin:2px 0 0;text-align:center;font:400 clamp(2.1rem,11vw,3rem)/1.05 var(--ft);overflow-wrap:anywhere;animation:qz-nom .5s 3.4s var(--ease) backwards}
+.qz-end{margin:2px 0 0;text-align:center;font:400 clamp(2.1rem,11vw,3rem)/1.05 var(--ft);overflow-wrap:anywhere;text-wrap:balance;animation:qz-nom .5s 3.4s var(--ease) backwards}
+.qz-end.long{font-size:1.75rem}
 .qz-moi{min-height:1.4em;margin-top:4px;text-align:center;font-size:1.1rem;color:var(--soft);animation:qz-nom .4s 3.8s var(--ease) backwards}
 @keyframes qz-nom{from{transform:scale(.4);opacity:0}}
 .qz-podium{flex:none;list-style:none;display:flex;align-items:flex-end;justify-content:center;gap:6px;height:236px;margin:4px 0 0;overflow:hidden}
@@ -783,12 +784,13 @@ body:has(#mod-quiz.active .qz-top) .top-title{visibility:hidden}
 .qz-podium .m2{animation-delay:1.3s}.qz-podium .m1{animation-duration:.9s;animation-delay:2.6s}
 @keyframes qz-marche{from{transform:translateY(105%)}}
 .qz-podium.qz-ombre{height:auto}.qz-podium.qz-ombre li{animation:none}.qz-podium.qz-ombre div{background:#22376f;color:#5b7ac9}
-.qz-podium+.qz-reste{margin-top:0;border-radius:0 0 24px 24px}.qz-reste .me{margin:0 -18px;padding:0 18px;border-color:transparent;background:#ffd21f}.qz-reste .me i{background:rgba(255,255,255,.6)}
-/* petits écrans */
+.qz-reste{overflow:hidden}.qz-podium+.qz-reste{margin-top:0;border-radius:0 0 24px 24px}.qz-reste .me{margin:0 -18px;padding:0 18px;border-color:transparent;background:#ffd21f}.qz-reste .me i{background:rgba(255,255,255,.6)}
+/* grands et petits écrans */
+@media(min-height:781px){.qz-course{--rh:60px}.qz-sait{padding:20px 20px 28px}.qz-right{font-size:1.8rem}.qz-fun{font-size:1.12rem}.qz-podium{height:266px}.qz-podium .m1 div{height:204px}.qz-podium .m2 div{height:152px}.qz-podium .m3 div{height:112px}}
 @media(max-height:700px){.qz-card{padding:12px 16px 18px}.qz-q{font-size:1.5rem}.qz-q.court{font-size:1.8rem}.qz-q.long{font-size:1.36rem}.qz-opts{gap:9px;margin-top:12px}.qz-opts button{min-height:62px}.qz-course{--rh:44px}}
 @media(max-height:600px){.qz-abcd{display:none}.qz-q{font-size:1.28rem}.qz-q.court{font-size:1.5rem}.qz-q.long{font-size:1.2rem}.qz-opts button{min-height:56px;font-size:1.05rem}.qz-sec{font-size:2.4rem}.top{min-height:calc(56px + env(safe-area-inset-top))}.qz-top{top:calc(11px + env(safe-area-inset-top))}
   :has(>.qz-arret) .qz-enjeu{display:none}.qz-course{--rh:38px;gap:5px;margin-top:10px}.qz-right{font-size:1.3rem}.qz-fun{font-size:.95rem;line-height:1.3}.qz-enjeu{margin:8px 0;font-size:1rem}.qz-bar .qz-go,p.qz-file{min-height:54px}.qz-pied{margin-top:4px}}
-@media(max-width:350px){.qz-mene .qz-go{padding-inline:12px;font-size:1.12rem}.qz-course li{gap:8px;font-size:1rem}.qz-course b{min-width:2.6em}}
+@media(max-width:350px){.qz-mene .qz-go{padding-inline:12px;font-size:1.12rem}.qz-course li{gap:8px;font-size:1rem}.qz-course b{min-width:2.6em}.qz-podium span{padding:3px 2px;font-size:.86rem}}
 /* même écran redessiné (réponse arrivée en retard) : aucune animation ne repart */
 .fige :is(.qz-course li,.qz-course li::before,.vrai,.qz-podium li,.qz-end,.qz-moi){animation:none}
 .fige .qz-course li::before{animation:none}

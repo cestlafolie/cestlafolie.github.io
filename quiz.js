@@ -300,7 +300,7 @@ function render() {
 const voix = document.createElement('p'); voix.className = 'qz-voix'; voix.setAttribute('role', 'status'); V.after(voix);
 function said(v, x) {
   const r = x && G.rv[x.n], t = r && table(r), me = t && t.find(z => z.p === S.me.pid);
-  voix.textContent = v === 'question' ? x.q : v === 'reveal' ? (right(ansOf(x.n)[S.me.pid], x) ? 'Bonne réponse. ' : 'La bonne réponse : ' + x.o[0] + '. ') : v === 'rank' && x.n < x.tot && me ? `${me.rk}e sur ${t.length}, ${me.tot} points.` : '';
+  voix.textContent = v === 'question' ? x.q : v === 'reveal' ? (right(ansOf(x.n)[S.me.pid], x) ? 'Bonne réponse. ' : 'La bonne réponse : ' + x.o[0] + '. ') : v === 'rank' && x.n < x.tot && me ? `Place ${me.rk} sur ${t.length}, ${me.tot} points.` : '';
   const el = v === 'reveal' && V.querySelector('.qz-top span'), av = G.rv[x && x.n - 1];   // les points gagnés montent sous les yeux
   if (el && me && me.gain) { el.dataset.val = av && av.s[S.me.pid] ? av.s[S.me.pid][0] : 0; tweenText(el, me.tot, pts, 900); }
 }
@@ -380,7 +380,7 @@ function end() {
   const aw = [w.fast && `La réponse la plus rapide : ${nameOf(w.fast[0])}, ${secs(w.fast[1])}.`, w.run && w.run[1] > 1 && `La plus longue série : ${nameOf(w.run[0])}, ${w.run[1]} bonnes réponses de suite.`, w.hard && `La question la plus dure : « ${w.hard[0]} » ${w.hard[1] ? `Trouvée par ${w.hard[1]} sur ${T.length}.` : 'Personne n’a trouvé.'}`].filter(Boolean);
   const pod = [1, 0, 2].filter(k => T[k] && T[0].tot).map(k => `<li class="m${Math.min(T[k].rk, 3)}${T[k].p === S.me.pid ? ' me' : ''}"><span>${esc(nameOf(T[k].p))}</span><div><b>${T[k].rk}</b><small>${pts(T[k].tot)}</small></div></li>`).join(''), rest = T.slice(pod ? 3 : 0);
   carte(r, T);
-  return `<h2 class="qz-end">${esc(winners(T))}</h2><p class="qz-moi">${me && me.rk > 1 ? `Tu finis ${me.rk}e sur ${T.length}` : ''}</p>${pod ? `<ol class="qz-podium">${pod}</ol>` : ''}
+  return `<h2 class="qz-end${winners(T).length > 28 ? ' long' : ''}">${esc(winners(T))}</h2><p class="qz-moi">${me && me.rk > 1 ? `Tu finis ${me.rk}e sur ${T.length}` : ''}</p>${pod ? `<ol class="qz-podium">${pod}</ol>` : ''}
     ${rest.length ? `<ol class="qz-list qz-reste">${rest.map(row).join('')}</ol>` : ''}
     ${aw.length ? `<h3 class="qz-h">À retenir</h3><ul class="qz-aw">${aw.map(a => `<li>${typo(a)}</li>`).join('')}</ul>` : ''}
     ${isLead() ? '<button class="qz-link" data-a="lobby">Changer les réglages</button>' : `<p class="qz-note">${leadGone() ? '' : esc(leadName()) + ' peut relancer une partie.'}</p>${takeB()}`}${quitB}${isLead() ? `<div class="qz-bar${pod ? ' qz-mene' : ''}">${pod ? '<button class="qz-go qz-go2" data-a="podium">Partager</button>' : ''}<button class="qz-go" data-a="begin">Rejouer</button></div>` : pod ? '<div class="qz-bar"><button class="qz-go qz-go2" data-a="podium">Partager le résultat</button></div>' : ''}`;
@@ -400,7 +400,7 @@ function carte(r, T) {
     [[1, 90, '#2b63ea', '#fff', 0], [0, 395, '#ffd21f', '#15244a', 0], [2, 700, '#d8303c', '#fff', 0]].forEach(([i, x]) => { const z = L[i]; if (!z) return; const m = Math.min(z.rk, 3), h = [0, 520, 390, 290][m], y = 940 - h;
       g.fillStyle = ['', '#ffd21f', '#2b63ea', '#d8303c'][m]; g.beginPath(); g.moveTo(x, 940); g.lineTo(x, y + 36); g.quadraticCurveTo(x, y, x + 36, y); g.lineTo(x + 254, y); g.quadraticCurveTo(x + 290, y, x + 290, y + 36); g.lineTo(x + 290, 940); g.fill();
       const col = m === 1 ? '#15244a' : '#fff'; mot(z.nom, x + 145, y - 24, 46, '900 #px ' + T2, '#fff', 286); mot(String(z.rk), x + 145, y + 150, 150, '400 #px ' + T1, col, 200); mot(z.tot, x + 145, 904, 50, '400 #px ' + T1, col, 260); });
-    rest.forEach((z, i) => { const x = i % 2 ? 560 : 90, y = 1020 + (i >> 1) * 78; mot(z.rk + '.', x, y, 40, '400 #px ' + T1, '#bccaea', 80, 'left'); mot(z.nom, x + 66, y, 40, '800 #px ' + T2, '#fff', 230, 'left'); mot(z.tot, x + 430, y, 38, '400 #px ' + T1, '#fff', 130, 'right'); });
+    rest.forEach((z, i) => { const x = i % 2 ? 560 : 90, y = 1020 + (i >> 1) * 78; mot(z.rk + '.', x, y, 40, '400 #px ' + T1, '#bccaea', 80, 'left'); mot(z.nom, x + 66, y, 40, '800 #px ' + T2, '#fff', 262, 'left'); mot(z.tot, x + 430, y, 38, '400 #px ' + T1, '#fff', 130, 'right'); });
     mot(location.host, W / 2, H - 50, 34, '800 #px ' + T2, '#bccaea', 900);
     c.toBlob(b => { if (b) P.file = new File([b], 'grand-quiz.png', { type: 'image/png' }); }, 'image/png');
   });
@@ -444,7 +444,9 @@ V.addEventListener('click', e => {
   if (a === 'ans') {
     if (!x || G.step & 1 || ansOf(x.n)[S.me.pid]) return; const t = Date.now(), s = startOf(x); if (t < s || t > endOf(x)) return;
     const k = sending = x.gid + x.n; buzz(12);
-    return void tellOne({ k: 'a', gid: x.gid, n: x.n, pid: S.me.pid, c: +b.dataset.c, ms: t - s }, x.n).then(() => { if (sending === k) { sending = ''; paint(); } }, netFail);
+    const m = { k: 'a', gid: x.gid, n: x.n, pid: S.me.pid, c: +b.dataset.c, ms: t - s }, tok = N.tok;
+    setTimeout(() => { if (N.tok === tok && N.sent[m.id]) N.chans.forEach(c => c.publish(m, true).catch(() => {})); }, 3000);   // acceptée par un serveur mais jamais revenue : les autres ne l'ont pas non plus, je l'envoie partout
+    return void tellOne(m, x.n).then(() => { if (sending === k) { sending = ''; paint(); } }, netFail);
   }
   if (a === 'set') { S.set[b.dataset.k] = +b.dataset.v; save(); return render(); }
   if (a === 'th') { const v = b.dataset.v, t = S.set.th; S.set.th = !v ? [] : t.includes(v) ? t.filter(z => z !== v) : [...t, v]; if (S.set.th.length === THEMES.length) S.set.th = []; save(); return render(); }
@@ -454,7 +456,7 @@ V.addEventListener('click', e => {
   if (a === 'autre') { history.replaceState(null, '', '#quiz'); return render(); }
   if (a === 'leave') { if (N.ready && G.step < FIN && !confirm('Quitter la partie ? Tu retrouveras tes points si tu reviens avec le même code.')) return; return leave(); }
   if (a === 'take') { if (confirm('Mener la partie ? C’est ton téléphone qui lancera les questions.')) tellAll({ k: 'lead', pid: S.me.pid, v: (G.lead ? G.lead.v : 0) + 1 }); return; }
-  if (Date.now() - tapAt < 600) return;   // double appui
+  if (Date.now() - tapAt < (a === 'begin' && G.step === FIN ? 3000 : 600)) return;   // double appui, ou « Rejouer » touché avant que le podium soit monté
   if (a === 'next' && !isLead() && paused()) tellAll({ k: 'lead', pid: S.me.pid, v: (G.lead ? G.lead.v : 0) + 1 });   // tout le monde peut sortir de la pause
   if (!isLead()) return;
   if (a === 'begin') return begin();
