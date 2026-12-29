@@ -55,7 +55,8 @@ function tweenText(el, to, fmt, ms = 450) {
     const mod = document.getElementById('mod-' + name) || document.querySelector('.module');
     name = mod.id.slice(4);
     document.querySelectorAll('.module').forEach(m => m.classList.toggle('active', m === mod));
-    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    const near = tabs.some(t => t.dataset.tab === name) ? name : 'accueil';
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === near));
     const title = mod.dataset.title || name;
     $('topTitle').textContent = title; document.title = title === 'Accueil' ? 'C’est la folie' : title + ' – C’est la folie';
     const moved = document.body.dataset.tab !== name;
@@ -67,7 +68,8 @@ function tweenText(el, to, fmt, ms = 450) {
   }
   tabs.forEach(t => t.onclick = () => show(t.dataset.tab, true));
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go, true));
-  $('homeB').onclick = () => show('accueil', true);   // la partie en cours reste ouverte, on la retrouve en revenant
+  // la flèche remonte d'un cran dans les réglages, sinon elle revient aux jeux (la partie en cours reste ouverte)
+  $('homeB').onclick = () => { const up = document.querySelector('.module.active .lg-back.up, #mod-mw.active .mw-back, #mod-anime.active[data-sub="uc"] .mw-back'); up ? up.click() : show('accueil', true); };
   // l'adresse peut contenir une précision après « / » (ex. #mw/ABCD = rejoindre la partie ABCD)
   const tabOf = () => decodeURIComponent(location.hash.slice(1)).split('/')[0];
   addEventListener('hashchange', () => show(tabOf()));

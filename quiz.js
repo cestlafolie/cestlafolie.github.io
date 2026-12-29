@@ -281,7 +281,7 @@ function home() {
   const code = (location.hash.match(/^#quiz\/(\d{4})$/) || [])[1] || '', nm = esc(store.get('mw_name', ''));
   const join = `<form class="qz-form" data-f="join" autocomplete="off">${codeInput('qz-code-in', esc(code))}<input name="name" maxlength="16" placeholder="Ton prénom" value="${nm}"><button class="qz-go">Rejoindre</button></form>`;
   const make = `<form class="qz-form" data-f="create" autocomplete="off"><input name="name" maxlength="16" placeholder="Ton prénom" value="${nm}"><button class="qz-go">Créer et inviter</button></form>`;
-  return `<div class="qz-hero"><h2>Le Grand Quiz</h2><p>${TOTAL} questions de culture générale. Chacun répond sur son téléphone, les plus rapides marquent plus de points.</p></div>` +
+  return `<div class="qz-hero"><h2>Le Grand Quiz</h2><p>${TOTAL} questions. Chacun répond sur son téléphone, les plus rapides marquent plus.</p></div>` +
     (code ? `<h3 class="qz-h">Rejoindre la partie</h3>${join}<details class="qz-more"><summary>Créer une autre partie</summary>${make}</details>`
       : `<h3 class="qz-h">Rejoindre une partie</h3>${join}<h3 class="qz-h">Créer une partie</h3>${make}`);
 }
@@ -298,11 +298,12 @@ function lobby() {
     <p class="qz-note">Tu joues aussi. Les questions déjà posées ne reviennent pas, même demain.</p>${quitB}
     <div class="qz-bar"><button class="qz-go" data-a="begin">Lancer le quiz</button></div>`;
 }
-const head = x => `<div class="qz-top"><span>${esc(x.th)}</span><b>Question ${x.n} sur ${x.tot}</b></div>`;
+const score = x => { const r = G.rv[x.n] || G.rv[x.n - 1], me = r && r.s[S.me.pid]; return me ? me[0] : 0; };
+const head = x => `<div class="qz-top"><b>Question ${x.n} sur ${x.tot}</b><span>${pts(score(x))}</span></div>`;
 const intro = x => head(x) + `<div class="qz-card qz-intro"><h2>${esc(x.th)}</h2>${x.dbl ? '<p>Dernière question, les points comptent double.</p>' : ''}</div>`;
 function question(x) {
   const a = ansOf(x.n)[S.me.pid];
-  return head(x) + `<div class="qz-card"><p class="qz-time"><span class="qz-sec"></span>${x.dbl ? '<span>Points doublés</span>' : ''}</p><h2 class="qz-q"><span>${typo(x.q).replace(/\S+-\S+/g, '<span class="nb">$&</span>')}</span></h2><i class="qz-line"></i></div>
+  return head(x) + `<div class="qz-card"><p class="qz-time"><span class="qz-sec"></span><small>${x.dbl ? 'Points doublés' : esc(x.th)}</small></p><h2 class="qz-q"><span>${typo(x.q).replace(/\S+-\S+/g, '<span class="nb">$&</span>')}</span></h2><i class="qz-line"></i></div>
     <div class="qz-opts">${mix(x).map(c => `<button data-a="ans" data-c="${c}" class="${a ? a.c === c ? 'on' : 'off' : ''}"${a ? ' disabled' : ''}><i></i><span>${esc(x.o[c])}</span></button>`).join('')}</div>
     <p class="qz-wait" role="status"></p>${isLead() ? '<button class="qz-link" data-a="cut">Passer sans attendre</button>' : takeB()}`;
 }
@@ -314,7 +315,7 @@ function table(r) {
 const row = (z, gain) => `<li class="${z.p === S.me.pid ? 'me' : ''}"><i>${z.rk}</i><span>${esc(nameOf(z.p))}</span>${gain && z.gain ? `<small>+${pts(z.gain)}</small>` : ''}<b>${pts(z.tot)}</b></li>`;
 function answer(x) {
   const r = G.rv[x.n], me = r.s[S.me.pid], mine = ansOf(x.n)[S.me.pid], ok = right(mine, x), T = table(r), i = T.findIndex(z => z.p === S.me.pid), last = x.n >= x.tot, bonus = ok && me ? 100 * Math.min(me[2] - 1, 5) : 0;
-  return head(x) + `<div class="qz-card"><p class="qz-res ${ok ? 'ok' : 'ko'}"><b>${ok ? 'Bonne réponse' : mine ? 'Raté' : 'Pas de réponse'}</b>${ok && me && me[4] ? `<span>+${pts(me[1])}</span>` : ''}</p>
+  return head(x) + `<div class="qz-card qz-${ok ? 'good' : 'bad'}"><p class="qz-res ${ok ? 'ok' : 'ko'}"><b>${ok ? 'Bonne réponse' : mine ? 'Raté' : 'Pas de réponse'}</b>${ok && me && me[4] ? `<span>+${pts(me[1])}</span>` : ''}</p>
     <p class="qz-was">${typo(x.q)}</p><p class="qz-right">${esc(x.o[0])}</p>${mine && !ok ? `<p class="qz-mine">Ta réponse : ${esc(x.o[mine.c])}</p>` : ''}<p class="qz-fun">${typo(x.x)}</p></div>
     <p class="qz-stat">${bonus > 0 ? `${me[2]} bonnes réponses de suite : ${bonus} points de bonus. ` : ''}${r.of ? `${r.ok} sur ${r.of} ${r.ok > 1 ? 'ont' : 'a'} trouvé.` : 'Personne n’a répondu.'}${r.fast ? ` La réponse la plus rapide : ${esc(nameOf(r.fast[0]))}, ${secs(r.fast[1])}.` : ''}</p>
     <h3 class="qz-h">Classement</h3><ol class="qz-list">${T.slice(0, 5).map(z => row(z, 1)).join('')}${i > 4 ? row(T[i], 1) : ''}</ol>${i < 0 ? '<p class="qz-note">Tu entres au classement à la prochaine question.</p>' : ''}

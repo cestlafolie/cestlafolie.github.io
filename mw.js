@@ -123,7 +123,7 @@ function rulesHTML() {
     <p>Les <b>Civils</b> gagnent s’ils éliminent tous les intrus. Les <b>intrus</b> gagnent s’il ne reste plus qu’un Civil. Si <b>Mister White</b> est éliminé, il peut encore gagner en devinant le mot des Civils.</p>
     <p><b>Points</b> : à la fin de chaque partie, tous les joueurs du camp gagnant marquent, même éliminés. Civil : <b>2 pts</b>, Mister White : <b>6 pts</b>, Undercover : <b>10 pts</b>. Si Mister White devine le mot, lui seul marque. Les points s’additionnent d’une partie à l’autre pour le classement.</p></details>`;
 }
-function backBtn(label = 'Changer de mode') { return `<button class="mw-back" data-act="back">‹ ${label}</button>`; }
+function backBtn(label = 'Changer de mode') { return `<button class="mw-back" data-act="back">${label}</button>`; }
 
 // =====================================================================
 // MODE 1 : UN SEUL TÉLÉPHONE
@@ -144,8 +144,9 @@ function localRender() {
   if (g.step === 'end') return endScreen(g.players.map(p => ({ name: p.name, role: p.role, alive: p.alive })), g.civil, g.under, g.winner, g.guess, true, true, localRank(g.gains || {}));
 }
 const THING = CFG.wordLabel ? 'personnage' : 'mot';
+let themesOpen = false;   // liste des thèmes dépliée
 let listOpen = false;   // liste complète dépliée : construite seulement quand on l'ouvre
-ROOT.addEventListener('toggle', e => { if (e.target.matches?.('.mw-all') && e.target.open !== listOpen) { listOpen = e.target.open; render(); } }, true);
+ROOT.addEventListener('toggle', e => { if (e.target.matches?.('.mw-th')) themesOpen = e.target.open; if (e.target.matches?.('.mw-all') && e.target.open !== listOpen) { listOpen = e.target.open; render(); } }, true);
 // qui a le droit de parler en premier : fU = Undercover, fW = Mister White
 function firstHint({ fU, fW }) {
   if (fU && fW) return 'Tiré au hasard parmi tous les joueurs.';
@@ -154,16 +155,16 @@ function firstHint({ fU, fW }) {
   return 'Toujours un Civil. Attention, tout le monde saura qu’il est innocent.';
 }
 function settingsHTML(n, cfg, editable = true) {
-  const { nU, nW, cats, fU, fW } = cfg, ok = valid(n, nU, nW), off = editable ? '' : ' disabled';
+  const { nU, nW, cats, fU, fW } = cfg, ok = valid(n, nU, nW), themes = !cats.length ? 'tous' : cats.length > 2 ? cats.length + ' choisis' : cats.map(esc).join(', ');
   return `<div class="mw-box">
     <div class="mw-row"><span>Undercover</span><div class="mw-step">${editable ? `<button data-act="nU-">−</button>` : ''}<b>${nU}</b>${editable ? `<button data-act="nU+">+</button>` : ''}</div></div>
     <div class="mw-row"><span>Mister White</span><div class="mw-step">${editable ? `<button data-act="nW-">−</button>` : ''}<b>${nW}</b>${editable ? `<button data-act="nW+">+</button>` : ''}</div></div>
     <div class="mw-row"><span>Civils</span><div class="mw-step"><b>${Math.max(0, n - nU - nW)}</b></div></div>
     <p class="mw-label mw-first-l">Qui peut parler en premier ?</p>
-    <div class="mw-cats"><button class="mw-cat on" data-act="first-civil"${off}>Civil</button><button class="mw-cat${fU ? ' on' : ''}" data-act="fU" aria-pressed="${fU}"${off}>Undercover</button><button class="mw-cat${fW ? ' on' : ''}" data-act="fW" aria-pressed="${fW}"${off}>Mister White</button></div>
+    ${editable ? `<div class="mw-cats"><button class="mw-cat on" data-act="first-civil">Civil</button><button class="mw-cat${fU ? ' on' : ''}" data-act="fU" aria-pressed="${fU}">Undercover</button><button class="mw-cat${fW ? ' on' : ''}" data-act="fW" aria-pressed="${fW}">Mister White</button></div>` : ''}
     <p class="mw-hint">${firstHint(cfg)}</p>
-    <p class="mw-label">Thèmes ${cats.length ? '' : '(tous)'}</p>
-    <div class="mw-cats">${CATS.map(c => `<button class="mw-cat${cats.includes(c) ? ' on' : ''}" data-act="cat" data-v="${esc(c)}"${off}>${esc(c)}</button>`).join('')}</div>
+    ${editable ? `<details class="mw-th"${themesOpen ? ' open' : ''}><summary>Thèmes <span>${themes}</span></summary>
+    <div class="mw-cats">${CATS.map(c => `<button class="mw-cat${cats.includes(c) ? ' on' : ''}" data-act="cat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div></details>` : `<div class="mw-row"><span>Thèmes</span><b class="mw-ro">${themes}</b></div>`}
     ${n >= 3 && !ok ? `<p class="mw-warn">Il faut au moins 1 intrus et plus de Civils que d’intrus.</p>` : ''}
   </div>
   <details class="mw-rules mw-all"${listOpen ? ' open' : ''}><summary>Voir tous les ${THING}s</summary>${listOpen ? (cats.length ? CATS.filter(c => cats.includes(c)) : CATS).map(c => `<p><b>${esc(c)}</b><br>${[...new Set(CFG.pairs[c].flat())].sort((a, b) => a.localeCompare(b, 'fr')).map(esc).join(', ')}</p>`).join('') : ''}</details>`;
@@ -175,8 +176,8 @@ function localSetup() {
     <form class="mw-add" data-form="lp" autocomplete="off"><input name="n" maxlength="18" placeholder="Prénom" enterkeyhint="done"><button>Ajouter</button></form>
     <div class="mw-chips">${L.players.map((p, i) => `<span class="mw-chip">${esc(p)}<button data-act="lp-del" data-i="${i}" aria-label="Supprimer">×</button></span>`).join('') || '<p class="mw-muted">Au moins 3 joueurs.</p>'}</div>
     ${settingsHTML(n, L)}
-    <button class="mw-go" data-act="l-start"${valid(n, L.nU, L.nW) ? '' : ' disabled'}>Distribuer les mots</button>
-    ${Object.keys(L.scores).length ? rankHTML(localRank()) + `<button class="mw-link" data-act="l-reset">Remettre les points à zéro</button>` : ''}`;
+    ${Object.keys(L.scores).length ? rankHTML(localRank()) + `<button class="mw-link" data-act="l-reset">Remettre les points à zéro</button>` : ''}
+    <div class="act"><button class="mw-go" data-act="l-start"${valid(n, L.nU, L.nW) ? '' : ' disabled'}>${CFG.wordLabel ? 'Distribuer les personnages' : 'Distribuer les mots'}</button></div>`;
 }
 function localRank(gains = {}) { return Object.keys(L.scores).filter(n => L.players.includes(n) || gains[n]).map(n => ({ name: n, pts: L.scores[n], gain: gains[n] || 0 })); }
 function localScore() {   // appelé une seule fois, quand la partie se termine
@@ -550,15 +551,15 @@ function onlineRender_() {
 function leaveBtn() { return `<button class="mw-link" data-act="o-leave">Quitter la partie</button>`; }
 function lobby() {
   const n = O.players.length, url = location.origin + location.pathname + '#' + CFG.tab + '/' + me.code;
-  ROOT.innerHTML = `${netHTML()}
+  ROOT.innerHTML = `${netHTML()}${me.host ? '' : `<div class="mw-pass mw-wait"><span>Bienvenue ${esc(me.name)}</span><b>En attente…</b><span>L’hôte va lancer la partie.</span></div>`}
     <div class="mw-codebox"><span>Code de la partie</span><b>${esc(me.code)}</b>
       <button class="mw-share" data-act="o-share" data-url="${esc(url)}">Inviter</button></div>
     <h3 class="mw-h">Dans le salon <em>${n}</em></h3>
     <div class="mw-chips">${O.players.map(p => `<span class="mw-chip${p.pid === me.pid ? ' me' : ''}">${esc(p.name)}${p.pid === me.pid ? ' (toi)' : ''}</span>`).join('')}</div>
-    ${me.host ? settingsHTML(n, O.cfg) + `<button class="mw-go" data-act="o-start"${valid(n, O.cfg.nU, O.cfg.nW) ? '' : ' disabled'}>Lancer la partie</button>`
-              : `${settingsHTML(n, O.cfg, false)}<p class="mw-muted mw-center">En attente que l’hôte lance la partie…</p>`}
+    ${settingsHTML(n, O.cfg, me.host)}
     ${me.host ? (() => { const r = hostRank(); return r.length ? rankHTML(r) + `<button class="mw-link" data-act="o-reset">Remettre les points à zéro</button>` : ''; })() : rankHTML(O.scores)}
-    ${leaveBtn()}`;
+    ${leaveBtn()}
+    ${me.host ? `<div class="act"><button class="mw-go" data-act="o-start"${valid(n, O.cfg.nU, O.cfg.nW) ? '' : ' disabled'}>Lancer la partie</button></div>` : ''}`;
 }
 function game() {
   const aliveMe = O.alive[me.pid], v = O.votes[O.r] || {}, aliveIds = O.order.filter(p => O.alive[p]);
@@ -572,7 +573,7 @@ function game() {
       top = `<div class="mw-reveal mw-${O.last.role} mw-small">${rolePic(O.last.role, 'sm')}<span>${esc(nameOf(O.last.out))} était</span><b>${ROLE[O.last.role]}</b><em>${extra}</em></div>`;
     }
   }
-  const mine = O.mine ? (O.mine.err ? `<div class="mw-note">Impossible de lire ton mot. Quitte et rejoins la partie.</div>` : `<details class="mw-secret"><summary><span class="o">Toucher pour voir ${CFG.wordLabel ? 'mon personnage' : 'mon mot'}</span><span class="c">Cacher mon mot</span></summary>${wordCard(O.mine.word)}</details>`) : `<p class="mw-muted mw-center">Réception de ton mot…</p>`;
+  const mine = O.mine ? (O.mine.err ? `<div class="mw-note">Impossible de lire ton mot. Quitte et rejoins la partie.</div>` : `<details class="mw-secret"><summary><span class="o">Toucher pour voir ${CFG.wordLabel ? 'mon personnage' : 'mon mot'}</span><span class="c">Cacher ${CFG.wordLabel ? 'mon personnage' : 'mon mot'}</span></summary>${wordCard(O.mine.word)}</details>`) : `<p class="mw-muted mw-center">Réception de ton mot…</p>`;
   let action = '';
   if (O.phase === 'guess' && O.last && O.last.out === me.pid) {
     action = O.last.guess !== null ? `<p class="mw-muted mw-center">Réponse envoyée…</p>` :

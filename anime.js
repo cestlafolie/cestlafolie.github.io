@@ -443,10 +443,10 @@ function question() {
   const it = Q.qs[Q.i], ac = COLORS[it.a];
   keepQuiz();
   QV.innerHTML = `<div class="an-q" style="--ac:${ac}">
-    <div class="an-top"><button class="an-x" data-q="quit" aria-label="Quitter">×</button><div class="an-bar"><i style="width:${Q.i / Q.qs.length * 100}%"></i></div><span>${Q.i + 1}/${Q.qs.length}</span></div>
+    <div class="an-top"><button class="an-x" data-q="quit" aria-label="Quitter">×</button><div class="an-bar"><i style="width:${(Q.i + 1) / Q.qs.length * 100}%"></i></div><span>${Q.i + 1}/${Q.qs.length}</span></div>
     <p class="an-k">${esc(it.a)}</p>
     <h3 class="an-question">${esc(it.q)}</h3>
-    <div class="an-opts">${it.opts.map((o, k) => `<button class="an-opt" data-q="pick" data-k="${k}">${esc(o)}</button>`).join('')}</div>
+    <div class="an-opts">${it.opts.map((o, k) => `<button class="an-opt" data-q="pick" data-k="${k}"><i>${'ABCD'[k]}</i><span>${esc(o)}</span></button>`).join('')}</div>
     <button class="an-next" data-q="next" hidden>${Q.i + 1 < Q.qs.length ? 'Question suivante' : 'Voir mon score'}</button></div>`;
 }
 function pick(k) {

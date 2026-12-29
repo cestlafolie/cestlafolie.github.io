@@ -109,7 +109,7 @@ function setup() {
   if (host) S.players = others().map(p => p.name);   // d'abord compter les joueurs connectés
   const c = cfg(), v = nVill(c), ok = canStart(c);
   const url = host ? location.origin + location.pathname + '#lg/' + S.online.code : '';
-  V.innerHTML = `<button class="lg-back" data-a="m-back">‹ ${host ? 'Quitter la partie' : 'Changer de mode'}</button>
+  V.innerHTML = `${host ? '' : '<button class="lg-back up" data-a="m-back">Changer de mode</button>'}
     ${host ? `${netLine()}
     <div class="lg-code"><span>Code de la partie</span><b>${esc(S.online.code)}</b><button data-a="share" data-url="${esc(url)}">Inviter</button></div>
     <h3 class="lg-h">Qui est le narrateur ? <small>${R.people.length} connecté${R.people.length > 1 ? 's' : ''}</small></h3>
@@ -131,8 +131,8 @@ function setup() {
       <div class="lg-role">${icon('villageois')}<span>Villageois</span><div class="lg-step"><b>${Math.max(0, v)}</b></div></div>
       <div class="lg-role">${icon('maire')}<span>Maire</span><div class="lg-step"><button data-a="r-" data-r="maire">−</button><b>${S.noMayor ? 0 : 1}</b><button data-a="r+" data-r="maire">+</button></div></div></div></details>
     ${n() >= 5 && !ok ? `<p class="lg-warn">${v < 0 ? 'Trop de rôles pour le nombre de joueurs.' : 'Il faut au moins 1 loup, et moins de loups que de villageois.'}</p>` : ''}
-    <button class="lg-go" data-a="start"${ok ? '' : ' disabled'}>${n() < 5 ? `Il manque ${5 - n()} joueur${n() < 4 ? 's' : ''} pour commencer` : 'Distribuer les rôles'}</button>
-    <details class="lg-rules"><summary>Les rôles</summary>${[...WOLVES, 'villageois', ...SPECIAL, 'maire'].map(r => `<p>${icon(r, 'sm')}<b>${ROLES[r].n}</b> : ${ROLES[r].d}</p>`).join('')}</details>`;
+    <details class="lg-rules"><summary>Que fait chaque rôle ?</summary>${[...WOLVES, 'villageois', ...SPECIAL, 'maire'].map(r => `<p>${icon(r, 'sm')}<b>${ROLES[r].n}</b> : ${ROLES[r].d}</p>`).join('')}</details>
+    ${host ? '<button class="lg-link" data-a="m-back">Quitter la partie</button>' : ''}<div class="act"><button class="lg-go" data-a="start"${ok ? '' : ' disabled'}>${n() < 5 ? `Il manque ${5 - n()} joueur${n() < 4 ? 's' : ''} pour commencer` : 'Distribuer les rôles'}</button></div>`;
 }
 
 const canStart = c => n() >= 5 && nVill(c) >= 0 && wolfCount(c) >= 1 && wolfCount(c) < n() - wolfCount(c);
@@ -328,7 +328,7 @@ const netLine = () => `<p class="lg-net ${R.net || ''}"><i></i>${R.net === 'on' 
 
 function entry() {   // créer ou rejoindre
   const code = (decodeURIComponent(location.hash.slice(1)).split('/')[1] || '').replace(/\D/g, '').slice(0, 4), name = store.get('mw_name', ''), create = S.mode === 'host';
-  V.innerHTML = `<button class="lg-back" data-a="m-back">‹ Changer de mode</button>
+  V.innerHTML = `<button class="lg-back up" data-a="m-back">Changer de mode</button>
     <h3 class="lg-h">${create ? 'Créer une partie' : 'Rejoindre la partie'}</h3>
     <form class="lg-form" data-f="${create ? 'create' : 'join'}" autocomplete="off">${create ? '' : codeInput('lg-code-in', esc(code))}<input name="name" maxlength="16" placeholder="Ton prénom" value="${esc(name)}"><button class="lg-go">${create ? 'Créer et inviter' : 'Rejoindre'}</button></form>`;
 }
