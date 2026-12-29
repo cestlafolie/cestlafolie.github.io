@@ -402,7 +402,7 @@ createUndercover({
   about: w => INFOS[w] || '',
   hero: `<div class="mw-hero an-hero"><h2 class="mw-title">Under<span>cover</span></h2><p class="mw-lead">Tout le monde a le même personnage d’anime… sauf l’intrus, qui en a un proche.</p></div>`,
   picture: w => {
-    if (w === null) return '<img class="mw-pic" src="img/role-white.svg" alt="">';
+    if (w === null) return '<div class="an-avatar an-white"><img src="img/role-white.svg" alt=""></div>';   // même format que les autres cartes : de loin, rien ne la distingue
     const a = animeOf(w);
     if (PHOTOS[w]) return `<div class="an-avatar an-photo" style="--ac:${COLORS[a] || '#5b5fef'}"><img src="img/anime/${PHOTOS[w]}" alt=""></div>`;
     return `<div class="an-avatar" style="--ac:${COLORS[a] || '#5b5fef'}"><i>${esc(initials(w))}</i><em>${esc(a || '')}</em></div>`;

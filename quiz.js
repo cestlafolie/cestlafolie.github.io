@@ -20,6 +20,7 @@ const secs = ms => (ms / 1000).toFixed(1).replace('.', ',') + '\u00a0s';
 const topic = code => 'cestlafolie-qz-' + code + '-k4m8p1';
 
 const INTRO = 3000;    // « Question 3, Géographie » avant que la question s'affiche
+const SHOW = 4000;     // la réponse sur les quatre touches, puis le classement
 const GRACE = 2500;    // temps laissé aux dernières réponses pour arriver
 const THEMES = Object.keys(QUIZ), TOTAL = THEMES.reduce((n, k) => n + QUIZ[k].q.length, 0);
 
@@ -269,9 +270,10 @@ let lastV = '';
 function render() {
   const inGame = N.ready && G.step < LOBBY && G.step >= 0; keepAwake('qz', inGame && G.step < FIN);
   const x = inGame && G.step < FIN ? q() : null;
-  const v = !S.me ? 'home' : !N.ready ? 'wait' : G.step === LOBBY || G.step < 0 ? 'lobby' : G.step >= FIN ? 'end' : !x ? 'wait' : G.step & 1 ? 'reveal' : Date.now() < startOf(x) ? 'intro' : 'question';
-  V.innerHTML = ({ home, wait, lobby, intro, question, reveal: answer, end })[v](x);
-  const at = v + (x ? x.gid + x.n : ''); if (lastV && at !== lastV) scrollTo(0, 0);
+  const v = !S.me ? 'home' : !N.ready ? 'wait' : G.step === LOBBY || G.step < 0 ? 'lobby' : G.step >= FIN ? 'end' : !x ? 'wait' : G.step & 1 ? Date.now() - stepAt < SHOW ? 'reveal' : 'rank' : Date.now() < startOf(x) ? 'intro' : 'question';
+  const at = v + (x ? x.gid + x.n : ''); V.dataset.v = v; V.classList.toggle('fige', at === lastV);
+  V.innerHTML = ({ rank: ranking, home, wait, lobby, intro, question, reveal: answer, end })[v](x);
+  if (lastV && at !== lastV) scrollTo(0, 0);
   lastV = at; paint();
 }
 const netLine = () => `<p class="qz-net"><i></i><span>Partie ${esc(S.me.code)}</span></p>`;
@@ -281,7 +283,7 @@ function home() {
   const code = (location.hash.match(/^#quiz\/(\d{4})$/) || [])[1] || '', nm = esc(store.get('mw_name', ''));
   const join = `<form class="qz-form" data-f="join" autocomplete="off">${codeInput('qz-code-in', esc(code))}<input name="name" maxlength="16" placeholder="Ton prénom" value="${nm}"><button class="qz-go">Rejoindre</button></form>`;
   const make = `<form class="qz-form" data-f="create" autocomplete="off"><input name="name" maxlength="16" placeholder="Ton prénom" value="${nm}"><button class="qz-go">Créer et inviter</button></form>`;
-  return `<div class="qz-hero"><h2>Le Grand Quiz</h2><p>${TOTAL} questions. Chacun répond sur son téléphone, les plus rapides marquent plus.</p></div>` +
+  return `<div class="qz-hero"><span class="h-abcd qz-abcd" aria-hidden="true"><i>A</i><i>B</i><i>C</i><i>D</i></span><h2>Le Grand Quiz</h2><p>${TOTAL} questions. Chacun répond sur son téléphone, les plus rapides marquent plus.</p></div>` +
     (code ? `<h3 class="qz-h">Rejoindre la partie</h3>${join}<details class="qz-more"><summary>Créer une autre partie</summary>${make}</details>`
       : `<h3 class="qz-h">Rejoindre une partie</h3>${join}<h3 class="qz-h">Créer une partie</h3>${make}`);
 }
@@ -299,11 +301,11 @@ function lobby() {
     <div class="qz-bar"><button class="qz-go" data-a="begin">Lancer le quiz</button></div>`;
 }
 const score = x => { const r = G.rv[x.n] || G.rv[x.n - 1], me = r && r.s[S.me.pid]; return me ? me[0] : 0; };
-const head = x => `<div class="qz-top"><b>Question ${x.n} sur ${x.tot}</b><span>${pts(score(x))}</span></div>`;
-const intro = x => head(x) + `<div class="qz-card qz-intro"><h2>${esc(x.th)}</h2>${x.dbl ? '<p>Dernière question, les points comptent double.</p>' : ''}</div>`;
+const head = x => `<div class="qz-top"><b>Question ${x.n} sur ${x.tot}</b>${score(x) ? `<span>${pts(score(x))}</span>` : ''}</div>`;
+const intro = x => head(x) + `<div class="qz-card qz-intro"><h2>${esc(x.th)}</h2>${x.dbl ? '<p>Dernière question, les points comptent double.</p>' : ''}</div><div class="qz-opts qz-vide" aria-hidden="true">${'<button disabled><i></i></button>'.repeat(4)}</div>`;
 function question(x) {
   const a = ansOf(x.n)[S.me.pid];
-  return head(x) + `<div class="qz-card"><p class="qz-time"><span class="qz-sec"></span><small>${x.dbl ? 'Points doublés' : esc(x.th)}</small></p><h2 class="qz-q"><span>${typo(x.q).replace(/\S+-\S+/g, '<span class="nb">$&</span>')}</span></h2><i class="qz-line"></i></div>
+  return head(x) + `<div class="qz-card"><p class="qz-time"><span class="qz-sec"></span><small>${x.dbl ? 'Points doublés' : esc(x.th)}</small></p><h2 class="qz-q"><span>${typo(x.q).replace(/\S+-\S+/g, '<span class="nb">$&</span>')}</span></h2></div>
     <div class="qz-opts">${mix(x).map(c => `<button data-a="ans" data-c="${c}" class="${a ? a.c === c ? 'on' : 'off' : ''}"${a ? ' disabled' : ''}><i></i><span>${esc(x.o[c])}</span></button>`).join('')}</div>
     <p class="qz-wait" role="status"></p>${isLead() ? '<button class="qz-link" data-a="cut">Passer sans attendre</button>' : takeB()}`;
 }
@@ -313,29 +315,35 @@ function table(r) {
   return L.map(p => ({ p, rk: 1 + L.filter(z => r.s[z][0] > r.s[p][0]).length, tot: r.s[p][0], gain: r.s[p][1], good: r.s[p][3] }));
 }
 const row = (z, gain) => `<li class="${z.p === S.me.pid ? 'me' : ''}"><i>${z.rk}</i><span>${esc(nameOf(z.p))}</span>${gain && z.gain ? `<small>+${pts(z.gain)}</small>` : ''}<b>${pts(z.tot)}</b></li>`;
+const nextB = x => isLead() ? `<div class="qz-bar"><button class="qz-go" data-a="next">${x.n >= x.tot ? 'Voir le résultat final' : 'Question suivante'}</button></div>` : `<p class="qz-note">${esc(leadName())} lance la suite.</p>${takeB()}`;
 function answer(x) {
-  const r = G.rv[x.n], me = r.s[S.me.pid], mine = ansOf(x.n)[S.me.pid], ok = right(mine, x), T = table(r), i = T.findIndex(z => z.p === S.me.pid), last = x.n >= x.tot, bonus = ok && me ? 100 * Math.min(me[2] - 1, 5) : 0;
-  return head(x) + `<div class="qz-card qz-${ok ? 'good' : 'bad'}"><p class="qz-res ${ok ? 'ok' : 'ko'}"><b>${ok ? 'Bonne réponse' : mine ? 'Raté' : 'Pas de réponse'}</b>${ok && me && me[4] ? `<span>+${pts(me[1])}</span>` : ''}</p>
-    <p class="qz-was">${typo(x.q)}</p><p class="qz-right">${esc(x.o[0])}</p>${mine && !ok ? `<p class="qz-mine">Ta réponse : ${esc(x.o[mine.c])}</p>` : ''}<p class="qz-fun">${typo(x.x)}</p></div>
-    <p class="qz-stat">${bonus > 0 ? `${me[2]} bonnes réponses de suite : ${bonus} points de bonus. ` : ''}${r.of ? `${r.ok} sur ${r.of} ${r.ok > 1 ? 'ont' : 'a'} trouvé.` : 'Personne n’a répondu.'}${r.fast ? ` La réponse la plus rapide : ${esc(nameOf(r.fast[0]))}, ${secs(r.fast[1])}.` : ''}</p>
-    <h3 class="qz-h">Classement</h3><ol class="qz-list">${T.slice(0, 5).map(z => row(z, 1)).join('')}${i > 4 ? row(T[i], 1) : ''}</ol>${i < 0 ? '<p class="qz-note">Tu entres au classement à la prochaine question.</p>' : ''}
-    ${isLead() ? `<div class="qz-bar"><button class="qz-go" data-a="next">${last ? 'Voir le résultat final' : 'Question suivante'}</button></div>` : `<p class="qz-note">${esc(leadName())} lance la suite.</p>${takeB()}`}`;
+  const r = G.rv[x.n], me = r.s[S.me.pid], A = ansOf(x.n), mine = A[S.me.pid], ok = right(mine, x), nb = c => folks().filter(p => A[p] && A[p].c === c).length;
+  const bonus = ok && me ? 100 * Math.min(me[2] - 1, 5) : 0;
+  return head(x) + `<div class="qz-card qz-dit ${ok ? 'ok' : 'ko'}"><p class="qz-time"><span class="qz-res">${ok ? 'Bonne réponse' : mine ? 'Raté' : 'Pas de réponse'}</span>${ok && me && me[4] ? `<b>+${pts(me[1])}</b>` : ''}</p><h2 class="qz-q"><span>${typo(x.q).replace(/\S+-\S+/g, '<span class="nb">$&</span>')}</span></h2></div>
+    <div class="qz-opts fini">${mix(x).map(c => `<button disabled class="${c === 0 ? 'vrai' : 'off'}${mine && mine.c === c ? ' on' : ''}"><i></i><span>${esc(x.o[c])}</span>${nb(c) ? `<b>${nb(c)}</b>` : ''}</button>`).join('')}</div>
+    <p class="qz-stat">${bonus ? `${me[2]} de suite : ${bonus} points de bonus.` : r.fast ? `Le plus rapide : ${esc(nameOf(r.fast[0]))}, ${secs(r.fast[1])}.` : 'Personne n’a trouvé.'}</p>`;
+}
+function ranking(x) {
+  const r = G.rv[x.n], T = table(r), av = G.rv[x.n - 1] ? table(G.rv[x.n - 1]) : T, i = T.findIndex(z => z.p === S.me.pid), top = T[0] && T[0].tot || 1;
+  const li = z => { const o = av.findIndex(y => y.p === z.p), d = o < 0 ? 0 : Math.min(o, 5) - Math.min(T.indexOf(z), 5); return `<li class="${z.p === S.me.pid ? 'me' : ''}" style="--d:${d};--w:${(z.tot / top).toFixed(3)}"><i>${z.rk}</i><span>${esc(nameOf(z.p))}</span>${z.gain ? `<small>+${pts(z.gain)}</small>` : ''}<b>${pts(z.tot)}</b></li>`; };
+  return head(x) + `<div class="qz-card qz-sait"><p class="qz-right">${esc(x.o[0])}</p><p class="qz-fun">${typo(x.x)}</p></div>
+    <ol class="qz-list qz-course">${T.slice(0, 5).map(li).join('')}${i > 4 ? li(T[i]) : ''}</ol>${i < 0 ? '<p class="qz-note">Tu entres au classement à la prochaine question.</p>' : ''}${nextB(x)}`;
 }
 function end() {
   const r = G.fin, T = table(r), i = T.findIndex(z => z.p === S.me.pid), w = r.aw || {}, tie = T[1] && T[1].rk === 1;
   const aw = [w.fast && `La réponse la plus rapide : ${nameOf(w.fast[0])}, ${secs(w.fast[1])}.`, w.run && w.run[1] > 1 && `La plus longue série : ${nameOf(w.run[0])}, ${w.run[1]} bonnes réponses de suite.`, w.hard && `La question la plus dure : « ${w.hard[0]} » ${w.hard[1] ? `Trouvée par ${w.hard[1]} sur ${T.length}.` : 'Personne n’a trouvé.'}`].filter(Boolean);
-  return `<div class="qz-card qz-pod"><p>Résultat final</p><h2 class="qz-end">${T.length && T[0].tot ? tie ? `${esc(nameOf(T[0].p))} et ${esc(nameOf(T[1].p))} à égalité` : `${esc(nameOf(T[0].p))} gagne` : 'Partie terminée'}</h2>${T.length && T[0].tot ? `<p>avec ${pts(T[0].tot)} points</p>` : ''}</div>
-    ${i >= 0 ? `<p class="qz-you">Tu finis à la ${T[i].rk === 1 ? '1<sup>re</sup> place' : T[i].rk + '<sup>e</sup> place'} sur ${T.length}, avec ${T[i].good} ${T[i].good > 1 ? 'bonnes réponses' : 'bonne réponse'}.</p>` : ''}
-    <ol class="qz-list">${T.map(z => row(z)).join('')}</ol>
-    ${isLead() ? '<button class="qz-go" data-a="begin">Rejouer</button><button class="qz-go qz-go2" data-a="lobby">Changer les réglages</button>' : `<p class="qz-note">${esc(leadName())} peut relancer une partie.</p>${takeB()}`}
-    ${aw.length ? `<h3 class="qz-h">À retenir</h3><ul class="qz-aw">${aw.map(a => `<li>${typo(a)}</li>`).join('')}</ul>` : ''}${quitB}`;
+  const pod = [1, 0, 2].filter(k => T[k] && T[0].tot).map(k => `<li class="m${Math.min(T[k].rk, 3)}${T[k].p === S.me.pid ? ' me' : ''}"><span>${esc(nameOf(T[k].p))}</span><div><b>${T[k].rk}</b><small>${pts(T[k].tot)}</small></div></li>`).join(''), rest = T.slice(pod ? 3 : 0);
+  return `<h2 class="qz-end">${T.length && T[0].tot ? tie ? `${esc(nameOf(T[0].p))} et ${esc(nameOf(T[1].p))} à égalité` : `${esc(nameOf(T[0].p))} gagne` : 'Partie terminée'}</h2><ol class="qz-podium">${pod}</ol>
+    ${rest.length ? `<ol class="qz-list qz-reste">${rest.map(z => row(z)).join('')}</ol>` : ''}
+    ${isLead() ? '' : `<p class="qz-note">${esc(leadName())} peut relancer une partie.</p>${takeB()}`}
+    ${aw.length ? `<h3 class="qz-h">À retenir</h3><ul class="qz-aw">${aw.map(a => `<li>${typo(a)}</li>`).join('')}</ul>` : ''}${isLead() ? '<button class="qz-go qz-go2" data-a="lobby">Changer les réglages</button>' : ''}${quitB}${isLead() ? '<div class="qz-bar"><button class="qz-go" data-a="begin">Rejouer</button></div>' : ''}`;
 }
 let sending = '';
 function paint() {   // ce qui bouge sans redessiner l'écran : temps, nombre de réponses, état du réseau
   const net = V.querySelector('.qz-net'); if (net) { net.className = 'qz-net' + (netOn() ? ' on' : ''); }
-  const L = V.querySelector('.qz-line'), x = q(); if (!L || !x) return;
-  const left = Math.max(0, (endOf(x) - Date.now()) / 1000), c = Math.ceil(left), z0 = V.querySelector('.qz-sec');
-  L.style.width = left / x.sec * 100 + '%'; if (z0.dataset.c !== String(c)) { z0.dataset.c = c; z0.textContent = c + (c > 1 ? ' secondes' : ' seconde'); z0.classList.toggle('low', c <= 5); }
+  const z0 = V.querySelector('.qz-sec'), x = q(); if (!z0 || !x) return;
+  const left = Math.max(0, (endOf(x) - Date.now()) / 1000), c = Math.ceil(left);
+  V.style.setProperty('--t', c > 5 ? left / x.sec : left / 5); V.classList.toggle('fin', c <= 5); if (z0.textContent !== String(c)) z0.textContent = c;
   const a = ansOf(x.n), k = folks().filter(p => a[p]).length, tot = folks().length, mine = a[S.me.pid], over = left <= 0, z = V.querySelector('.qz-wait');
   const t = !netOn() ? 'Connexion perdue, ça revient…' : mine && sending === x.gid + x.n ? 'Envoi de ta réponse…' : `${over && !mine ? 'Temps écoulé. ' : ''}${k} réponse${k > 1 ? 's' : ''} sur ${tot}`;
   if (z.textContent !== t) z.textContent = t;
@@ -344,7 +352,7 @@ function paint() {   // ce qui bouge sans redessiner l'écran : temps, nombre de
 let shown = '';
 setInterval(() => {
   if (!S.me || document.hidden || !onTabNow('quiz')) return; if (!N.ready) { if (slow()) render(); return; }
-  drive(); const x = q(), k = [G.gid, G.step, x && !(G.step & 1) && Date.now() >= startOf(x), canTake()].join();
+  drive(); const x = q(), k = [G.gid, G.step, x && !(G.step & 1) && Date.now() >= startOf(x), G.step & 1 && Date.now() - stepAt < SHOW, canTake()].join();
   if (k !== shown) { shown = k; render(); } else paint();
 }, 200);
 
