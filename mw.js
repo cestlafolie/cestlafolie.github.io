@@ -107,7 +107,7 @@ let mode = store.get(K + '_mode', null);   // 'local' | 'online' | null
 function home() {
   ROOT.innerHTML = `
     ${CFG.hero || `<div class="mw-hero">
-      <h2 class="mw-title">Mystère<br><span>White</span></h2>
+      <h2 class="mw-title">Mystère White</h2>
       <p class="mw-lead">Tout le monde a le même mot… sauf l’intrus. Trouve-le avant qu’il ne vous trouve.</p>
     </div>`}
     <div class="mw-modes">

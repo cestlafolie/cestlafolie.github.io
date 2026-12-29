@@ -1,0 +1,23 @@
+{
+ "name": "C’est la folie",
+ "short_name": "C’est la folie",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#2563e0",
+ "theme_color": "#2563e0",
+ "icons": [
+  {
+   "src": "img/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "img/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

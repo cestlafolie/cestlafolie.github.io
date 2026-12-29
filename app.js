@@ -43,11 +43,9 @@ function tweenText(el, to, fmt, ms = 450) {
   el._raf = requestAnimationFrame(step);
 }
 
-// ===== Onglets (menu latéral) =====
+// ===== Onglets (accueil et barre du bas) =====
 (() => {
-  const side = $('side'), scrim = $('scrim');
   const tabs = [...document.querySelectorAll('.tab')];
-  const close = () => { side.classList.remove('open'); scrim.classList.remove('show'); };
   // Dernier jeu ouvert : relancé depuis l'écran d'accueil du téléphone, le site revient sur la partie en cours
   function remember() { try { localStorage.setItem('last_tab', JSON.stringify({ t: document.body.dataset.tab, at: Date.now() })); } catch {} }
   function recall() { try { const l = JSON.parse(localStorage.getItem('last_tab')); return l && Date.now() - l.at < 3 * 3600e3 && document.getElementById('mod-' + l.t) ? l.t : ''; } catch { return ''; } }
@@ -61,48 +59,21 @@ function tweenText(el, to, fmt, ms = 450) {
     const title = mod.dataset.title || name;
     $('topTitle').textContent = title; document.title = title === 'Accueil' ? 'C’est la folie' : title + ' – C’est la folie';
     const moved = document.body.dataset.tab !== name;
-    document.body.dataset.tab = name; remember();
+    document.body.dataset.tab = document.documentElement.dataset.tab = name; remember();   // data-tab choisit l'ambiance (voir styles.css)
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--fond').trim();
     if (push) window.scrollTo(0, 0);
     if (push && location.hash.slice(1).split('/')[0] !== name) history.replaceState(null, '', '#' + name);
-    close();
     if (moved) dispatchEvent(new Event('tabchange'));   // les jeux ouvrent ou ferment leur connexion
   }
   tabs.forEach(t => t.onclick = () => show(t.dataset.tab, true));
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go, true));
-  $('burger').onclick = () => { side.classList.add('open'); scrim.classList.add('show'); };
-  scrim.onclick = close;
-  addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  $('homeB').onclick = () => show('accueil', true);   // la partie en cours reste ouverte, on la retrouve en revenant
   // l'adresse peut contenir une précision après « / » (ex. #mw/ABCD = rejoindre la partie ABCD)
   const tabOf = () => decodeURIComponent(location.hash.slice(1)).split('/')[0];
   addEventListener('hashchange', () => show(tabOf()));
   if (!tabOf() && recall()) history.replaceState(null, '', '#' + recall());
   show(tabOf() || tabs[0].dataset.tab);
 
-  // Gestes : glisser depuis le bord gauche pour ouvrir, glisser le menu vers la gauche pour fermer
-  let x0 = null, y0 = 0, dx = 0, mode = null;
-  const W = () => side.getBoundingClientRect().width;
-  addEventListener('touchstart', e => {
-    const t = e.touches[0], open = side.classList.contains('open');
-    if (!open && t.clientX < 24) mode = 'open';
-    else if (open && t.clientX < W() + 20) mode = 'close';
-    else return;
-    x0 = t.clientX; y0 = t.clientY; dx = 0;
-  }, { passive: true });
-  addEventListener('touchmove', e => {
-    if (x0 === null) return;
-    const t = e.touches[0]; dx = t.clientX - x0;
-    if (Math.abs(t.clientY - y0) > Math.abs(dx) && Math.abs(dx) < 10) { x0 = null; side.classList.remove('drag'); side.style.transform = ''; return; }
-    side.classList.add('drag');
-    const off = mode === 'open' ? Math.min(0, -W() + dx) : Math.min(0, dx);
-    side.style.transform = 'translateX(' + off + 'px)';
-  }, { passive: true });
-  addEventListener('touchend', () => {
-    if (x0 === null) return;
-    side.classList.remove('drag'); side.style.transform = '';
-    if (mode === 'open' && dx > 60) $('burger').onclick();
-    if (mode === 'close' && dx < -60) close();
-    x0 = null;
-  });
 })();
 
 // ===== Écran allumé : pour celui qui mène la partie (hôte, narrateur) =====
