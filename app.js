@@ -5,9 +5,11 @@ let toastTimer = null;
 function toast(msg, ms = 2000) {
   const t = $('toast');
   t.textContent = msg;
+  // sur iPhone le clavier recouvre le bas de la page : le message se pose au-dessus
+  const v = window.visualViewport; t.style.setProperty('--clavier', (v ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0) + 'px');
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+  toastTimer = setTimeout(() => t.classList.remove('show'), Math.max(ms, 1200 + 50 * msg.length));   // le temps de le lire
 }
 
 // Petite vibration sur mobile (ignorée si non supportée)
@@ -43,35 +45,128 @@ function tweenText(el, to, fmt, ms = 450) {
   el._raf = requestAnimationFrame(step);
 }
 
-// ===== Navigation : l'accueil ouvre un jeu, la flèche en ramène =====
+// ===== Navigation : l'accueil ouvre un jeu, la flèche ou le geste Retour du téléphone en ramène =====
 (() => {
+  const root = document.documentElement, home = $('mod-accueil'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const lire = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   // Dernier jeu ouvert : relancé depuis l'écran d'accueil du téléphone, le site revient sur la partie en cours
   function remember() { try { localStorage.setItem('last_tab', JSON.stringify({ t: document.body.dataset.tab, at: Date.now() })); } catch {} }
-  function recall() { try { const l = JSON.parse(localStorage.getItem('last_tab')); return l && Date.now() - l.at < 3 * 3600e3 && document.getElementById('mod-' + l.t) ? l.t : ''; } catch { return ''; } }
+  function recall() { const l = lire('last_tab'); return l && Date.now() - l.at < 3 * 3600e3 && document.getElementById('mod-' + l.t) ? l.t : ''; }
   addEventListener('pagehide', remember);
   document.addEventListener('visibilitychange', () => { if (document.hidden) remember(); });
+
+  // Boîtes entrouvertes : seulement les parties que le jeu rouvrira vraiment (mêmes règles que son propre démarrage)
+  const reprise = {
+    quiz() { const s = lire('qz_v1'); return s && s.me && !deadRoom(s.me.code, s.at) && salon(s.me.code); },
+    mw: () => undercover('mw'),
+    anime() {
+      const q = lire('anime_quiz'), quiz = q && Array.isArray(q.qs) && q.qs[q.i] && Date.now() - q.at < 3 * 3600e3 && 'Reprendre le quiz';
+      return lire('anime_sub') === 'uc' ? undercover('an') : quiz;
+    },
+    lg() { const s = lire('lg_v1'); return s && (s.mode === 'local' ? s.g && s.g.phase !== 'end' && 'Reprendre la partie' : s.mode && s.online && !deadRoom(s.online.code, s.at) && salon(s.online.code)); },
+  };
+  const salon = code => 'Reprendre la partie ' + code;
+  function undercover(k) {
+    const m = lire(k + '_mode'), c = lire(k + '_cur'), r = c && lire(k + '_room_' + c), l = lire(k + '_local');
+    return m === 'local' ? l && l.game && l.game.step !== 'end' && 'Reprendre la partie' : m === 'online' && r && r.name && !deadRoom(c, r.at) && salon(c);
+  }
+  function entrouvrir() {
+    for (const k in reprise) {
+      const b = home.querySelector(`[data-go=${k}]`); let t = ''; try { t = reprise[k]() || ''; } catch {}
+      let e = b.querySelector('.m-reste'); b.classList.toggle('encours', !!t);
+      if (!t) { if (e) e.remove(); continue; }
+      if (!e) { e = document.createElement('span'); e.className = 'm-reste'; b.append(' ', e); }
+      e.textContent = t;
+    }
+  }
+
   function show(name, push) {
     const mod = document.getElementById('mod-' + name) || document.querySelector('.module');
     name = mod.id.slice(4);
+    if (name === 'accueil') entrouvrir();
     document.querySelectorAll('.module').forEach(m => m.classList.toggle('active', m === mod));
     const title = mod.dataset.title || name;
     $('topTitle').textContent = title; document.title = title === 'Accueil' ? 'C’est la folie' : title + ' – C’est la folie';
     const moved = document.body.dataset.tab !== name;
-    document.body.dataset.tab = document.documentElement.dataset.tab = name; remember();   // data-tab choisit l'ambiance (voir styles.css)
-    document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--fond').trim();
+    document.body.dataset.tab = root.dataset.tab = name; remember();   // data-tab choisit l'ambiance (voir styles.css)
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--fond').trim();
     if (push) window.scrollTo(0, 0);
-    if (push && location.hash.slice(1).split('/')[0] !== name) history.replaceState(null, '', '#' + name);
     if (moved) dispatchEvent(new Event('tabchange'));   // les jeux ouvrent ou ferment leur connexion
   }
-  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go, true));
-  // la flèche remonte d'un cran dans les réglages, sinon elle revient aux jeux (la partie en cours reste ouverte)
-  $('homeB').onclick = () => { const up = document.querySelector('.module.active .lg-back.up, #mod-mw.active .mw-back, #mod-anime.active[data-sub="uc"] .mw-back'); up ? up.click() : show('accueil', true); };
-  // l'adresse peut contenir une précision après « / » (ex. #mw/ABCD = rejoindre la partie ABCD)
-  const tabOf = () => decodeURIComponent(location.hash.slice(1)).split('/')[0];
-  addEventListener('hashchange', () => show(tabOf()));
-  if (!tabOf() && recall()) history.replaceState(null, '', '#' + recall());
-  show(tabOf() || 'accueil');
 
+  // ----- la boîte s'ouvre -----
+  // Deux copies de la pile, coupées sous le couvercle, glissent hors de l'écran ; le jeu est déjà affiché derrière.
+  // Rien que des déplacements (transform) : la carte graphique s'en charge, même si le jeu se prépare en même temps.
+  let menage = null;
+  function coupe(b) {
+    const q = b.getBoundingClientRect(), h = home.getBoundingClientRect(), H = innerHeight;
+    const y = Math.round(Math.min(H, Math.max(0, q.bottom - (b.classList.contains('encours') ? 36 : b.dataset.go === 'vote' ? q.height * .7 : 6))));
+    return { y, H, parts: [`inset(0 0 ${H - y}px)`, `inset(${y}px 0 0)`].map(clip => {
+      const d = document.createElement('div'), c = home.cloneNode(true);
+      d.className = 'm-moitie'; d.style.clipPath = clip; d.setAttribute('aria-hidden', 'true'); d.inert = true;
+      c.removeAttribute('id'); c.className = 'home m-copie'; c.style.cssText = `left:${h.left}px;top:${h.top}px;width:${h.width}px;height:${h.height}px`;
+      d.append(c); return d;
+    }) };
+  }
+  function glisse({ y, H, parts }, ouvre, fin, dejaPris = 0) {   // téléphone lent : le temps de préparation est pris sur l'animation
+    const ms = Math.max(160, (ouvre ? 280 : 210) - dejaPris), out = [-y - 8, H - y + 8];
+    root.classList.add('m-anim');
+    document.body.append(...parts);
+    parts.forEach((d, i) => {
+      const k = [{ transform: 'none' }, { transform: `translateY(${out[i]}px)` }];
+      d.animate(ouvre ? k : k.reverse(), { duration: ms, easing: ouvre ? 'cubic-bezier(.4,0,.15,1)' : 'cubic-bezier(.2,.7,.3,1)', fill: 'both' });
+    });
+    const t = setTimeout(() => menage && menage(), ms + 20);
+    menage = () => { menage = null; clearTimeout(t); parts.forEach(d => d.remove()); if (fin) fin(); root.classList.remove('m-anim'); };
+  }
+  const bouge = () => !calm.matches && !document.hidden && !!document.body.animate;
+
+  let retour = 0;   // la flèche a demandé un retour en arrière, le navigateur ne l'a pas encore fait
+  function ouvrir(b) {
+    if (menage || Date.now() < retour) return;
+    const t = performance.now();
+    root.classList.remove('pose');
+    const c = bouge() && coupe(b);
+    history.pushState({ jeu: 1 }, '', '#' + b.dataset.go);   // le geste Retour ramène au menu
+    show(b.dataset.go, true);
+    if (c) glisse(c, true, null, performance.now() - t);
+    const mod = document.querySelector('.module.active'); mod.tabIndex = -1; mod.focus({ preventScroll: true });   // le lecteur d'écran repart du jeu
+  }
+  function fermer() {
+    if (menage) menage();
+    const de = document.body.dataset.tab, b = home.querySelector(`[data-go="${de}"]`), fond = getComputedStyle(root).getPropertyValue('--fond');
+    show('accueil', true);
+    if (b && bouge()) {
+      const v = document.createElement('div'); v.className = 'm-vide'; v.style.background = fond; document.body.append(v);
+      glisse(coupe(b), false, () => v.remove());
+    }
+    if (b) b.focus({ preventScroll: true });
+    if (history.state && history.state.jeu) { retour = Date.now() + 500; history.back(); }
+    else history.replaceState(null, '', '#accueil');
+  }
+  // les jeux réécrivent l'adresse (code de la partie) sans connaître cette marque : elle est gardée
+  const replace = history.replaceState.bind(history);
+  history.replaceState = (s, t, u) => replace(s || history.state, t, u);
+
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ouvrir(b));
+  // la flèche remonte d'un cran dans les réglages, sinon elle revient aux jeux (la partie en cours reste ouverte)
+  $('homeB').onclick = () => { const up = document.querySelector('.module.active .lg-back.up, #mod-mw.active .mw-back, #mod-anime.active[data-sub="uc"] .mw-back'); up ? up.click() : fermer(); };
+  // l'adresse peut contenir une précision après « / » (ex. #mw/ABCD = rejoindre la partie ABCD)
+  const tabOf = () => { try { return decodeURIComponent(location.hash.slice(1)).split('/')[0]; } catch { return ''; } };
+  // geste Retour, lien : sans animation, le téléphone joue déjà la sienne
+  addEventListener('popstate', () => { retour = 0; });
+  addEventListener('hashchange', () => { retour = 0; const t = tabOf() || 'accueil'; if (t === document.body.dataset.tab) return; if (menage) menage(); show(t, true); });
+  addEventListener('pageshow', e => { if (e.persisted && onTabNow('accueil')) entrouvrir(); });
+  const t0 = tabOf() || recall() || 'accueil';
+  show(t0);
+  if (document.body.dataset.tab === 'accueil') setTimeout(() => root.classList.remove('pose'), 1300);
+  else {
+    root.classList.remove('pose');
+    // arrivée directe dans un jeu (invitation, reprise) : on glisse le menu dessous, pour que Retour n'éjecte pas du site
+    if (!(history.state && history.state.jeu)) { const ici = tabOf() ? location.hash : '#' + t0; replace(null, '', '#accueil'); history.pushState({ jeu: 1 }, '', ici); }
+  }
+  // les polices des jeux arrivent pendant qu'on lit le menu
+  addEventListener('load', () => setTimeout(() => { if (document.fonts) ['Lilita One', 'Archivo Black', 'Bangers', 'Almendra', 'Alfa Slab One', 'Nunito'].forEach(f => document.fonts.load('700 1em "' + f + '"').catch(() => {})); }, 400));
 })();
 
 // ===== Écran allumé : pour celui qui mène la partie (hôte, narrateur) =====
@@ -195,7 +290,7 @@ function liveTopic(topic, { onMessage, onStatus, onReady, active, relay, spare }
 }
 // ===== Codes de partie : 4 chiffres, tapés au clavier numérique =====
 // partie finie depuis longtemps (le serveur oublie tout après 12 h) ou code de l'ancienne version, en lettres : on ne la rouvre pas
-const deadRoom = (code, at) => !/^\d{4}$/.test(code || '') || (at > 0 && Date.now() - at > 12 * 3600e3);
+function deadRoom(code, at) { return !/^\d{4}$/.test(code || '') || (at > 0 && Date.now() - at > 12 * 3600e3); }
 const newCode = async () => {
   const r = crypto.getRandomValues(new Uint32Array(1))[0], back = !(await relayUp(0)) && await relayUp(1);
   return String(back ? 8000 + r % 2000 : 1000 + r % 7000);

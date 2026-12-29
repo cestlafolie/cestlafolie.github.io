@@ -12,15 +12,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2563e0">
 <meta name="color-scheme" content="light">
-<script>/* couleurs du bon jeu dès le premier affichage */try{var t=location.hash.slice(1).split("/")[0],l=JSON.parse(localStorage.getItem("last_tab"));document.documentElement.dataset.tab=t||(l&&Date.now()-l.at<108e5?l.t:"accueil")}catch(e){}</script>
+<script>/* couleurs du bon jeu dès le premier affichage */try{var t=location.hash.slice(1).split("/")[0],l=JSON.parse(localStorage.getItem("last_tab"));document.documentElement.dataset.tab=t||(l&&Date.now()-l.at<108e5?l.t:"accueil")}catch(e){document.documentElement.dataset.tab="accueil"}document.documentElement.className="pose"</script>
 <title>C’est la folie</title>
 <link rel="icon" href="img/icone-192.png">
 <link rel="preconnect" href="https://ntfy.hostux.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&family=Archivo+Black&family=Bangers&family=Almendra:wght@700&family=Alfa+Slab+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&family=Archivo+Black&family=Bangers&family=Almendra:wght@700&family=Alfa+Slab+One&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="styles.css?v=20261229m">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Texturina:wght@900&text=0123456789&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Texturina:wght@900&text=0123456789&display=swap" media="print" onload="this.media='all'">
 </head>
 <body>
 <header class="top">
@@ -41,28 +41,26 @@
     <h1 class="m-titre" aria-label="C’est la folie"><span aria-hidden="true"><b>C’est la</b> <b><i>f</i><i>o</i><i>l</i><i>i</i><i>e</i></b></span></h1>
     <div class="m-pile">
       <button class="m-b m-quiz" data-go="quiz">
-        <span class="m-nom">Le Grand Quiz</span>
-        <span class="m-touches" aria-hidden="true"><i>A</i><i>B</i><i>C</i><i>D</i></span>
+        <span class="m-f"><span class="m-nom">Le Grand Quiz</span>
+          <span class="m-touches" aria-hidden="true"><i>A</i><i>B</i><i>C</i><i>D</i></span></span>
       </button>
       <button class="m-b m-mw" data-go="mw">
-        <span class="m-nom">Mystère<br>White</span>
-        <svg class="m-suspects" viewBox="0 0 172 104" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-          <defs><g id="m-tete"><path d="M-37 74C-34 36-19 14 0 14s34 22 37 60z"/><circle cy="-10" r="22"/></g></defs>
-          <use href="#m-tete" x="31" y="44"/><use href="#m-tete" x="141" y="44"/>
-          <g class="m-intrus"><use href="#m-tete" x="84" y="34"/><path d="M75 18q0-9 9.5-9t9 8.5q0 6-6.5 8.5-2.5 1.2-2.5 5"/><circle cx="84.5" cy="37" r="3.2"/></g>
-        </svg>
+        <span class="m-f"><span class="m-nom">Mystère<br>White</span>
+          <svg class="m-suspects" viewBox="0 0 172 104" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+            <defs><g id="m-tete"><path d="M-37 74C-34 36-19 14 0 14s34 22 37 60z"/><circle cy="-10" r="22"/></g></defs>
+            <use href="#m-tete" x="31" y="44"/><use href="#m-tete" x="141" y="44"/>
+            <g class="m-intrus"><use href="#m-tete" x="84" y="34"/><path d="M75 18q0-9 9.5-9t9 8.5q0 6-6.5 8.5-2.5 1.2-2.5 5"/><circle cx="84.5" cy="37" r="3.2"/></g>
+          </svg></span>
       </button>
       <button class="m-b m-anime" data-go="anime">
-        <span class="m-regard" aria-hidden="true"><img src="img/anime/naruto.jpg" alt=""></span>
-        <span class="m-nom">Anime</span>
+        <span class="m-f"><img src="img/menu-naruto.svg" alt="" width="202" height="114"><span class="m-nom">Anime</span></span>
       </button>
       <button class="m-b m-lg" data-go="lg">
-        <span class="m-nom">Loup-Garou</span>
-        <span class="m-loup" aria-hidden="true"><img src="img/lg/loup.webp" alt=""></span>
+        <span class="m-f"><img src="img/menu-loup.svg" alt="" width="216" height="160"><span class="m-nom">Loup-Garou</span></span>
       </button>
       <button class="m-b m-tirage" data-go="roue">
-        <span class="m-cases" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-        <span class="m-nom">Tirage</span>
+        <span class="m-f"><span class="m-cases" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="m-nom">Tirage</span></span>
       </button>
       <button class="m-b m-vote" data-go="vote">
         <span class="m-urne" aria-hidden="true"><i></i><i></i></span>
