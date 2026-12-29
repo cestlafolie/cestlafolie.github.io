@@ -337,6 +337,9 @@ body[data-tab="mw"] .burger span{background:#15130f}
 .mw-cat{border:2px solid var(--ink);border-radius:999px;padding:6px 12px;font-weight:700;font-size:.85rem;background:#fff}
 .mw-cat.on{background:var(--ink);color:#fff}
 .mw-cat:disabled{opacity:1}
+.mw-hint{margin:8px 0 16px;font-size:.85rem;color:#5d5a52}
+.mw-first-l{margin-top:12px}
+.anime .mw-hint{color:#b9b3d9}
 .mw-warn{margin-top:10px;font-weight:700;font-size:.85rem;color:#c0392b}
 .mw-go{display:block;width:100%;height:56px;margin-top:16px;border:var(--b);border-radius:14px;background:var(--y);font:400 1.05rem "Archivo Black",sans-serif;box-shadow:var(--sh);transition:transform .12s,box-shadow .12s}
 .mw-go:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}

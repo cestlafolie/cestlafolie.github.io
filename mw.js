@@ -55,17 +55,25 @@ function valid(n, nU, nW) { const imp = nU + nW, civ = n - imp; return n >= 3 &&
 function maxImp(n) { return Math.max(1, Math.ceil(n / 2) - 1); }
 
 // tirage des rôles et des mots
-function deal(n, nU, nW, cats) {
-  const pool = (cats && cats.length ? cats : CATS).flatMap(c => PAIRS[c] || []);
-  // on évite de retomber sur une paire jouée récemment (mémorisée sur ce téléphone)
+function deal(n, nU, nW, cats, first) {
+  const groups = (cats && cats.length ? cats : CATS).map(c => PAIRS[c] || []).filter(g => g.length);
+  // dans chaque thème, on écarte les paires jouées récemment (mémorisées sur ce téléphone), jusqu'à 60 % du thème
   const key = p => p.join('|'), recent = store.get(K + '_recent', []);
-  const fresh = pool.filter(p => !recent.includes(key(p))), src = fresh.length ? fresh : pool;
-  const pair = src[rnd(src.length)], swap = rnd(2) === 1;
-  store.set(K + '_recent', [key(pair), ...recent.filter(k => k !== key(pair))].slice(0, Math.min(150, Math.max(1, Math.floor(pool.length * 0.6)))));
+  const fresh = groups.map(g => {
+    const mine = new Set(g.map(key)), old = new Set(recent.filter(k => mine.has(k)).slice(0, Math.floor(g.length * 0.6)));
+    return g.filter(p => !old.has(key(p)));
+  });
+  // un thème très fourni ne doit pas écraser les autres : son poids dans le tirage est plafonné (CFG.maxWeight)
+  const weight = groups.map(g => Math.min(g.length, CFG.maxWeight || Infinity));
+  let r = rnd(weight.reduce((t, x) => t + x, 0)), i = 0; while (r >= weight[i]) r -= weight[i++];
+  const pair = fresh[i][rnd(fresh[i].length)], swap = rnd(2) === 1;
+  store.set(K + '_recent', [key(pair), ...recent.filter(k => k !== key(pair))].slice(0, 400));
   const civil = swap ? pair[1] : pair[0], under = swap ? pair[0] : pair[1];
   const roles = shuffle([...Array(nU).fill('under'), ...Array(nW).fill('white'), ...Array(n - nU - nW).fill('civil')]);
   let order = shuffle([...Array(n).keys()]);
-  if (roles[order[0]] === 'white') { const k = order.findIndex(i => roles[i] !== 'white'); if (k > 0) [order[0], order[k]] = [order[k], order[0]]; }   // Mister White ne commence jamais
+  // le premier à parler : au hasard parmi les rôles autorisés dans les réglages (un Civil peut toujours commencer)
+  const may = i => roles[i] === 'civil' || (roles[i] === 'under' ? first.fU : first.fW);
+  if (!may(order[0])) { const k = order.findIndex(may); [order[0], order[k]] = [order[k], order[0]]; }
   return { civil, under, roles, order };
 }
 function winner(roles, alive) {
@@ -111,7 +119,7 @@ function home() {
 function rulesHTML() {
   return `<details class="mw-rules"><summary>Les règles</summary>
     <div class="mw-rolepics">${rolePic('civil')}${rolePic('under')}${rolePic('white')}</div><p><b>Civils</b> : ils ont tous le même mot. <b>Undercover</b> : ils ont un mot proche, sans savoir qu’ils sont l’intrus. <b>Mister White</b> : il n’a aucun mot et doit bluffer.</p>
-    <p>Chacun à son tour dit <b>un mot ou une courte phrase</b> sur son mot, sans être trop évident. Puis tout le monde vote pour éliminer quelqu’un, qui révèle son rôle.</p>
+    <p>Chacun à son tour dit <b>un mot ou une courte phrase</b> sur son mot, sans être trop évident. Puis tout le monde vote pour éliminer quelqu’un, qui révèle son rôle. Dans les réglages, on choisit si un Undercover ou Mister White peut parler en premier.</p>
     <p>Les <b>Civils</b> gagnent s’ils éliminent tous les intrus. Les <b>intrus</b> gagnent s’il ne reste plus qu’un Civil. Si <b>Mister White</b> est éliminé, il peut encore gagner en devinant le mot des Civils.</p>
     <p><b>Points</b> : à la fin de chaque partie, tous les joueurs du camp gagnant marquent, même éliminés. Civil : <b>2 pts</b>, Mister White : <b>6 pts</b>, Undercover : <b>10 pts</b>. Si Mister White devine le mot, lui seul marque. Les points s’additionnent d’une partie à l’autre pour le classement.</p></details>`;
 }
@@ -120,8 +128,9 @@ function backBtn(label = 'Changer de mode') { return `<button class="mw-back" da
 // =====================================================================
 // MODE 1 : UN SEUL TÉLÉPHONE
 // =====================================================================
-let L = store.get(K + '_local', null) || { players: [], nU: 1, nW: 0, cats: [], game: null };
+let L = store.get(K + '_local', null) || { players: [], nU: 1, nW: 0, cats: [], fU: true, fW: false, game: null };
 L.scores = L.scores || {};
+if (typeof L.fU !== 'boolean') { L.fU = true; L.fW = false; }   // réglage ajouté après coup
 const saveL = () => store.set(K + '_local', L);
 
 function localRender() {
@@ -137,14 +146,24 @@ function localRender() {
 const THING = CFG.wordLabel ? 'personnage' : 'mot';
 let listOpen = false;   // liste complète dépliée : construite seulement quand on l'ouvre
 ROOT.addEventListener('toggle', e => { if (e.target.matches?.('.mw-all') && e.target.open !== listOpen) { listOpen = e.target.open; render(); } }, true);
-function settingsHTML(n, nU, nW, cats, editable = true) {
-  const ok = valid(n, nU, nW);
+// qui a le droit de parler en premier : fU = Undercover, fW = Mister White
+function firstHint({ fU, fW }) {
+  if (fU && fW) return 'Tiré au hasard parmi tous les joueurs.';
+  if (fU) return 'Tiré au hasard, mais jamais Mister White.';
+  if (fW) return 'Tiré au hasard, mais jamais un Undercover.';
+  return 'Toujours un Civil. Attention, tout le monde saura qu’il est innocent.';
+}
+function settingsHTML(n, cfg, editable = true) {
+  const { nU, nW, cats, fU, fW } = cfg, ok = valid(n, nU, nW), off = editable ? '' : ' disabled';
   return `<div class="mw-box">
     <div class="mw-row"><span>Undercover</span><div class="mw-step">${editable ? `<button data-act="nU-">−</button>` : ''}<b>${nU}</b>${editable ? `<button data-act="nU+">+</button>` : ''}</div></div>
     <div class="mw-row"><span>Mister White</span><div class="mw-step">${editable ? `<button data-act="nW-">−</button>` : ''}<b>${nW}</b>${editable ? `<button data-act="nW+">+</button>` : ''}</div></div>
     <div class="mw-row"><span>Civils</span><div class="mw-step"><b>${Math.max(0, n - nU - nW)}</b></div></div>
+    <p class="mw-label mw-first-l">Qui peut parler en premier ?</p>
+    <div class="mw-cats"><button class="mw-cat on" data-act="first-civil"${off}>Civil</button><button class="mw-cat${fU ? ' on' : ''}" data-act="fU" aria-pressed="${fU}"${off}>Undercover</button><button class="mw-cat${fW ? ' on' : ''}" data-act="fW" aria-pressed="${fW}"${off}>Mister White</button></div>
+    <p class="mw-hint">${firstHint(cfg)}</p>
     <p class="mw-label">Thèmes ${cats.length ? '' : '(tous)'}</p>
-    <div class="mw-cats">${CATS.map(c => `<button class="mw-cat${cats.includes(c) ? ' on' : ''}" data-act="cat" data-v="${esc(c)}"${editable ? '' : ' disabled'}>${esc(c)}</button>`).join('')}</div>
+    <div class="mw-cats">${CATS.map(c => `<button class="mw-cat${cats.includes(c) ? ' on' : ''}" data-act="cat" data-v="${esc(c)}"${off}>${esc(c)}</button>`).join('')}</div>
     ${n >= 3 && !ok ? `<p class="mw-warn">Il faut au moins 1 intrus et plus de Civils que d’intrus.</p>` : ''}
   </div>
   <details class="mw-rules mw-all"${listOpen ? ' open' : ''}><summary>Voir tous les ${THING}s</summary>${listOpen ? (cats.length ? CATS.filter(c => cats.includes(c)) : CATS).map(c => `<p><b>${esc(c)}</b><br>${[...new Set(CFG.pairs[c].flat())].sort((a, b) => a.localeCompare(b, 'fr')).map(esc).join(', ')}</p>`).join('') : ''}</details>`;
@@ -155,7 +174,7 @@ function localSetup() {
     <h3 class="mw-h">Les joueurs <em>${n}</em></h3>
     <form class="mw-add" data-form="lp" autocomplete="off"><input name="n" maxlength="18" placeholder="Prénom" enterkeyhint="done"><button>Ajouter</button></form>
     <div class="mw-chips">${L.players.map((p, i) => `<span class="mw-chip">${esc(p)}<button data-act="lp-del" data-i="${i}" aria-label="Supprimer">×</button></span>`).join('') || '<p class="mw-muted">Au moins 3 joueurs.</p>'}</div>
-    ${settingsHTML(n, L.nU, L.nW, L.cats)}
+    ${settingsHTML(n, L)}
     <button class="mw-go" data-act="l-start"${valid(n, L.nU, L.nW) ? '' : ' disabled'}>Distribuer les mots</button>
     ${Object.keys(L.scores).length ? rankHTML(localRank()) + `<button class="mw-link" data-act="l-reset">Remettre les points à zéro</button>` : ''}`;
 }
@@ -166,7 +185,7 @@ function localScore() {   // appelé une seule fois, quand la partie se termine
 }
 function localStart() {
   const n = L.players.length;
-  const d = deal(n, L.nU, L.nW, L.cats);
+  const d = deal(n, L.nU, L.nW, L.cats, L);
   L.game = { step: 'deal', dealIdx: 0, shown: false, civil: d.civil, under: d.under, order: d.order, round: 1,
     players: L.players.map((name, i) => ({ name, role: d.roles[i], alive: true })), lastOut: null, winner: null, guess: null };
   saveL(); localRender();
@@ -310,7 +329,7 @@ async function open_(privJwk, pubB64, box) {
   return JSON.parse(new TextDecoder().decode(await subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, k, unb64(box.ct))));
 }
 
-function freshState() { return { players: [], cfg: { nU: 1, nW: 0, cats: [] }, phase: 'lobby', gid: null, order: [], alive: {}, r: 0, votes: {}, mine: null, last: null, end: null, guessSent: false, hostPub: null }; }
+function freshState() { return { players: [], cfg: { nU: 1, nW: 0, cats: [], fU: true, fW: false }, phase: 'lobby', gid: null, order: [], alive: {}, r: 0, votes: {}, mine: null, last: null, end: null, guessSent: false, hostPub: null }; }
 const roomKey = code => K + '_room_' + code;
 // renvoie true si le message est parti (après plusieurs essais si besoin)
 const send = obj => {
@@ -351,7 +370,7 @@ function handle(d) {
   } else if (d.k === 'leave') { O.players = O.players.filter(p => p.pid !== d.pid); }
   else if (d.k === 'cfg' && d.cfg) {
     if (me.host && O.ready) return;   // l'hôte a déjà ses propres réglages, peut-être plus récents
-    O.cfg = { nU: +d.cfg.nU || 0, nW: +d.cfg.nW || 0, cats: Array.isArray(d.cfg.cats) ? d.cfg.cats.filter(c => CATS.includes(c)) : [] };
+    O.cfg = { nU: +d.cfg.nU || 0, nW: +d.cfg.nW || 0, cats: Array.isArray(d.cfg.cats) ? d.cfg.cats.filter(c => CATS.includes(c)) : [], fU: d.cfg.fU !== false, fW: d.cfg.fW === true };
     if (me.host) { const x = defaults(O.players.length); O._manual = x.nU !== O.cfg.nU || x.nW !== O.cfg.nW; }   // page rechargée : on garde les réglages choisis à la main
   }
   else if (d.k === 'start' && d.gid && Array.isArray(d.order) && d.box) {
@@ -443,7 +462,7 @@ async function hostStart() {
   if (!valid(n, nU, nW)) ({ nU, nW } = defaults(n));   // des joueurs sont partis depuis la dernière partie : réglages conseillés
   const o = O; o._starting = true;   // un double appui ne distribue pas deux fois
   try {
-  const d = deal(n, nU, nW, cats), gid = Date.now().toString(36) + rnd(1e6).toString(36);
+  const d = deal(n, nU, nW, cats, O.cfg), gid = Date.now().toString(36) + rnd(1e6).toString(36);
   const roles = {}, box = {}, names = {};
   players.forEach((p, i) => { roles[p.pid] = d.roles[i]; names[p.pid] = p.name; });
   for (const p of players) box[p.pid] = await seal(me.priv, p.pub, { word: wordOf(roles[p.pid], d.civil, d.under) });
@@ -535,8 +554,8 @@ function lobby() {
       <button class="mw-share" data-act="o-share" data-url="${esc(url)}">Inviter</button></div>
     <h3 class="mw-h">Dans le salon <em>${n}</em></h3>
     <div class="mw-chips">${O.players.map(p => `<span class="mw-chip${p.pid === me.pid ? ' me' : ''}">${esc(p.name)}${p.pid === me.pid ? ' (toi)' : ''}</span>`).join('')}</div>
-    ${me.host ? settingsHTML(n, O.cfg.nU, O.cfg.nW, O.cfg.cats) + `<button class="mw-go" data-act="o-start"${valid(n, O.cfg.nU, O.cfg.nW) ? '' : ' disabled'}>Lancer la partie</button>`
-              : `${settingsHTML(n, O.cfg.nU, O.cfg.nW, O.cfg.cats, false)}<p class="mw-muted mw-center">En attente que l’hôte lance la partie…</p>`}
+    ${me.host ? settingsHTML(n, O.cfg) + `<button class="mw-go" data-act="o-start"${valid(n, O.cfg.nU, O.cfg.nW) ? '' : ' disabled'}>Lancer la partie</button>`
+              : `${settingsHTML(n, O.cfg, false)}<p class="mw-muted mw-center">En attente que l’hôte lance la partie…</p>`}
     ${me.host ? (() => { const r = hostRank(); return r.length ? rankHTML(r) + `<button class="mw-link" data-act="o-reset">Remettre les points à zéro</button>` : ''; })() : rankHTML(O.scores)}
     ${leaveBtn()}`;
 }
@@ -596,12 +615,14 @@ ROOT.addEventListener('click', e => {
   if (a === 'mode-online') { mode = 'online'; store.set(K + '_mode', mode); return render(); }
   if (a === 'back') { if (me) leaveRoom(); mode = null; store.set(K + '_mode', null); return render(); }
   // réglages (local ou hôte en ligne)
-  if (/^(nU|nW)[+-]$|^cat$/.test(a)) {
+  if (a === 'first-civil') return toast('Un Civil peut toujours commencer');
+  if (/^(nU|nW)[+-]$|^cat$|^f[UW]$/.test(a)) {
     const cfg = mode === 'local' ? L : O.cfg, n = mode === 'local' ? L.players.length : O.players.length;
     if (a === 'cat') { const c = b.dataset.v; cfg.cats = cfg.cats.includes(c) ? cfg.cats.filter(x => x !== c) : [...cfg.cats, c]; }
+    else if (a === 'fU' || a === 'fW') cfg[a] = !cfg[a];
     else { const k = a.slice(0, 2), up = a.endsWith('+'); cfg[k] = Math.max(0, Math.min(k === 'nW' ? 2 : maxImp(n), cfg[k] + (up ? 1 : -1))); }
     if (mode === 'local') { saveL(); return render(); }
-    if (a !== 'cat') O._manual = true;
+    if (a[0] === 'n') O._manual = true;
     sendCfg(); return render();
   }
   // mode un seul téléphone
