@@ -74,7 +74,8 @@
 
   <!-- ===== Module : vote oui / non ===== -->
   <section class="module" id="mod-vote" data-title="Vote secret H">
-    <p class="v-tete"><b id="vRound">Manche 1</b><span id="vPrev"></span></p>
+    <p class="v-tete"><b id="vRound">Manche 1</b><button id="vPrev"></button></p>
+    <button class="v-ask vide" id="vAsk">Écrire la question</button>
     <div class="urne" id="vUrne">
       <div class="u-lid"><i class="u-slot" id="vSlot"></i><b id="vCount">0</b><span id="vOf"></span></div>
       <div class="u-box" id="vPile"></div>
@@ -88,32 +89,46 @@
       <p class="a-vote" aria-hidden="true">A voté&nbsp;!</p>
     </div>
 
-    <div class="reveal" id="adminWrap"><div>
-      <div class="admin">
-        <div class="admin-top"><span class="tag-s">Accès restreint</span><button class="ghost" id="btnAdminOut">quitter</button></div>
-        <label for="votePlayers">Joueurs attendus</label>
+    <dialog class="v-feuille" id="vPose" aria-labelledby="vQl">
+      <form id="vPoseF" autocomplete="off">
+        <div class="v-ft"><label for="vQ" id="vQl">La question</label><button type="button" class="v-x">Fermer</button></div>
+        <input id="vQ" name="q" maxlength="80" placeholder="On dort ici ?" enterkeyhint="send">
+        <button class="r-go" type="submit">Montrer à tout le monde</button>
+      </form>
+    </dialog>
+
+    <dialog class="v-feuille" id="adminWrap" aria-label="Admin">
+      <div class="v-ft"><b>Admin</b><button type="button" class="v-x">Fermer</button></div>
+      <form id="aPass">
+        <label for="aPw">Mot de passe</label>
+        <input id="aPw" type="password" autocomplete="current-password" autocapitalize="none" enterkeyhint="go">
+        <button class="r-go" type="submit">Entrer</button>
+      </form>
+      <div id="aPanel" hidden>
+        <label for="votePlayers">Bulletins attendus</label>
         <div class="stepper">
           <button id="plMinus" aria-label="Moins">−</button>
           <input type="number" id="votePlayers" min="0" max="99" step="1" inputmode="numeric" placeholder="∞">
           <button id="plPlus" aria-label="Plus">+</button>
         </div>
-        <p class="note">Une fois ce nombre de bulletins atteint, le résultat tombe et une nouvelle manche démarre.</p>
-        <button class="danger" id="btnVoteClose">Dépouiller maintenant</button>
-        <button class="danger" id="btnVoteReset">Tout remettre à zéro</button>
+        <p class="a-note" id="aNote" role="status"></p>
+        <button class="r-go" id="btnVoteClose">Dépouiller maintenant</button>
+        <div class="a-bas"><button id="btnVoteReset">Tout remettre à zéro</button><button id="btnAdminOut">Quitter le mode admin</button></div>
       </div>
-    </div></div>
+      <p class="a-say" id="aSay" role="status"></p>
+    </dialog>
   </section>
 
   <!-- ===== Module : roue du hasard ===== -->
   <section class="module roue" id="mod-roue" data-title="Tirage au sort">
-    <div class="r-mode" role="tablist">
+    <div class="r-mode">
       <button class="r-mode-b" data-mode="solo">Une personne</button>
       <button class="r-mode-b" data-mode="teams">Équipes</button>
       <span class="r-mode-k" aria-hidden="true"></span>
     </div>
 
     <form class="r-add" id="rAdd" autocomplete="off">
-      <input id="rName" maxlength="24" placeholder="Ajouter un prénom" enterkeyhint="done">
+      <input id="rName" placeholder="Ana, Bob, Cam…" aria-label="Prénoms à ajouter" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
       <button type="submit">Ajouter</button>
     </form>
     <p class="r-sync" id="rSync"><i></i><span>Connexion…</span></p>
@@ -121,25 +136,29 @@
     <div class="r-stage" id="rStage"><div class="r-grid" id="rGrid"></div></div>
 
     <div class="r-tools">
+      <p class="r-help" id="rHelp">Touche un prénom pour le mettre de côté</p>
       <button class="r-link" id="rLast"></button>
       <button class="r-link" id="rBack">Tout remettre</button>
       <button class="r-link" id="rClear">Effacer la liste</button>
       <button class="r-link" id="rEdit">Modifier</button>
     </div>
-    <div class="r-opts" id="rOptsSolo">
-      <label class="r-check"><input type="checkbox" id="rRemove"><span></span>Retirer la personne tirée</label>
-    </div>
-    <div class="r-opts" id="rOptsTeams">
-      <div class="r-stepper">
-        <button id="rTeamMinus" aria-label="Moins d'équipes">−</button>
-        <b id="rTeamN">2</b><span class="r-lbl">équipes</span>
-        <button id="rTeamPlus" aria-label="Plus d'équipes">+</button>
+    <div class="r-foot" id="rFoot">
+      <div class="r-opts" id="rOptsSolo">
+        <label class="r-check"><input type="checkbox" id="rRemove"><span></span>Retirer la personne tirée</label>
       </div>
+      <div class="r-opts" id="rOptsTeams">
+        <div class="r-stepper">
+          <button id="rTeamMinus" aria-label="Moins d’équipes">−</button>
+          <p aria-live="polite"><b id="rTeamN">2</b> <span id="rTeamOf">équipes</span></p>
+          <button id="rTeamPlus" aria-label="Plus d’équipes">+</button>
+        </div>
+      </div>
+      <button class="r-go" id="rSpin">Lancer</button>
     </div>
-    <button class="r-go" id="rSpin">Lancer</button>
 
-    <div class="r-flood" id="rFlood" role="dialog" aria-live="assertive" hidden>
+    <div class="r-flood" id="rFlood" role="dialog" aria-label="Résultat du tirage" aria-live="assertive" hidden>
       <div class="r-flood-in" id="rFloodIn"></div>
+      <p class="r-tip" id="rTip" hidden></p>
       <div class="r-flood-a"><button id="rAgain">Relancer</button><button id="rClose">Voir la liste</button></div>
     </div>
   </section>
@@ -167,7 +186,7 @@
 </main>
 
 <!-- Dépouillement du vote -->
-<div class="dep" id="vDep" role="dialog" aria-live="assertive" hidden></div>
+<div class="dep" id="vDep" role="dialog" aria-label="Résultat du vote" hidden></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="app.js?v=20261229m"></script>
