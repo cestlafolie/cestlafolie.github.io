@@ -4,7 +4,7 @@
 const CACHE = 'folie-1', HOME = new URL('./', self.registration.scope).href, WAIT = 3500;
 const keep = (cache, req, res) => { if (res && res.ok && res.type === 'basic') return cache.put(req, res.clone()).catch(() => {}); };
 // fichiers dont la page a besoin, lus dans la page elle-même
-const needs = html => [...html.matchAll(/(?:src|href)="([^"#:]+\.(?:css|js|woff2|webp|jpg|png|svg)(?:\?v=\w+)?)"/g)].map(m => new URL(m[1], HOME).href);
+const needs = html => [...html.matchAll(/(?:src|srcset|href)="([^"#:]+\.(?:css|js|woff2|webp|jpg|png|svg)(?:\?v=\w+)?)"/g)].map(m => new URL(m[1], HOME).href);
 
 async function store(res) {   // nouvelle page : on range la page, puis ses fichiers, puis on jette les anciennes versions
   const cache = await caches.open(CACHE), html = await res.clone().text(), list = needs(html);
