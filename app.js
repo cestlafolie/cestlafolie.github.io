@@ -315,3 +315,10 @@ function netFail(e) {
   if (e && e.quota) toast('Trop de messages envoyés aujourd’hui depuis cette connexion. Essaie avec une autre : 4G ou 5G, ou un autre Wi-Fi.', 6000);
   else toast('Pas de connexion, réessaie');
 }
+
+// Images d'un jeu gardées d'avance dans le téléphone dès qu'on l'ouvre (voir sw.js) : aucune ne manque en pleine partie
+function precharge(tab, images) {
+  let fait = !('serviceWorker' in navigator) || !!(navigator.connection && navigator.connection.saveData);
+  const go = () => { if (fait || document.body.dataset.tab !== tab) return; fait = true; navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ images })).catch(() => {}); };
+  addEventListener('tabchange', go); setTimeout(go, 1500);
+}

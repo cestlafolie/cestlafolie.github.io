@@ -16,6 +16,7 @@ const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- rôles ----------
+precharge('lg', 'amoureux ancetre bouc chasseur corbeau cupidon garde grandloup idiot loup loupblanc maire petite sauvage sorciere villageois voleur voyante'.split(' ').map(r => `img/lg/${r}.webp`));
 const icon = (r, cls = '') => `<img class="lg-ico lg-i-${r} ${cls}" src="img/lg/${r}.webp" alt="">`;
 const ROLES = {
   loup: { n: 'Loup-Garou', camp: 'loups', d: 'Chaque nuit, avec les autres loups, tu choisis une victime. Le jour, fais-toi passer pour un villageois.' },

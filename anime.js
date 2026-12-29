@@ -49,6 +49,7 @@ const PHOTOS = {
   'Enma': 'enma.jpg',
 };
 // descriptif affiché sous le nom : obligatoire pour chacun, 2 à 6 mots, jamais le nom de l’autre personnage du duo
+precharge('anime', Object.values(PHOTOS).map(f => 'img/anime/' + f));
 const INFOS = {
   'Naruto': 'Équipe 7, futur Hokage', 'Sakura': 'Équipe 7, ninja médecin', 'Sasuke': 'Équipe 7, dernier des Uchiha', 'Kakashi': 'Maître de l’équipe 7', 'Sai': 'Équipe 7, ninja dessinateur', 'Yamato': 'Équipe 7, ninja du bois',
   'Hinata': 'Équipe 8, clan Hyûga', 'Kiba': 'Équipe 8, maître d’Akamaru', 'Shino': 'Équipe 8, ninja aux insectes', 'Kurenai': 'Maître de l’équipe 8', 'Akamaru': 'Chien de Kiba', 'Shikamaru': 'Équipe 10, le stratège',
