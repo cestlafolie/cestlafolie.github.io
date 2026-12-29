@@ -70,7 +70,7 @@ body:has(.module.active :is(.qz-hero,.lg-mode)) .modules,body:has(#mod-mw.active
 
 /* ===== Pièces communes ===== */
 /* feuille blanche */
-.dossier,.admin,.r-stage,.r-players,.r-result,.mw-box,.mw-rules,.mw-word,.mw-note,.mw-pass,.mw-codebox,.an-question,.lg-sum,.lg-roles,.lg-rules,.lg-card,.lg-say,.lg-win,.lg-todo,.lg-note,.lg-top,.lg-death,.lg-list,.lg-pass,.lg-code,.lg-night,.lg-day,.qz-card,.qz-code,.qz-list,.qz-aw,.qz-more{--tx:var(--fx);--soft:var(--fs);--line:var(--fl);background:var(--fe);color:var(--tx);border-radius:24px;box-shadow:inset 0 -6px 0 var(--bord);padding:18px 18px 24px}
+.dossier,.admin,.r-stage,.mw-box,.mw-rules,.mw-word,.mw-note,.mw-pass,.mw-codebox,.an-question,.lg-sum,.lg-roles,.lg-rules,.lg-card,.lg-say,.lg-win,.lg-todo,.lg-note,.lg-top,.lg-death,.lg-list,.lg-pass,.lg-code,.lg-night,.lg-day,.qz-card,.qz-code,.qz-list,.qz-aw,.qz-more{--tx:var(--fx);--soft:var(--fs);--line:var(--fl);background:var(--fe);color:var(--tx);border-radius:24px;box-shadow:inset 0 -6px 0 var(--bord);padding:18px 18px 24px}
 /* bouton principal */
 .r-go,.mw-go,.lg-go,.qz-go,.an-next,.an-big,.mw-secret summary{display:block;width:100%;min-height:64px;margin-top:16px;padding:12px 16px 18px;border-radius:20px;background:var(--p);color:var(--pt);box-shadow:inset 0 -6px 0 var(--p2);font:400 1.35rem/1.15 var(--ft);text-align:center;transition:transform .1s,box-shadow .1s}
 .r-go:active:not(:disabled),.mw-go:active:not(:disabled),.lg-go:active:not(:disabled),.qz-go:active,.an-next:active,.an-big:active,.mw-secret summary:active{transform:translateY(3px);box-shadow:inset 0 -3px 0 var(--p2)}
@@ -117,10 +117,10 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 :is(.mw-net,.lg-net,.r-sync).on i{background:#4be38f}:is(.mw-net,.lg-net,.r-sync).offline i{background:#ff7078}
 .qz-net i{display:none}.qz-net:not(.on) span::after{content:", connexion…"}
 /* prénoms */
-.mw-chips,.lg-chips,.qz-chips,.r-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.mw-chip,.lg-chip,.qz-chips span,.r-chip{display:inline-flex;align-items:center;min-height:46px;max-width:100%;padding:0 16px;border-radius:15px;background:var(--fe);color:var(--fx);font-weight:800;overflow-wrap:anywhere}
+.mw-chips,.lg-chips,.qz-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.mw-chip,.lg-chip,.qz-chips span{display:inline-flex;align-items:center;min-height:46px;max-width:100%;padding:0 16px;border-radius:15px;background:var(--fe);color:var(--fx);font-weight:800;overflow-wrap:anywhere}
 :is(.mw-chip,.lg-chip):has(button){padding-right:4px}
-:is(.mw-chip,.lg-chip) button,.r-chip-x{width:40px;height:44px;flex:none;font-size:1.3rem;color:var(--fs)}
+:is(.mw-chip,.lg-chip) button{width:40px;height:44px;flex:none;font-size:1.3rem;color:var(--fs)}
 .mw-chip.me,.qz-chips .me{background:var(--me);color:var(--met)}
 /* plus et moins */
 .mw-step,.lg-step,.r-stepper{display:flex;align-items:center;gap:8px}
@@ -187,33 +187,6 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 .anime[data-sub="quiz"] .an-pane-uc,.anime[data-sub="uc"] .an-pane-quiz{display:none}
 
 /* ===== Tirage au sort ===== */
-.r-stage{padding:14px 14px 20px}
-.r-grid{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:8px}
-.r-empty{grid-column:1/-1;padding:40px 0;text-align:center;color:var(--soft)}
-.r-cell{position:relative;min-width:0;min-height:86px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:16px;background:var(--pale);color:var(--fx);font-weight:800;text-align:center;transition:background .12s,transform .12s,opacity .3s}
-.r-cell i{width:38px;height:38px;border-radius:50%;background:var(--c);color:#0b1330;font:400 1.1rem/38px var(--ft)}
-.r-cell span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.r-grid[data-size="m"] .r-cell{min-height:70px;font-size:.92rem}.r-grid[data-size="m"] .r-cell i{width:30px;height:30px;line-height:30px;font-size:.95rem}
-.r-grid[data-size="s"] .r-cell{min-height:56px;padding:7px 4px;gap:4px;font-size:.8rem}.r-grid[data-size="s"] .r-cell i{width:23px;height:23px;line-height:23px;font-size:.75rem}
-.r-cell.hot,.r-cell.hot i{transition:none}
-.r-cell.hot{background:var(--c);color:#0b1330;transform:scale(1.05);z-index:1}
-.r-cell.won{background:var(--c);color:#0b1330;box-shadow:0 0 0 4px var(--nuit);transform:scale(1.07);z-index:1;animation:rwin .7s ease-in-out 3}
-:is(.r-cell.hot,.r-cell.won) i{background:var(--nuit);color:#fff}
-@keyframes rwin{50%{transform:scale(1.13)}}
-.r-cell.lost{opacity:.35}
-.r-cell[data-team]{background:color-mix(in srgb,var(--t) 24%,#fff);box-shadow:inset 0 0 0 3px var(--t)}
-.r-cell[data-team] i{background:var(--t)}
-.r-cell[data-team]::after{content:attr(data-team);position:absolute;top:6px;right:9px;font:900 .8rem var(--fc)}
-.r-stage.running .r-cell{transition:opacity .3s}.r-stage.running .r-cell:not(.hot){opacity:.7}
-.r-opts{display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;margin-top:14px}
-.roue[data-mode="solo"] #rOptsTeams,.roue[data-mode="teams"] #rOptsSolo{display:none}
-.r-check{display:flex;align-items:center;gap:12px;font-weight:800}.r-check input{position:absolute;opacity:0;pointer-events:none}
-.r-check span{position:relative;flex:none;width:54px;height:32px;border-radius:99px;background:var(--voile);transition:background .2s}
-.r-check span::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s var(--ease)}
-.r-check input:checked+span{background:#23b26b}.r-check input:checked+span::after{transform:translateX(22px)}
-.r-lbl{font:400 1.2rem var(--ft)}
-.r-stepper button{background:#fff}
-.roue .r-go{margin-top:12px}
 .r-confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
 
 /* ===== Undercover (Mystère White et Anime) ===== */
@@ -434,7 +407,6 @@ body:has(#mod-anime.active[data-sub="quiz"] .an-q) .top{display:none}.an-top{pad
 .mw-order li.out{opacity:.65}.lg-end~.lg-list li.out{opacity:1}
 .an-opt{display:flex;align-items:center;gap:13px}.an-opt i{flex:none;width:36px;height:36px;border-radius:12px;background:var(--pale);color:var(--acc);display:grid;place-items:center;font:400 1.2rem var(--ft)}
 .an-opt:disabled:not(.good):not(.bad){opacity:1;background:var(--voile);color:var(--soft);box-shadow:none}.an-opt:is(.good,.bad) i,.an-opt:disabled:not(.good):not(.bad) i{background:rgba(255,255,255,.16);color:inherit}
-.r-cell span{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
 /* médaillons du Loup-Garou : le portrait seul quand le nom est écrit à côté */
 :is(.lg-sum,.lg-board,.lg-list,.lg-role,.lg-note,.lg-death) .lg-ico{aspect-ratio:1;height:auto;object-fit:cover;object-position:50% 0;clip-path:circle(37% at 50% 40%);transform:scale(1.3)}
 .lg-board button{justify-content:flex-start;padding-left:12px;text-align:left}.lg-board:not(:has(.lg-ico)) button{justify-content:center;padding-left:8px;text-align:center}
@@ -451,36 +423,49 @@ body:has(#mod-anime.active[data-sub="quiz"] .an-q) .top{display:none}.an-top{pad
 .r-add input{background:var(--fe)}
 .r-add button{background:var(--voile);color:#fff;box-shadow:none;padding:0 16px}
 .r-sync.on{display:none}
-.r-stage{--tx:#fff;--soft:#e2faf7;--line:rgba(255,255,255,.28);padding:0;border-radius:0;background:none;box-shadow:none}
+.r-stage{padding:0;border-radius:0;background:none;box-shadow:none;--tx:#fff;--soft:#e2faf7;--line:rgba(255,255,255,.28)}
 .r-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.r-cell{flex:0 0 calc((100% - (var(--cols) - 1)*8px)/var(--cols));min-height:76px;padding:6px 6px 11px;border-radius:14px;background:var(--c);color:#0b1330;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2);font:400 var(--s,1.2rem)/1.02 var(--ft);overflow-wrap:anywhere}
-.r-grid[data-size="m"] .r-cell{min-height:64px;font-size:var(--s)}
-.r-grid[data-size="s"] .r-cell{min-height:50px;padding:4px 4px 8px;font-size:var(--s)}
+.r-cell{position:relative;flex:0 0 calc((100% - (var(--cols) - 1)*8px)/var(--cols));min-width:0;min-height:76px;padding:6px 6px 11px;border-radius:14px;background:var(--c);color:#0b1330;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2);font:400 var(--s,1.2rem)/1.02 var(--ft);text-align:center;overflow-wrap:anywhere}
+.r-cell:active{transform:translateY(2px)}
+.r-cell.neuf{animation:mwpop .22s var(--ease)}
+.r-grid[data-size="m"] .r-cell{min-height:64px}
+.r-grid[data-size="s"] .r-cell{min-height:50px;padding:4px 4px 8px}
 .r-cell.out{background:none;color:var(--soft);box-shadow:inset 0 0 0 2px var(--line);text-decoration:line-through}
 .roue.edit .r-cell::after{content:"×";position:absolute;top:-6px;right:-4px;width:26px;height:26px;border-radius:50%;background:#fff;color:#07302c;font:900 1.15rem/25px var(--fc)}
-.r-empty{flex:1;padding:44px 12px;border-radius:14px;box-shadow:inset 0 0 0 2px var(--line);font-size:1.06rem}
-.r-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:10px}
+.r-empty{flex:1;padding:30px 16px;border-radius:14px;box-shadow:inset 0 0 0 2px var(--line);color:var(--soft);font-size:1.06rem;text-align:center;text-wrap:balance}
+.r-empty .r-link{margin-top:18px;background:#fff;color:var(--fx);text-wrap:balance}
+.r-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:10px}
 .r-tools .r-link{margin:0;min-height:44px;padding:6px 14px;font-size:.95rem;white-space:nowrap}
-.r-tools #rLast{flex:1 1 90px;max-width:max-content;margin-right:auto;overflow:hidden;text-overflow:ellipsis}
+.r-tools #rLast{flex:0 1 auto;margin-right:auto;overflow:hidden;text-overflow:ellipsis}
 .r-tools .r-link:empty{display:none}
-.r-opts{margin-top:4px}
-.r-stepper .r-lbl{margin:0 10px 0 -4px}
-.roue .r-go{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;box-shadow:inset 0 -6px 0 var(--p2),0 4px 0 12px var(--fond)}
-.roue .r-go:disabled{background:#075a53;box-shadow:0 4px 0 12px var(--fond)}
-/* on éteint : la grille prend tout l'écran, une seule case reste allumée */
+.r-help{flex:1;min-width:0;color:var(--soft);font-size:.95rem;line-height:1.25;text-wrap:balance}
+/* réglage et bouton restent sous le pouce, même avec une longue liste */
+.r-foot{position:sticky;bottom:0;z-index:5;margin:8px -16px calc(-28px - env(safe-area-inset-bottom));padding:4px 16px calc(14px + env(safe-area-inset-bottom));background:var(--fond)}
+.r-opts{display:flex;align-items:center;justify-content:center;min-height:52px}
+.roue:not([data-mode="teams"]) #rOptsTeams,.roue[data-mode="teams"] #rOptsSolo,.roue.court .r-opts{display:none}
+.r-check{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:800}.r-check input{position:absolute;opacity:0;pointer-events:none}
+.r-check span{position:relative;flex:none;width:54px;height:32px;border-radius:99px;background:var(--voile);transition:background .2s}
+.r-check span::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s var(--ease)}
+.r-check input:checked+span{background:#ffd21f}.r-check input:checked+span::after{transform:translateX(22px);background:#07302c}
+.r-check input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
+.r-stepper{width:100%}.r-stepper p{flex:1;text-align:center;font:400 1.2rem var(--ft)}
+.r-stepper button{background:#fff;width:52px;height:48px}.r-stepper button:disabled{opacity:.35}
+.roue .r-go{margin-top:4px}
+.roue .r-go:disabled{background:#075a53}
+/* on éteint : la grille prend tout l'écran. Une case que la lumière quitte pour de bon s'éteint : elle n'est plus en jeu */
 .r-stage.running{position:fixed;inset:0;z-index:40;display:flex;align-items:center;padding:calc(14px + env(safe-area-inset-top)) max(16px,calc(50vw - 224px)) calc(14px + env(safe-area-inset-bottom));background:var(--noir);touch-action:none}
 .r-stage.running .r-grid{flex:1;height:100%;align-content:center}
-.r-stage.running .r-cell{flex-grow:0;height:min(calc((100% - (var(--rows) - 1)*8px)/var(--rows)),var(--hmax));background:color-mix(in srgb,var(--c) 15%,var(--noir));color:color-mix(in srgb,var(--c) 55%,var(--noir));box-shadow:none;transition:background .28s,color .28s}
-.r-stage.running .r-cell:not(.hot){opacity:1}
+.r-stage.running .r-cell{height:min(calc((100% - (var(--rows) - 1)*8px)/var(--rows)),var(--hmax));min-height:0;background:color-mix(in srgb,var(--c) 24%,var(--noir));color:color-mix(in srgb,var(--c) 72%,#fff);box-shadow:none;transform:none;transition:background .28s,color .28s}
 .r-stage.running .r-cell.out{display:none}
-.r-stage.running .r-cell:is(.hot,.lit){background:var(--c);color:#0b1330;transform:none;transition:none}
+.r-stage.running .r-cell.nuit{background:color-mix(in srgb,var(--c) 5%,var(--noir));color:color-mix(in srgb,var(--c) 26%,var(--noir));transition-duration:.5s}
+.r-stage.running .r-cell:is(.hot,.lit){background:var(--c);color:#0b1330;transition:none}
 .r-stage.end .r-cell:not(.hot){background:var(--noir);color:transparent}
 /* l'écran entier prend la couleur de la personne tirée, sur tous les téléphones */
 .r-flood{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0;background:var(--wc);color:#0b1330;touch-action:none;animation:rflood .55s cubic-bezier(.5,0,.2,1)}
 @keyframes rflood{from{clip-path:circle(0 at var(--x) var(--y))}to{clip-path:circle(150vmax at var(--x) var(--y))}}
 .r-flood-in{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}
 .r-flood-in>b{font:400 var(--s)/.92 var(--ft);overflow-wrap:anywhere}
-.r-flood-in>p{margin-top:18px;font:800 1.15rem/1.3 var(--fc)}
+.r-flood-in>p{margin-top:18px;font:800 1.15rem/1.3 var(--fc);text-wrap:balance}
 .r-flood-a{display:flex;gap:10px;padding:12px 16px calc(16px + env(safe-area-inset-bottom));animation:ract .2s 1s backwards}
 @keyframes ract{from{opacity:0;visibility:hidden}}
 .r-flood-a button{flex:1;min-height:58px;border-radius:18px;background:#0b1330;color:#fff;font:400 1.2rem var(--ft)}
@@ -489,14 +474,19 @@ body:has(#mod-anime.active[data-sub="quiz"] .an-q) .top{display:none}.an-top{pad
 .r-flood[data-type="teams"]{background:var(--noir);animation:none}
 .r-flood[data-type="teams"] .r-flood-in{display:grid;grid-template-columns:repeat(var(--tc),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);align-items:stretch;justify-content:stretch;gap:0;padding:0;text-align:left}
 .r-band{min-height:0;overflow:hidden;padding:12px 16px;background:var(--c);display:flex;flex-direction:column;justify-content:center;gap:.12em;font:400 var(--s)/1.08 var(--ft);animation:rband .4s cubic-bezier(.2,.9,.25,1) calc(var(--i)*.28s) backwards}
+.r-band:nth-child(5),.r-band:nth-child(5)~.r-band,.r-band:has(~.r-band:nth-child(5)){padding:8px 14px}
 .r-band:last-child:nth-child(odd){grid-column:1/-1}
 .r-band small{font:800 max(.5em,.86rem)/1.2 var(--fc)}
-.r-band span{display:flex;flex-wrap:wrap;gap:0 .5em;overflow-wrap:anywhere}
+.r-band span{display:flex;flex-wrap:wrap;gap:0 .2em;margin:0 -.15em;overflow-wrap:anywhere}
+.r-band button{padding:.04em .15em .08em;border-radius:.22em;text-align:left}
+.r-band button.pris{background:#0b1330;color:#fff}
 @keyframes rband{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
-.r-flood[data-type="teams"] .r-flood-a{animation-delay:calc(var(--n)*.28s + .3s)}
+.r-tip{padding:12px 16px 0;color:#e2faf7;text-align:center;animation:ract .2s 1s backwards}
+.r-flood[data-type="teams"] :is(.r-flood-a,.r-tip){animation-delay:calc(var(--n)*.28s + .3s)}
 .r-flood[data-type="teams"] .r-flood-a button{background:var(--p);color:var(--pt)}
 .r-flood[data-type="teams"] .r-flood-a button+button{background:none;color:#fff;box-shadow:inset 0 0 0 3px rgba(255,255,255,.5)}
-@media(prefers-reduced-motion:reduce){.r-flood,.r-band,.r-flood-a{animation:none!important}}/* accueil : la pastille montre le vrai jeu (une case allumée), plus une roue qui n'existe pas */
+.r-flood.fixe :is(.r-band,.r-flood-a,.r-tip){animation:none}
+/* accueil : la pastille montre le vrai jeu (une case allumée), plus une roue qui n'existe pas */
 
 
 /* ===== Loup-Garou : le village ===== */
