@@ -242,3 +242,62 @@ button.qz-file::before{bottom:0;background:linear-gradient(#fff3b0,#ffe37a)}
 /* confettis de papier : une seule averse, quand le premier monte sur la marche */
 #qzView[data-v="end"]:not(.fige)::after{opacity:1;z-index:1;inset:-100vh 0 0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420'%3E%3Cg%3E%3Cpath fill='%23ffd21f' d='M20 30l12 5-4 9-12-5zM190 60l5 13-9 3-5-13zM110 250l13-2 1 9-13 2z'/%3E%3Cpath fill='%23fff' d='M80 90l10 8-6 7-10-8zM250 160l12-4 3 9-12 4zM40 330l9 10-7 6-9-10z'/%3E%3Cpath fill='%23ea3c49' d='M150 20l12 3-2 10-12-3zM30 180l6 12-8 4-6-12zM220 330l13 1-1 9-13-1z'/%3E%3Cpath fill='%233f7bff' d='M270 30l8 10-7 6-8-10zM140 160l13 0 0 9-13 0zM160 380l11-7 5 8-11 7z'/%3E%3Cpath fill='%2327b26a' d='M60 250l12 6-4 8-12-6zM210 210l7 11-8 5-7-11zM280 280l12 3-2 9-12-3z'/%3E%3C/g%3E%3C/svg%3E") 50% 0/300px 420px;animation:qz-conf 4.6s 2.7s linear both}
 @keyframes qz-conf{0%{transform:translate3d(0,-60vh,0);opacity:1}75%{opacity:1}100%{transform:translate3d(-20px,105vh,0);opacity:0}}
+
+/* ============================== TIRAGE AU SORT : le chapiteau ============================== */
+:root[data-tab="roue"]{--fond:#06413c;--noir:#021513;--fx:#06302c;--soft:#dcf7f2;--voile:rgba(1,30,28,.62);--or:#f3bb3e;
+  --amp:radial-gradient(circle,#fffdf0 0 1.8px,#ffe28a 2.8px,rgba(255,196,64,.55) 3.8px,rgba(255,170,40,0) 6.5px)}
+:root[data-tab="roue"] body::before{z-index:-3;background:url(img/tirage/rideau.webp) 50% -54px/max(100vw,calc((100dvh + 54px)*.613)) auto no-repeat,#06413c}
+:root[data-tab="roue"] :is(.top-title,.r-help,.r-check,.r-stepper p){text-shadow:0 2px 0 rgba(1,20,18,.55),0 0 14px rgba(1,20,18,.7)}
+:root[data-tab="roue"] :is(.home-b,.r-tools .r-link,.r-add button){background:rgba(1,30,28,.72);box-shadow:inset 0 0 0 1px rgba(243,187,62,.5);border-radius:12px;color:#fff}
+/* enseigne : tôle crème, bord rouge, ampoules */
+.r-mode{border-radius:15px;background:linear-gradient(#a3182e,#7d0d20);box-shadow:inset 0 1px 0 rgba(255,190,170,.5),0 3px 0 #3f0610,0 8px 16px rgba(1,20,18,.45)}
+.r-mode-b{border-radius:11px;color:#ffe1d6}.r-mode-b.on{color:#3a0a12}
+.r-mode-k{border-radius:11px;background:linear-gradient(#fffaf0,#ffe9bf);box-shadow:inset 0 -2px 0 rgba(190,120,20,.45),0 1px 3px rgba(60,5,15,.6)}
+:root[data-tab="roue"] .r-add input{border-radius:12px;background:#fffaf0;box-shadow:inset 0 3px 6px rgba(90,50,10,.22),0 0 0 3px rgba(1,30,28,.4)}
+/* le bouton de lancement est l'enseigne lumineuse : les ampoules s'allument une sur deux */
+.roue .r-go{position:relative;min-height:74px;margin-top:4px;padding:8px 12px;border:12px solid transparent;border-radius:18px;background:radial-gradient(120% 70% at 50% 0,rgba(255,255,255,.6),transparent 70%) padding-box,linear-gradient(#ffdf52,#ffc51c 60%,#eda500) padding-box,linear-gradient(#b81c34,#7d0d20) border-box;color:#3a0a12;box-shadow:inset 0 0 0 1px rgba(120,60,0,.4),0 4px 0 #3f0610,0 12px 24px rgba(1,20,18,.55);text-shadow:0 1px 0 rgba(255,255,255,.5);font-size:1.45rem}
+.roue .r-go:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 0 0 1px rgba(120,60,0,.4),0 1px 0 #3f0610}
+.roue .r-go:not(:disabled)::before,.roue .r-go:not(:disabled)::after,.r-stage.running::before,.r-stage.running::after{content:"";position:absolute;inset:-12px;pointer-events:none;background:var(--amp) 0 0/28px 13px repeat-x,var(--amp) 0 100%/28px 13px repeat-x;animation:ro-amp .9s steps(1) infinite}
+.roue .r-go:not(:disabled)::after,.r-stage.running::after{background-position:14px 0,14px 100%;animation-delay:-.45s}
+@keyframes ro-amp{0%{opacity:1}50%{opacity:.28}}
+.roue .r-go:disabled{border-width:0;min-height:62px;background:rgba(1,30,28,.72);box-shadow:inset 0 0 0 1px rgba(243,187,62,.35);color:#cfe9e4;text-shadow:none}
+.r-foot{background:linear-gradient(rgba(4,34,31,0),#04221f 16px);padding-top:14px}
+/* prénoms : plaques émaillées vissées */
+.r-cell{padding:8px 5px 9px;border-radius:12px;background:radial-gradient(circle at 8px 8px,rgba(20,10,0,.55) 0 1.7px,transparent 2.4px),radial-gradient(circle at calc(100% - 8px) 8px,rgba(20,10,0,.55) 0 1.7px,transparent 2.4px),radial-gradient(circle at 8px calc(100% - 8px),rgba(20,10,0,.55) 0 1.7px,transparent 2.4px),radial-gradient(circle at calc(100% - 8px) calc(100% - 8px),rgba(20,10,0,.55) 0 1.7px,transparent 2.4px),linear-gradient(168deg,rgba(255,255,255,.62),rgba(255,255,255,.12) 34%,transparent 46%,rgba(0,0,0,.14)),var(--c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 0 0 3px rgba(20,10,0,.22),0 3px 0 rgba(0,0,0,.42),0 7px 12px rgba(1,20,18,.45);text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.r-cell.out{background:rgba(1,30,28,.5);box-shadow:inset 0 0 0 2px rgba(220,247,242,.32);color:#dcf7f2;text-shadow:none}
+.roue.edit .r-cell::after{background:#fffaf0;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.r-empty{padding:10px 18px 24px;border-radius:16px;background:rgba(1,30,28,.5);box-shadow:inset 0 0 0 1px rgba(243,187,62,.45);color:#f0fffb;text-shadow:0 1px 3px rgba(1,20,18,.8)}
+.r-empty::before{content:"";display:block;width:min(58vw,28dvh,230px);aspect-ratio:1;margin:0 auto -4px;background:url(img/tirage/chapeau.webp) 50%/contain no-repeat;filter:drop-shadow(0 16px 14px rgba(1,20,18,.55))}
+.r-empty .r-link{background:linear-gradient(#fffaf0,#ffe9bf)!important;color:#3a0a12!important;text-shadow:none}
+.r-check span{background:rgba(1,20,18,.75);box-shadow:inset 0 0 0 1px rgba(243,187,62,.5)}
+.r-check input:checked+span{background:linear-gradient(#ffdf52,#eda500)}
+.r-stepper button{border-radius:12px;background:linear-gradient(#fffaf0,#ffe2ad);color:#7d0d20;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+/* noir dans la salle : le cadre d'ampoules reste, la lumière passe d'une plaque à l'autre */
+.r-stage.running{padding:calc(34px + env(safe-area-inset-top)) max(20px,calc(50vw - 224px)) calc(34px + env(safe-area-inset-bottom));background:linear-gradient(rgba(1,14,13,.86),rgba(1,14,13,.93)),url(img/tirage/rideau.webp) 50% 0/cover}
+.r-stage.running::before,.r-stage.running::after{inset:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));background:var(--amp) 0 0/28px 13px repeat-x,var(--amp) 0 100%/28px 13px repeat-x,var(--amp) 0 0/13px 28px repeat-y,var(--amp) 100% 0/13px 28px repeat-y;animation-duration:.42s}
+.r-stage.running::after{background-position:14px 0,14px 100%,0 14px,100% 14px;animation-delay:-.21s}
+.r-stage.running .r-cell{background-image:none;background-color:color-mix(in srgb,var(--c) 26%,#04201d);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 40%,#04201d);text-shadow:none}
+.r-stage.running .r-cell.nuit{background-color:color-mix(in srgb,var(--c) 6%,#04201d);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 12%,#04201d)}
+.r-stage.running .r-cell:is(.hot,.lit){z-index:1;background-color:var(--c);background-image:radial-gradient(120% 90% at 50% 20%,rgba(255,255,255,.75),transparent 70%);box-shadow:inset 0 0 0 3px #fffdf0,0 0 0 3px rgba(255,240,190,.85),0 0 46px 6px var(--c)}
+.r-stage.running .r-cell.hot{transform:scale(1.07)}
+.r-stage.end .r-cell:not(.hot){background:none;box-shadow:none;color:transparent}
+.r-stage.end .r-cell.hot{animation:ro-bat .3s ease-in-out infinite alternate}
+@keyframes ro-bat{to{transform:scale(1.16)}}
+/* résultat : un billet sort du chapeau, l'écran entier prend la couleur de la personne */
+.r-flood[data-type="solo"]{overflow:hidden;background:radial-gradient(circle at 50% 44%,color-mix(in srgb,var(--wc) 72%,#fff),var(--wc) 58%,color-mix(in srgb,var(--wc) 78%,#000))}
+.r-flood[data-type="solo"]::before{content:"";position:absolute;z-index:0;left:50%;top:48%;width:190vmax;height:190vmax;margin:-95vmax 0 0 -95vmax;background:repeating-conic-gradient(rgba(255,255,255,.3) 0 7deg,transparent 7deg 18deg);-webkit-mask:radial-gradient(circle,#000 12%,transparent 60%);mask:radial-gradient(circle,#000 12%,transparent 60%);animation:qz-rayons 60s linear infinite}
+.r-flood[data-type="solo"]::after{content:"";position:absolute;z-index:3;inset:-100vh 0 0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420'%3E%3Cg stroke='%23000' stroke-opacity='.12'%3E%3Cpath fill='%23fffaf0' d='M20 30l16 6-5 12-16-6zM190 60l6 16-12 4-6-16zM80 90l13 10-8 9-13-10zM250 160l15-5 4 11-15 5zM30 180l7 15-10 5-8-15zM210 210l9 14-10 6-9-14z'/%3E%3Cpath fill='%23c41e3a' d='M150 20l15 4-3 12-15-4zM110 250l16-3 2 12-16 2zM280 280l15 4-3 11-15-4zM40 330l12 13-9 7-11-12z'/%3E%3Cpath fill='%23ffc91a' d='M270 30l10 13-9 7-10-12zM140 160h16v11h-16zM160 380l14-9 6 10-14 9zM60 250l15 8-5 10-15-8z'/%3E%3Cpath fill='%230b8a80' d='M220 330l16 1-1 12-16-1zM100 400l12 9-7 8-12-9z'/%3E%3C/g%3E%3C/svg%3E") 50% 0/300px 420px;animation:qz-conf 4.2s .35s linear both}
+.r-flood[data-type="solo"]>*{position:relative;z-index:1}
+.r-flood[data-type="solo"] .r-flood-in::after{content:"";order:2;width:min(64vw,34dvh,270px);aspect-ratio:1;margin-top:-2.4dvh;background:url(img/tirage/chapeau.webp) 50%/contain no-repeat;filter:drop-shadow(0 20px 16px rgba(0,0,0,.38));animation:ro-chapeau .5s .3s cubic-bezier(.3,.7,.3,1) backwards}
+.r-flood[data-type="solo"] .r-flood-in>b{position:relative;z-index:2;order:1;max-width:calc(100vw - 14px);padding:.1em 13px .16em;border-radius:10px;background:radial-gradient(circle at 0 50%,transparent 9px,#fffaf0 9.6px) 0/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 9px,#fffaf0 9.6px) 100%/51% 100% no-repeat;color:#14131c;transform:rotate(-4deg);filter:drop-shadow(0 3px 0 rgba(0,0,0,.28)) drop-shadow(0 16px 20px rgba(0,0,0,.35));animation:ro-billet .72s .3s cubic-bezier(.2,1.35,.35,1) backwards}
+.r-flood[data-type="solo"] .r-flood-in>p{order:3;margin-top:6px;padding:8px 16px;border-radius:12px;background:rgba(11,19,48,.86);color:#fff}
+@keyframes ro-billet{from{transform:translateY(34dvh) scale(.12) rotate(50deg)}}
+@keyframes ro-chapeau{0%{transform:translateY(60%) scale(.8)}45%{transform:translateY(-4%) scale(1.06,.96)}70%{transform:scale(.97,1.05)}}
+.r-flood-a button{border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 0 rgba(0,0,0,.4)}
+.r-flood-a button+button{background:rgba(255,255,255,.2)}
+.r-flood[data-type="teams"] .r-flood-a button{background:linear-gradient(#ffdf52,#ffc51c 60%,#eda500);color:#3a0a12}
+/* équipes : des bannières d'émail */
+.r-band{position:relative;background:radial-gradient(circle at 14px 14px,rgba(20,10,0,.5) 0 2px,transparent 2.8px),radial-gradient(circle at calc(100% - 14px) 14px,rgba(20,10,0,.5) 0 2px,transparent 2.8px),linear-gradient(172deg,rgba(255,255,255,.5),rgba(255,255,255,.08) 34%,transparent 50%,rgba(0,0,0,.16)),var(--c);box-shadow:inset 0 0 0 5px rgba(255,255,255,.5),inset 0 0 0 6px rgba(20,10,0,.2),inset 0 -8px 0 rgba(0,0,0,.18);padding-left:24px}
+.r-band small{display:inline-block;width:max-content;padding:2px 10px 3px;border-radius:7px;background:#0b1330;color:#fff}
+.r-flood.fixe[data-type="solo"]::after{display:none}.r-flood.fixe .r-flood-in>b,.r-flood.fixe .r-flood-in::after{animation:none}
+@media(max-height:600px){.roue .r-go{min-height:66px}.r-flood[data-type="solo"] .r-flood-in::after{width:30dvh}}
