@@ -1,0 +1,9 @@
+CRÉDITS DES IMAGES ET RESSOURCES
+
+Décors et objets en trois dimensions (img/lg, img/quiz, img/tirage, img/vote, img/mw, img/anime-motifs) :
+modélisés et rendus pour ce site avec Blender 5.3 (Cycles). Textures procédurales, aucune image tierce.
+
+Portraits gravés du Loup-Garou (img/lg/g-*.webp, dos.webp) : gravure calculée à partir des illustrations
+déjà présentes sur le site.
+
+Polices : voir polices/LICENCES.txt (SIL Open Font License).

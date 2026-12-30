@@ -422,7 +422,6 @@ body:has(#mod-anime.active[data-sub="quiz"] .an-q) .top{display:none}.an-top{pad
 :root[data-tab="lg"] .top::after{content:none}
 :root[data-tab="lg"] .top{justify-content:flex-start}
 .lg .lg-link{background:#28324a}
-body:has(#mod-lg.active :is(.lg-board,.lg-sum,.lg-cardbtn,.lg-appel,.lg-qui,.lg-gens,.lg-end))::before{background:none!important}
 /* accueil */
 .lg-hero .lg-ico{width:150px;margin:0 auto}
 .lg-hero h2{margin-top:2px}
@@ -500,7 +499,6 @@ body:has(#mod-lg.active :is(.lg-board,.lg-sum,.lg-cardbtn,.lg-appel,.lg-qui,.lg-
 :root:has(#mod-lg.active .lg-noir){--fond:#05070d}
 .lg-noir b{font-size:clamp(3.2rem,17vw,4.2rem);line-height:1}
 .lg-noir~.lg-cardbtn .lg-back-card{min-height:0;padding:20px;background:none}.lg .lg-noir~.lg-cardbtn .lg-back-card .lg-ico{width:110px;filter:var(--gravure) brightness(.6)}
-.lg-noir~.lg-board{border-color:#0a101d}.lg .lg-noir~.lg-board>*{background:#0d1320}.lg .lg-noir~.lg-board>*::before{background:#141c2e}.lg-noir~.lg-board>*:not(.out)::after{background:#3a3220}
 .lg-pied{margin-top:18px;text-align:center;font-size:.95rem;color:var(--soft)}div.lg-pied{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}.lg-pied .lg-link{margin:0;font-size:.92rem}
 /* 6. Mort d'un joueur, sur son téléphone : tout s'éteint */
 :root:has(#mod-lg.active .lg-death){--fond:#07090f}
