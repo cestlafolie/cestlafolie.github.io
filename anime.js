@@ -1241,6 +1241,7 @@ const QUIZ = {
   ],
 };
 
+window.ANIME = { quiz: QUIZ, couleurs: COLORS };   // le Grand Quiz s'en sert pour jouer à plusieurs, chacun sur son téléphone
 // ---------- sous-onglets ----------
 const root = $('mod-anime');
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -1289,7 +1290,7 @@ function quizHome() {
       <span class="an-tile-n">${esc(a)}</span>
       <span class="an-tile-s">${b[a] != null ? b[a] + '/' + PER_GAME : ''}</span>
     </button>`;
-  QV.innerHTML = `<div class="an-grid">${tile(MIX, MIX_COLOR)}${Object.keys(QUIZ).map(a => tile(a, COLORS[a])).join('')}</div>`;
+  QV.innerHTML = `<button class="an-ens" data-q="ensemble"><b>Jouer tous ensemble</b><span>Chacun sur son téléphone, avec un code</span></button><p class="an-seul">Ou sur un seul téléphone</p><div class="an-grid">${tile(MIX, MIX_COLOR)}${Object.keys(QUIZ).map(a => tile(a, COLORS[a])).join('')}</div>`;
 }
 // 10 questions par partie : d'abord celles qu'on n'a pas vues depuis longtemps, posées de la plus facile à la plus dure
 function start(anime) {
@@ -1370,7 +1371,8 @@ QV.addEventListener('click', e => {
   const t = e.target.closest('[data-anime],[data-q]'); if (!t) return;
   if (t.dataset.anime) return start(t.dataset.anime);
   const a = t.dataset.q;
-  if (a === 'pick') pick(+t.dataset.k);
+  if (a === 'ensemble') window.quizEnsemble && window.quizEnsemble();
+  else if (a === 'pick') pick(+t.dataset.k);
   else if (a === 'next') next();
   else if (a === 'again') start(Q.anime);
   else if (a === 'duel') defier();
