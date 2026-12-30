@@ -26,27 +26,11 @@ const SHOW = 3500;     // la réponse sur les quatre touches, puis le classement
 const NEXT = 6500;     // le classement et l'anecdote, puis la question suivante arrive toute seule
 const GRACE = 2500;    // temps laissé aux dernières réponses pour arriver
 const RELAIS = 3000;   // le téléphone qui mène a ce retard : un autre prend sa place
-// une couleur et un dessin par thème
-const ICO = {
-  fete: ['#c23b7a', '<path d="M12 1.5l2 6 5.3-3.4-2.4 5.8 6.1.6-5.3 3.2 3.8 4.9-6-1.4.5 6.2L12 18.7l-4 4.7.5-6.2-6 1.4 3.8-4.9L1 10.5l6.1-.6-2.4-5.8L10 7.5z"/>'],
-  histoire: ['#a5642a', '<path d="M12 2l10 5v2H2V7zM4 11h3v7H4zm6.5 0h3v7h-3zM17 11h3v7h-3zM2 19.5h20V22H2z"/>'],
-  geo: ['#1f7fb8', '<path fill-rule="evenodd" d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zM10.9 4v3.7H8.3C8.9 5.9 9.9 4.5 10.9 4zm2.2 0c1 .5 2 1.9 2.6 3.7h-2.6zM5.6 7.7a8 8 0 0 1 1.7-2A12 12 0 0 0 6 7.7zm12.8 0H18a12 12 0 0 0-1.3-2 8 8 0 0 1 1.7 2zM4.1 9.9h3.3a18 18 0 0 0 0 4.2H4.1a8 8 0 0 1 0-4.2zm5.5 0h1.3v4.2H9.6a16 16 0 0 1 0-4.2zm3.5 0h1.3a16 16 0 0 1 0 4.2h-1.3zm3.5 0h3.3a8 8 0 0 1 0 4.2h-3.3a18 18 0 0 0 0-4.2zM5.6 16.3H7.3a12 12 0 0 0 1.3 2.8 8 8 0 0 1-3-2.8zm2.7 0h2.6V20c-1-.5-2-1.9-2.6-3.7zm4.8 0h2.6c-.6 1.8-1.6 3.2-2.6 3.7zm3.6 0h1.7a8 8 0 0 1-3 2.8 12 12 0 0 0 1.3-2.8z"/>'],
-  sciences: ['#7a4fd0', '<path fill-rule="evenodd" d="M8 1.5h8v2.3h-1.3v5.3l6.1 10.3A2.1 2.1 0 0 1 19 22.5H5a2.1 2.1 0 0 1-1.8-3.1L9.3 9.1V3.8H8zm3.6 8.2L8.9 14.3h6.2l-2.7-4.6V3.8h-.8z"/>'],
-  nature: ['#2f8f4a', '<path d="M12 11.5c3.2 0 6.3 3.2 6.3 6.7 0 2.3-1.7 3.6-3.6 3.6-1.1 0-1.8-.5-2.7-.5s-1.6.5-2.7.5c-1.9 0-3.6-1.3-3.6-3.6 0-3.5 3.1-6.7 6.3-6.7z"/><ellipse cx="4" cy="11.5" rx="2.2" ry="2.9"/><ellipse cx="9" cy="5.7" rx="2.3" ry="3.2"/><ellipse cx="15" cy="5.7" rx="2.3" ry="3.2"/><ellipse cx="20" cy="11.5" rx="2.2" ry="2.9"/>'],
-  cinema: ['#c4452f', '<path d="M2 10.5h20V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM1.6 6.4l3.4-.9 1.7 3.3-4.4 1.2zM7.2 4.9l3.6-1 1.7 3.3-3.6 1zM13 3.3l3.6-1 1.7 3.4-3.6 1zM18.8 1.8l1.7-.5 1 3.6-1.1.3z"/>'],
-  musique: ['#d0407f', '<path d="M8 4.2L21 1.5v15.3a3.7 3.7 0 1 1-2.6-3.5V7.2l-7.8 1.6v10a3.7 3.7 0 1 1-2.6-3.5z"/>'],
-  sport: ['#d9741b', '<path d="M6 1.5h4.6l2 5.2A8 8 0 0 0 8.7 8zM13.4 1.5H18L15.3 8a8 8 0 0 0-3-1.2z"/><path fill-rule="evenodd" d="M12 8.4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm0 2.9l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z"/>'],
-  foot: ['#2f8f4a', '<path fill-rule="evenodd" d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zm0 5.7l4.3 3.1-1.6 5H9.3l-1.6-5zM10.8 4.1v1.5L6.5 8.7l-1.4-.5a8.2 8.2 0 0 1 5.7-4.1zm2.4 0a8.2 8.2 0 0 1 5.7 4.1l-1.4.5-4.3-3.1zM3.9 11.2l1.5.5 1.6 5-.9 1.2a8.2 8.2 0 0 1-2.2-6.7zm16.2 0a8.2 8.2 0 0 1-2.2 6.7l-.9-1.2 1.6-5zM9.2 17.7h5.6l.9 1.3a8.2 8.2 0 0 1-7.4 0z"/>'],
-  jeux: ['#5a4fcf', '<path fill-rule="evenodd" d="M7 6h10a6 6 0 0 1 5.9 5l1 5.3a3 3 0 0 1-5.2 2.5L16.3 16H7.7l-2.4 2.8A3 3 0 0 1 .1 16.3l1-5.3A6 6 0 0 1 7 6zm-.8 2.7v1.6H4.6v1.8h1.6v1.6H8v-1.6h1.6v-1.8H8V8.7zm9.3 3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm2.4-2.9a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/>'],
-  dessins: ['#c9489b', '<path fill-rule="evenodd" d="M8.2 1.7l3.8 3.8 3.8-3.8 1.5 1.5L14.5 6H20a2.5 2.5 0 0 1 2.5 2.5V19a2.5 2.5 0 0 1-2.5 2.5H4A2.5 2.5 0 0 1 1.5 19V8.5A2.5 2.5 0 0 1 4 6h5.5L6.7 3.2zM10 9.8v7.9l6.7-3.950z"/>'],
-  marques: ['#b04a2f', '<path fill-rule="evenodd" d="M12.6 1.5H20A2.5 2.5 0 0 1 22.5 4v7.4a2.5 2.5 0 0 1-.7 1.8l-8.6 8.6a2.5 2.5 0 0 1-3.5 0l-7.5-7.5a2.5 2.5 0 0 1 0-3.5l8.6-8.6a2.5 2.5 0 0 1 1.8-.7zm4.9 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>'],
-  cuisine: ['#b8860b', '<path d="M4 1.5h1.7v6.7h1.2V1.5h1.7v6.7h1.2V1.5h1.7V9a3.9 3.9 0 0 1-2.7 3.7v8.3a1.6 1.6 0 0 1-3.2 0v-8.3A3.9 3.9 0 0 1 4 9zM15 8c0-3.8 2-6.5 4.8-6.5V21a1.6 1.6 0 0 1-3.2 0v-6.5H15z"/>'],
-  arts: ['#3f63d6', '<path d="M11 5.2C8.8 3.5 5.5 3 1.5 3.2v15.3c4-.2 7.3.3 9.5 2zm2 0c2.2-1.7 5.5-2.2 9.5-2v15.3c-4-.2-7.3.3-9.5 2z"/>'],
-  langue: ['#138a8a', '<path fill-rule="evenodd" d="M4 2.5h16a2.5 2.5 0 0 1 2.5 2.5v9.5A2.5 2.5 0 0 1 20 17h-7.5L7 22v-5H4a2.5 2.5 0 0 1-2.5-2.5V5A2.5 2.5 0 0 1 4 2.5zM6.5 7v2.2h11V7zm0 4v2.2h7V11z"/>'],
-  insolite: ['#6a6f86', '<path fill-rule="evenodd" d="M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm2.5 3.8a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm9 0a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zM12 10.1a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm-4.5 4.3a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm9 0a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8z"/>'],
-};
+// un objet par thème (img/quiz), et sa couleur
+const ICO = { fete: '#c23b7a', histoire: '#a5642a', geo: '#1f7fb8', sciences: '#7a4fd0', nature: '#2f8f4a', cinema: '#c4452f', musique: '#d0407f', sport: '#d9741b', foot: '#2f8f4a', jeux: '#5a4fcf', dessins: '#c9489b', marques: '#b04a2f', cuisine: '#b8860b', arts: '#3f63d6', langue: '#138a8a', insolite: '#6a6f86' };
+precharge('quiz', Object.keys(ICO).concat('plateau pupitre coupe touches'.split(' ')).map(k => `img/quiz/${k}.webp`));
 const sigle = n => (n.match(/[A-ZÉ]/g) || []).join('').slice(0, 3) || n[0];
-const ico = k => /^a\d/.test(k) && QUIZ[k] ? `<i class="qz-ico qz-sig" style="--t:${window.ANIME.couleurs[QUIZ[k].n]}" aria-hidden="true">${sigle(QUIZ[k].n)}</i>` : ICO[k] ? `<i class="qz-ico" style="--t:${ICO[k][0]}" aria-hidden="true"><svg viewBox="0 0 24 24">${ICO[k][1]}</svg></i>` : '';
+const ico = k => /^a\d/.test(k) && QUIZ[k] ? `<i class="qz-ico qz-sig" style="--t:${window.ANIME.couleurs[QUIZ[k].n]}" aria-hidden="true">${sigle(QUIZ[k].n)}</i>` : ICO[k] ? `<i class="qz-ico qz-obj" style="--t:${ICO[k]}" aria-hidden="true"><img src="img/quiz/${k}.webp" alt="" width="240" height="240"></i>` : '';
 const themeOf = x => x.dk && x.dk[x.n - 1] ? x.dk[x.n - 1].split('.')[0] : '';
 const THEMES = Object.keys(QUIZ);
 // les questions d'anime (anime.js) se jouent aussi à plusieurs : un thème par anime, à part de la culture générale
@@ -169,7 +153,9 @@ function tellOne(msg, turn) {   // une réponse : un serveur, aussitôt un autre
 }
 const netOn = () => N.st.some(s => s === 'on');
 function drop() { N.tok = null; N.chans.forEach(c => c.close()); Object.assign(N, { chans: [], st: [], rd: [], ready: false, sent: {} }); }
+const avance = () => { if (!avance.fait) { avance.fait = [...Object.keys(ICO), 'coupe'].map(k => Object.assign(new Image(), { src: `img/quiz/${k}.webp` })); } };   // les objets des thèmes sont là avant la première annonce
 function connect(create) {
+  avance();
   drop(); G = empty(); ids = new Set(); T0 = null; N.create = create;
   const tok = N.tok = {}, code = S.me.code; N.since = Date.now();
   if (onTabNow('quiz')) history.replaceState(null, '', '#quiz/' + code);
