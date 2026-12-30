@@ -46,7 +46,9 @@ const store = {
 };
 const THING = CFG.wordLabel ? 'personnage' : 'mot';   // ce que chacun reçoit en secret
 const ROLE = { civil: 'Civil', under: 'Undercover', white: 'Mister White' };
-const rolePic = (role, cls = '') => `<img class="mw-pic ${cls}" src="img/role-${role}.svg" alt="">`;
+const DESSINS = CFG.band ? 'img/mw/' : 'img/anime-dessins/';   // les trois mêmes personnages : en volume pour Mystère White, à l'encre pour Anime
+const rolePic = (role, cls = '') => `<img class="mw-pic mw-p-${role} ${cls}" src="${DESSINS}${role}.webp" alt="">`;
+if (CFG.band) precharge('mw', 'civil under white mur chapeau papier empreinte'.split(' ').map(k => DESSINS + k + '.webp'));
 const PLURAL = { civil: 'Civils', under: 'Undercover', white: 'Mister White' };
 
 // réglages par défaut selon le nombre de joueurs
@@ -804,4 +806,4 @@ if (inviteCode) {
 
 // ---------- Mystère White classique ----------
 createUndercover({ root: $('mwView'), key: 'mw', tab: 'mw', salt: 'q7x2k9', band: true, name: 'Mystère White', pairs: MW_PAIRS,
-  picture: w => w === null ? '<img class="mw-pic" src="img/role-white.svg" alt="">' : '' });
+  picture: w => w === null ? '<img class="mw-pic" src="img/mw/white.webp" alt="">' : '' });
