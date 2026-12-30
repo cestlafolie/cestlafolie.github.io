@@ -1,0 +1,15 @@
+CRÉDITS DES IMAGES ET RESSOURCES
+
+Décors et objets en trois dimensions (img/lg, img/quiz, img/tirage, img/vote,
+img/mw, img/anime-dessins, img/carte-*.webp) :
+modélisés et rendus pour ce site avec Blender 5.3 (Cycles). Textures procédurales, aucune image tierce.
+Les objets et personnages d'Anime sont les mêmes rendus passés à l'encre et à la trame par un calcul écrit pour ce site ;
+ils évoquent les séries sans reprendre de logo ni de personnage.
+
+Contours des continents du globe (img/quiz/geo.webp) : Natural Earth, domaine public,
+via le paquet world-atlas (Mike Bostock, licence ISC).
+
+Portraits gravés du Loup-Garou (img/lg/g-*.webp, dos.webp) : gravure calculée à partir des illustrations
+déjà présentes sur le site.
+
+Polices : voir polices/LICENCES.txt (SIL Open Font License).

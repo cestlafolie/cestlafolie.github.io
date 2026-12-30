@@ -10,6 +10,7 @@
 // Les messages admin sont signés (ECDSA) ; la clé privée n'est déchiffrable qu'avec le mot de passe.
 (() => {
 const TOPIC = 'badgheure-vote-k7q2m9x4w8d1p5z3';
+precharge('vote', 'bureau couvercle verre bulletin tampon encre papier cachet-oui cachet-non'.split(' ').map(k => `img/vote/${k}.webp`));
 const VADMIN={"pub": "BGKNAOmBPq8xA3rP2cDHYwCc8o934fn3ZkpfQ0iLzx3Gt7JQTrsFfOrjOxvIffjdqiYSBjFEPBbjC5aQcpqJY0Q=", "salt": "YQMGtoxCJY8t4lbb2vEyqQ==", "iv": "rTg0JvMT9iAj0pyD", "ct": "0kTUaUT1nJG7/1vhODkvY6JMuV8ph88LTVQvlbMoNgUBRETQSTMGmIo0uAqL8fPowFbjOnQOjFxjO0yaXIEy71k/mDVqOu9cbllYD44cB8MPlyM/TetLqvY8ugyMR7EVgQnhYG/5drTDgW/MfNJ5tIOz/Q7ALfie7HWU2ouBy5AB8nV6RU2+ievEuttvaSWlfamafsUyZImilw=="};
 
 // ---- état

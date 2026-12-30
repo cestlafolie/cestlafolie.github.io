@@ -8,6 +8,7 @@
 // - Deux téléphones tirent en même temps : le dernier reçu par le serveur compte, et la personne tirée par l'autre revient dans la liste.
 // - Le hasard vient de crypto.getRandomValues (pas de Math.random).
 (() => {
+precharge('roue', ['img/tirage/rideau.webp', 'img/tirage/chapeau.webp']);
 const TOPIC = 'cestlafolie-tirage-521wwesyqhkkvh4u';
 const KEY = 'roue_v1';
 const PALETTE = ['#ff4d6d', '#ffb703', '#3a86ff', '#06d6a0', '#a56bff', '#fb5607', '#00bbf9', '#f15bb5'];
@@ -231,7 +232,7 @@ function openFlood(last, from, left, still) {   // still : déjà à l'écran, o
     const p = st.players.find(x => x.name === last.name), q = from ? from.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
     color = p ? colorOf(p) : '#ffd21f';
     f.style.setProperty('--wc', color); f.style.setProperty('--x', q.left + q.width / 2 + 'px'); f.style.setProperty('--y', q.top + q.height / 2 + 'px');
-    const b = document.createElement('b'); b.textContent = last.name; b.style.setProperty('--s', fit(last.name, innerWidth - 40, innerHeight * .34, 30) + 'px'); box.append(b);
+    const b = document.createElement('b'); b.textContent = last.name; b.style.setProperty('--s', fit(last.name, innerWidth - 84, innerHeight * .2, 28) + 'px'); box.append(b);
     const rest = left === 1 && active().find(x => x.name !== last.name);
     if (left >= 0) { const s = document.createElement('p'); s.textContent = left > 1 ? 'Encore ' + left + ' personnes à tirer' : rest ? 'Il ne reste que ' + rest.name : 'Tout le monde est passé'; box.append(s); }
   } else {
