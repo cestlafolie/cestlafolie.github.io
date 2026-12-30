@@ -540,4 +540,7 @@ button.qz-file::before{bottom:0;background:linear-gradient(#fff3b0,#ffe37a)}
 @media(min-height:760px) and (orientation:portrait){.home .m-quiz .m-art>img{height:43vw;top:calc(50% - 21.5vw)}}
 
 /* mouvements réduits : aucune averse, aucun clignotement (styles.css coupe déjà les animations) */
+/* la consigne reste devant les bulletins quand ils se soulèvent ; « admin » lisible sur le bois */
+#mod-vote .mine{position:relative;z-index:1}
+:root[data-tab="vote"] .top .admin-link{color:#2e1a03}
 @media(prefers-reduced-motion:reduce){#qzView[data-v="end"]:not(.fige)::after,.r-flood[data-type="solo"]::after,.fait .v-bas::after{display:none}#mod-lg.active::before{display:none!important}}
