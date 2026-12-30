@@ -285,7 +285,7 @@ button.qz-file::before{bottom:0;background:linear-gradient(#fff3b0,#ffe37a)}
 @keyframes ro-bat{to{transform:scale(1.16)}}
 /* résultat : un billet sort du chapeau, l'écran entier prend la couleur de la personne */
 .r-flood[data-type="solo"]{overflow:hidden;background:radial-gradient(circle at 50% 44%,color-mix(in srgb,var(--wc) 72%,#fff),var(--wc) 58%,color-mix(in srgb,var(--wc) 78%,#000))}
-.r-flood[data-type="solo"]::before{content:"";position:absolute;z-index:0;left:50%;top:48%;width:190vmax;height:190vmax;margin:-95vmax 0 0 -95vmax;background:repeating-conic-gradient(rgba(255,255,255,.3) 0 7deg,transparent 7deg 18deg);-webkit-mask:radial-gradient(circle,#000 12%,transparent 60%);mask:radial-gradient(circle,#000 12%,transparent 60%);animation:qz-rayons 60s linear infinite}
+.r-flood[data-type="solo"]::before{content:"";position:absolute;z-index:0;left:50%;top:48%;width:190vmax;height:190vmax;margin:-95vmax 0 0 -95vmax;background:repeating-conic-gradient(rgba(255,255,255,.3) 0 7deg,transparent 7deg 18deg);-webkit-mask:radial-gradient(circle,#000 12%,transparent 60%);mask:radial-gradient(circle,#000 12%,transparent 60%)}
 .r-flood[data-type="solo"]::after{content:"";position:absolute;z-index:3;inset:-100vh 0 0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420'%3E%3Cg stroke='%23000' stroke-opacity='.12'%3E%3Cpath fill='%23fffaf0' d='M20 30l16 6-5 12-16-6zM190 60l6 16-12 4-6-16zM80 90l13 10-8 9-13-10zM250 160l15-5 4 11-15 5zM30 180l7 15-10 5-8-15zM210 210l9 14-10 6-9-14z'/%3E%3Cpath fill='%23c41e3a' d='M150 20l15 4-3 12-15-4zM110 250l16-3 2 12-16 2zM280 280l15 4-3 11-15-4zM40 330l12 13-9 7-11-12z'/%3E%3Cpath fill='%23ffc91a' d='M270 30l10 13-9 7-10-12zM140 160h16v11h-16zM160 380l14-9 6 10-14 9zM60 250l15 8-5 10-15-8z'/%3E%3Cpath fill='%230b8a80' d='M220 330l16 1-1 12-16-1zM100 400l12 9-7 8-12-9z'/%3E%3C/g%3E%3C/svg%3E") 50% 0/300px 420px;animation:qz-conf 4.2s .35s linear both}
 .r-flood[data-type="solo"]>*{position:relative;z-index:1}
 .r-flood[data-type="solo"] .r-flood-in::after{content:"";order:2;width:min(64vw,34dvh,270px);aspect-ratio:1;margin-top:-2.4dvh;background:url(img/tirage/chapeau.webp) 50%/contain no-repeat;filter:drop-shadow(0 20px 16px rgba(0,0,0,.38));animation:ro-chapeau .5s .3s cubic-bezier(.3,.7,.3,1) backwards}
@@ -303,7 +303,7 @@ button.qz-file::before{bottom:0;background:linear-gradient(#fff3b0,#ffe37a)}
 @media(max-height:600px){.roue .r-go{min-height:66px}.r-flood[data-type="solo"] .r-flood-in::after{width:30dvh}}
 
 /* ============================== VOTE : le bureau de vote ============================== */
-:root[data-tab="vote"]{--fond:#a8733c;--tx:#231405;--soft:#3d2609;--fx:#1d1609;--fs:#5d4a2c;--pale:#efe5cf;--voile:rgba(35,20,5,.16);
+:root[data-tab="vote"]{--fond:#a8733c;--tx:#231405;--soft:#2c1a05;--fx:#1d1609;--fs:#5d4a2c;--pale:#efe5cf;--voile:rgba(35,20,5,.16);
   --papier:url(img/vote/papier.webp) 0 0/180px,#fcf9f0;--feuille:0 1px 0 #fff inset,0 0 0 1px rgba(80,50,10,.16),0 2px 2px rgba(50,26,4,.3),0 10px 18px rgba(50,26,4,.32)}
 :root[data-tab="vote"] body::before{z-index:-3;background:radial-gradient(120% 70% at 50% 24%,rgba(255,226,170,.28),transparent 60%),radial-gradient(130% 90% at 50% 40%,transparent 55%,rgba(44,22,4,.55)),url(img/vote/bureau.webp) 50%/cover no-repeat,#a8733c}
 :root[data-tab="vote"] :is(.top-title,.v-tete,.admin-link,#vPrev){text-shadow:0 1px 0 rgba(255,226,180,.4)}
@@ -527,3 +527,17 @@ button.qz-file::before{bottom:0;background:linear-gradient(#fff3b0,#ffe37a)}
 /* ces mêmes objets servent d'enseignes au Grand Quiz quand il joue l'anime */
 .qz-th .qz-sig{width:60px;height:60px;margin:-3px 0}.qz-intro .qz-sig{width:min(52vw,30dvh,230px);height:min(52vw,30dvh,230px);margin:0 auto 6px;border-radius:0;font-size:0;animation:qz-tombe .62s cubic-bezier(.2,1.25,.4,1)}
 .qz-time .qz-sig{width:40px;height:40px;margin:-5px 0;border-radius:0}.qz-choisis .qz-sig{width:42px;height:42px;margin:-5px 0;border-radius:0}
+
+/* ============================== ACCUEIL : mêmes cartes, mêmes noms ; les objets viennent des jeux ============================== */
+.home .m-quiz{background:radial-gradient(circle at 78% 50%,#1c52c4,#0a2a78 48%,#061a50)}
+.home .m-quiz .m-art>img{-webkit-mask:none;mask:none;height:112%;top:-6%;right:-4%;filter:drop-shadow(0 8px 10px rgba(2,6,30,.5))}
+.home .m-mw{background:repeating-linear-gradient(173.5deg,transparent 0 13px,rgba(150,100,0,.14) 15px 28px,transparent 30px 33px),#ffd526}
+.home .m-mw .m-art img{object-position:50% 0}
+.home .m-lg{background:radial-gradient(circle at 76% 40%,#2c4180,#16214a 52%,#0d1530)}
+.home .m-tirage{background:radial-gradient(circle at 26% 40%,#12a094,#067068 55%,#045049)}
+.home .m-vote{background:radial-gradient(circle at 26% 40%,#f3dcb0,#dcb97c 60%,#c79c58)}
+.home :is(.m-tirage,.m-vote) .m-art>img{filter:drop-shadow(0 7px 7px rgba(30,16,2,.38))}
+@media(min-height:760px) and (orientation:portrait){.home .m-quiz .m-art>img{height:43vw;top:calc(50% - 21.5vw)}}
+
+/* mouvements réduits : aucune averse, aucun clignotement (styles.css coupe déjà les animations) */
+@media(prefers-reduced-motion:reduce){#qzView[data-v="end"]:not(.fige)::after,.r-flood[data-type="solo"]::after,.fait .v-bas::after{display:none}#mod-lg.active::before{display:none!important}}
