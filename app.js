@@ -199,6 +199,9 @@ async function relayUp(i) {
 // toujours, et le serveur renvoie tout l'historique ; chaque message n'est traité qu'une fois (identifiant unique).
 // spare : il y a d'autres serveurs, inutile d'insister sur celui-ci s'il est plein ou en panne.
 // relay : numéro du serveur. Sans précision (vote, tirage), le premier, ou le secours s'il ne répond jamais.
+// heure du serveur : certains téléphones sont mal réglés de plusieurs minutes
+let ecartHeure = 0;
+const heure = () => Date.now() - ecartHeure;
 function liveTopic(topic, { onMessage, onStatus, onReady, active, relay, spare }) {
   let srv = relay || 0, opened = false;
   const url = () => RELAYS[srv] + topic;
@@ -219,6 +222,7 @@ function liveTopic(topic, { onMessage, onStatus, onReady, active, relay, spare }
     const alive = () => { if (es === s) last = Date.now(); };
     s.onopen = () => { if (es !== s) return; fails = 0; opened = true; alive(); status(); settle(); };
     s.addEventListener('keepalive', alive);
+    s.addEventListener('open', ev => { try { const t = JSON.parse(ev.data).time; if (t > 1e9) ecartHeure = Date.now() - t * 1000; } catch {} });   // ntfy donne son heure à l'ouverture
     s.onmessage = ev => {
       alive();
       let m; try { m = JSON.parse(ev.data); } catch { return; }

@@ -96,9 +96,9 @@ const live = roomTopic(TOPIC, {
     if (d.id) { if (done.has(d.id)) return; done.add(d.id); }   // reçu deux fois
     const own = waiting.delete(d.id);
     cur = cur && d.op ? applyOp(cur, d.op) : sanitize(d.s);
-    if (d.k === 'draw' && !own && ready && !running && Array.isArray(d.seq) && m.time > Date.now() / 1000 - 20)
+    if (d.k === 'draw' && !own && ready && !running && Array.isArray(d.seq) && m.time > heure() / 1000 - 20)
       playDraw(d.seq.filter(Number.isInteger), d.op || {});
-    else { refresh(); if (d.k === 'draw' && !own && m.time > Date.now() / 1000 - 180) { clearTimeout(rateT); rateT = setTimeout(montrerRate, 400); } }
+    else { refresh(); if (d.k === 'draw' && !own && m.time > heure() / 1000 - 180) { clearTimeout(rateT); rateT = setTimeout(montrerRate, 400); } }
   },
 });
 function send(op, extra) {   // extra : le tirage (séquence de la lumière)

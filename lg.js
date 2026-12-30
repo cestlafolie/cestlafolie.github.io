@@ -456,7 +456,7 @@ function connectRoom() {
 }
 function announce() {   // seulement si la salle ne me connaît pas encore
   const me = S.online;
-  if (!R.people.some(p => p.pid === me.pid && p.name === me.name && p.pub === me.pub) || (S.mode === 'host' && !R.narr))
+  if (!R.people.some(p => p.pid === me.pid && p.dit === me.name && p.pub === me.pub) || (S.mode === 'host' && !R.narr))
     R.chan.publish({ k: 'join', pid: me.pid, name: me.name, pub: me.pub, narr: S.mode === 'host' && !R.narr }).catch(netFail);
 }
 function settleRole() {   // suis-je le narrateur ?
@@ -469,7 +469,10 @@ function receive(d) {
   const me = S.online;
   if (d.k === 'join' && typeof d.pid === 'string' && typeof d.name === 'string' && typeof d.pub === 'string') {
     const p = R.people.find(x => x.pid === d.pid);
-    if (p) { p.name = d.name.slice(0, 16); p.pub = d.pub; } else if (R.people.length < 21) R.people.push({ pid: d.pid, name: d.name.slice(0, 16), pub: d.pub });
+    // deux fois le même prénom : le deuxième devient « Bob 2 », pour que le narrateur ne se trompe pas de personne
+    const dit = d.name.slice(0, 16), pris = n => R.people.some(x => x.pid !== d.pid && x.name.toLowerCase() === n.toLowerCase());
+    let name = dit; for (let i = 2; pris(name); i++) name = dit.slice(0, 13) + ' ' + i;
+    if (p) { if (p.dit !== dit) p.name = name; p.dit = dit; p.pub = d.pub; } else if (R.people.length < 21) R.people.push({ pid: d.pid, name, dit, pub: d.pub });
     if (d.narr && !R.narr) R.narr = d.pid;
   } else if (d.k === 'leave') { R.people = R.people.filter(x => x.pid !== d.pid); if (R.narr === d.pid) R.narr = null; }
   else if (d.k === 'narr' && R.people.some(p => p.pid === d.pid)) {
