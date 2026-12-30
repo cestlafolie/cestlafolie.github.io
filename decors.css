@@ -433,3 +433,97 @@ button.qz-file::before{bottom:0;background:linear-gradient(#fff3b0,#ffe37a)}
 .mw-fin :is(b,em){position:relative;z-index:1;max-width:calc(100% - min(30vw,120px))}.mw-fin b{font-size:min(2.9rem,11.4vw)}
 .mw-mots{position:relative;padding-top:16px}.mw-mots::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;background:repeating-linear-gradient(-45deg,#ffd21f 0 13px,#000 13px 26px)}
 @media(max-height:600px){:root[data-tab="mw"] .mw-modes{margin-top:34px;gap:22px}:root[data-tab="mw"] .mw-card{padding:12px 14px 14px}:root[data-tab="mw"] .mw-hero{padding-bottom:18px}}
+
+/* ============================== ANIME : la planche ==============================
+   Un objet dessiné par série : modelé pour ce site, puis passé à l'encre et à la trame. Aucun logo, aucun personnage. */
+[style*="--ac:#ff7a00"]{--mo:url(img/anime-dessins/naruto.webp) 50% 50%/auto 122% no-repeat,repeating-conic-gradient(from 4deg at 50% 60%,rgba(255,255,255,.34) 0 6deg,transparent 6deg 16deg),#ff9a1f;--ob:url(img/anime-dessins/naruto.webp);--fd:repeating-conic-gradient(from 4deg at 50% 60%,rgba(255,255,255,.34) 0 6deg,transparent 6deg 16deg),#ff9a1f}
+.qz-sig[style*="--t:#ff7a00"]{background:url(img/anime-dessins/naruto.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#2ec27e"],.mw-word [style*="--ac:#2ec27e"]{--mo:url(img/anime-dessins/mha.webp) 50% 50%/auto 122% no-repeat,repeating-conic-gradient(from 4deg at 50% 60%,rgba(255,255,255,.34) 0 6deg,transparent 6deg 16deg),#2f7fe0;--ob:url(img/anime-dessins/mha.webp);--fd:repeating-conic-gradient(from 4deg at 50% 60%,rgba(255,255,255,.34) 0 6deg,transparent 6deg 16deg),#2f7fe0}
+.qz-sig[style*="--t:#2ec27e"]{background:url(img/anime-dessins/mha.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#ffb400"]{--mo:url(img/anime-dessins/dbz.webp) 50% 50%/auto 122% no-repeat,radial-gradient(circle at 12% 104%,#fff 0 26%,transparent 27%),radial-gradient(circle at 44% 116%,#fff 0 27%,transparent 28%),radial-gradient(circle at 84% 106%,#fff 0 26%,transparent 27%),#38a6ea;--ob:url(img/anime-dessins/dbz.webp);--fd:radial-gradient(circle at 12% 104%,#fff 0 26%,transparent 27%),radial-gradient(circle at 44% 116%,#fff 0 27%,transparent 28%),radial-gradient(circle at 84% 106%,#fff 0 26%,transparent 27%),#38a6ea}
+.qz-sig[style*="--t:#ffb400"]{background:url(img/anime-dessins/dbz.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#e5383b"]{--mo:url(img/anime-dessins/onepiece.webp) 50% 50%/auto 122% no-repeat,radial-gradient(circle at 10px 22px,transparent 0 9px,#1a070b 9.500px 11px,transparent 11.500px) 0 0/20px 16px,#1fa3dc;--ob:url(img/anime-dessins/onepiece.webp);--fd:radial-gradient(circle at 10px 22px,transparent 0 9px,#1a070b 9.500px 11px,transparent 11.500px) 0 0/20px 16px,#1fa3dc}
+.qz-sig[style*="--t:#e5383b"]{background:url(img/anime-dessins/onepiece.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#8d6e63"]{--mo:url(img/anime-dessins/aot.webp) 50% 50%/auto 122% no-repeat,linear-gradient(#1a070b 0 2px,transparent 2px) 0 0/100% 18px,linear-gradient(90deg,rgba(26,7,11,.75) 0 2px,transparent 2px) 0 0/38px 36px,linear-gradient(90deg,rgba(26,7,11,.75) 0 2px,transparent 2px) 19px 18px/38px 36px,#b98a5e;--ob:url(img/anime-dessins/aot.webp);--fd:linear-gradient(#1a070b 0 2px,transparent 2px) 0 0/100% 18px,linear-gradient(90deg,rgba(26,7,11,.75) 0 2px,transparent 2px) 0 0/38px 36px,linear-gradient(90deg,rgba(26,7,11,.75) 0 2px,transparent 2px) 19px 18px/38px 36px,#b98a5e}
+.qz-sig[style*="--t:#8d6e63"]{background:url(img/anime-dessins/aot.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#2a9d8f"]{--mo:url(img/anime-dessins/demon.webp) 50% 50%/auto 122% no-repeat,conic-gradient(#1a070b 25%,transparent 0 50%,#1a070b 0 75%,transparent 0) 0 0/36px 36px,#1f9c78;--ob:url(img/anime-dessins/demon.webp);--fd:conic-gradient(#1a070b 25%,transparent 0 50%,#1a070b 0 75%,transparent 0) 0 0/36px 36px,#1f9c78}
+.qz-sig[style*="--t:#2a9d8f"]{background:url(img/anime-dessins/demon.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#5b5fef"]{--mo:url(img/anime-dessins/jjk.webp) 50% 50%/auto 122% no-repeat,radial-gradient(circle,rgba(255,255,255,.42) 1.600px,transparent 2.200px) 0 0/9px 9px,#241a4d;--ob:url(img/anime-dessins/jjk.webp);--fd:radial-gradient(circle,rgba(255,255,255,.42) 1.600px,transparent 2.200px) 0 0/9px 9px,#241a4d}
+.qz-sig[style*="--t:#5b5fef"]{background:url(img/anime-dessins/jjk.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#3fae5a"]{--mo:url(img/anime-dessins/hxh.webp) 50% 50%/auto 122% no-repeat,radial-gradient(circle,rgba(255,255,255,.42) 1.600px,transparent 2.200px) 0 0/9px 9px,#58c46f;--ob:url(img/anime-dessins/hxh.webp);--fd:radial-gradient(circle,rgba(255,255,255,.42) 1.600px,transparent 2.200px) 0 0/9px 9px,#58c46f}
+.qz-sig[style*="--t:#3fae5a"]{background:url(img/anime-dessins/hxh.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#6b6b6b"]{--mo:url(img/anime-dessins/deathnote.webp) 50% 50%/auto 122% no-repeat,repeating-linear-gradient(transparent 0 12px,rgba(255,255,255,.34) 12px 14px),#3a3742;--ob:url(img/anime-dessins/deathnote.webp);--fd:repeating-linear-gradient(transparent 0 12px,rgba(255,255,255,.34) 12px 14px),#3a3742}
+.qz-sig[style*="--t:#6b6b6b"]{background:url(img/anime-dessins/deathnote.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#d9a400"]{--mo:url(img/anime-dessins/pokemon.webp) 50% 50%/auto 122% no-repeat,linear-gradient(transparent 0 54%,#1a070b 54% 62%,#fff 62%),#e3263a;--ob:url(img/anime-dessins/pokemon.webp);--fd:linear-gradient(transparent 0 54%,#1a070b 54% 62%,#fff 62%),#e3263a}
+.qz-sig[style*="--t:#d9a400"]{background:url(img/anime-dessins/pokemon.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#e86a33"]{--mo:url(img/anime-dessins/bleach.webp) 50% 50%/auto 122% no-repeat,repeating-linear-gradient(-28deg,rgba(255,255,255,.4) 0 3px,transparent 3px 11px,rgba(26,7,11,.24) 11px 13px,transparent 13px 26px),#ff7a2e;--ob:url(img/anime-dessins/bleach.webp);--fd:repeating-linear-gradient(-28deg,rgba(255,255,255,.4) 0 3px,transparent 3px 11px,rgba(26,7,11,.24) 11px 13px,transparent 13px 26px),#ff7a2e}
+.qz-sig[style*="--t:#e86a33"]{background:url(img/anime-dessins/bleach.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#e9b949"],.mw-word [style*="--ac:#e9b949"]{--mo:url(img/anime-dessins/opm.webp) 50% 50%/auto 122% no-repeat,repeating-conic-gradient(from 4deg at 50% 60%,rgba(255,255,255,.34) 0 6deg,transparent 6deg 16deg),#ffcb1f;--ob:url(img/anime-dessins/opm.webp);--fd:repeating-conic-gradient(from 4deg at 50% 60%,rgba(255,255,255,.34) 0 6deg,transparent 6deg 16deg),#ffcb1f}
+.qz-sig[style*="--t:#e9b949"]{background:url(img/anime-dessins/opm.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#d1495b"]{--mo:url(img/anime-dessins/chainsaw.webp) 50% 50%/auto 122% no-repeat,repeating-linear-gradient(-28deg,rgba(255,255,255,.4) 0 3px,transparent 3px 11px,rgba(26,7,11,.24) 11px 13px,transparent 13px 26px),#f0405a;--ob:url(img/anime-dessins/chainsaw.webp);--fd:repeating-linear-gradient(-28deg,rgba(255,255,255,.4) 0 3px,transparent 3px 11px,rgba(26,7,11,.24) 11px 13px,transparent 13px 26px),#f0405a}
+.qz-sig[style*="--t:#d1495b"]{background:url(img/anime-dessins/chainsaw.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#d46a9a"]{--mo:url(img/anime-dessins/spy.webp) 50% 50%/auto 122% no-repeat,radial-gradient(circle,rgba(255,255,255,.42) 1.600px,transparent 2.200px) 0 0/9px 9px,#5fb58a;--ob:url(img/anime-dessins/spy.webp);--fd:radial-gradient(circle,rgba(255,255,255,.42) 1.600px,transparent 2.200px) 0 0/9px 9px,#5fb58a}
+.qz-sig[style*="--t:#d46a9a"]{background:url(img/anime-dessins/spy.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#b5442c"]{--mo:url(img/anime-dessins/fma.webp) 50% 50%/auto 122% no-repeat,radial-gradient(circle at 50% 50%,transparent 0 30px,#ffe2a0 31px 33px,transparent 34px 42px,#ffe2a0 43px 46px,transparent 47px),repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,226,160,.32) 0 2deg,transparent 2deg 60deg),#a31f1f;--ob:url(img/anime-dessins/fma.webp);--fd:radial-gradient(circle at 50% 50%,transparent 0 30px,#ffe2a0 31px 33px,transparent 34px 42px,#ffe2a0 43px 46px,transparent 47px),repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,226,160,.32) 0 2deg,transparent 2deg 60deg),#a31f1f}
+.qz-sig[style*="--t:#b5442c"]{background:url(img/anime-dessins/fma.webp) 50%/contain no-repeat;font-size:0}
+[style*="--ac:#ef8a17"]{--mo:url(img/anime-dessins/haikyu.webp) 50% 50%/auto 122% no-repeat,repeating-linear-gradient(-28deg,rgba(255,255,255,.4) 0 3px,transparent 3px 11px,rgba(26,7,11,.24) 11px 13px,transparent 13px 26px),#ff7a1a;--ob:url(img/anime-dessins/haikyu.webp);--fd:repeating-linear-gradient(-28deg,rgba(255,255,255,.4) 0 3px,transparent 3px 11px,rgba(26,7,11,.24) 11px 13px,transparent 13px 26px),#ff7a1a}
+.qz-sig[style*="--t:#ef8a17"]{background:url(img/anime-dessins/haikyu.webp) 50%/contain no-repeat;font-size:0}
+:root[data-tab="anime"]{--fond:#c9202c;--bulle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 240' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' stroke='%231a070b' stroke-width='7' stroke-linejoin='miter' d='M377 120L345 130L374 145L338 151L364 171L316 167L329 187L299 186L301 206L266 195L269 227L235 203L223 231L200 206L178 229L166 201L134 222L130 198L96 209L101 186L61 193L84 167L33 172L63 151L27 145L60 130L10 120L55 110L18 94L60 89L34 69L76 70L65 50L101 54L97 32L130 41L132 15L166 39L179 18L200 36L223 7L235 37L266 18L267 45L304 31L296 56L334 50L321 71L363 70L341 89L381 94L350 109z'/%3E%3C/svg%3E");--relief:0 4px 0 var(--encre)}
+:root[data-tab="anime"] body::before{z-index:-3;background:url(img/anime-dessins/trame.webp) 50% 0/cover no-repeat,radial-gradient(90% 46% at 50% 12%,#f04652,#c9202c 80%)}
+:root[data-tab="anime"] .home-b{background:var(--encre);color:#fff;border-radius:4px;clip-path:polygon(12% 0,100% 0,88% 100%,0 100%)}
+:root[data-tab="anime"] :is(.top-title,.mw-title,.mw-h,.mw-kicker){text-shadow:2px 2px 0 var(--encre),-1px -1px 0 var(--encre),1px -1px 0 var(--encre),-1px 1px 0 var(--encre)}
+/* encre portée sous tout ce qui se touche */
+:root[data-tab="anime"] :is(.mw-go:not(:disabled),.an-next,.an-big,.mw-card,.an-opt:not(:disabled),.mw-pick button,.mw-add button,.mw-secret:not([open]) summary,.an-ens,.mw-share){box-shadow:var(--relief)}
+:root[data-tab="anime"] :is(.mw-go:not(:disabled),.an-next,.an-big,.mw-secret:not([open]) summary){padding:12px 16px 13px;border-radius:12px;background:linear-gradient(#ffe14d 0 48%,#ffcb0f 48%)}
+:root[data-tab="anime"] :is(.mw-go:not(:disabled),.an-next,.an-big,.an-opt:not(:disabled),.mw-card,.an-ens,.mw-pick button):active{transform:translateY(4px);box-shadow:0 0 0 var(--encre)}
+:root[data-tab="anime"] .an-big.an-clair{background:linear-gradient(#fff 0 52%,#f3e4e5 52%)}
+:root[data-tab="anime"] .act{background:linear-gradient(transparent,rgba(26,7,11,.9) 34px);box-shadow:none;padding-top:26px}
+:root[data-tab="anime"] :is(.mw-box,.mw-rules,.mw-codebox,.mw-note,.an-question){box-shadow:5px 5px 0 rgba(26,7,11,.55)}
+:root[data-tab="anime"] :is(.mw-chip,.mw-add input){border-radius:10px}
+:root[data-tab="anime"] .an-link,:root[data-tab="anime"] .mw-link,:root[data-tab="anime"] .mw-again button{background:var(--encre);color:#fff;border-radius:8px}
+
+/* grille : l'objet dépasse un peu de sa case */
+:root[data-tab="anime"] .an-tile{min-height:122px;transition:transform .12s}
+:root[data-tab="anime"] .an-ens{position:relative;min-height:84px;padding-right:112px;border-radius:4px;background:repeating-conic-gradient(from 6deg at 86% 46%,rgba(255,255,255,.55) 0 5deg,transparent 5deg 14deg),#ffd21f}
+:root[data-tab="anime"] .an-ens::after{content:"";position:absolute;right:-6px;bottom:-9px;width:118px;height:118px;background:url(img/anime-dessins/opm.webp) 50%/contain no-repeat;transform:rotate(-7deg);pointer-events:none}
+:root[data-tab="anime"] .an-tile-mix{min-height:84px}
+
+/* question : bandeau au décor de la série, l'objet crève la case */
+:root[data-tab="anime"] :is(.an-q,.an-score) .an-k{background:var(--fd,var(--mo))}
+:root[data-tab="anime"] :is(.an-q,.an-score) .an-k::before{content:"";position:absolute;z-index:1;right:3%;bottom:-8px;width:124px;height:124px;background:var(--ob,none) 50% 100%/contain no-repeat;transform:rotate(5deg);pointer-events:none}
+:root[data-tab="anime"] .an-q .an-k{height:88px;margin-top:22px}
+:root[data-tab="anime"] .an-q .an-k::after{z-index:2}
+:root[data-tab="anime"] :is(.an-q,.an-score) .an-k span{position:relative;z-index:2}
+:root[data-tab="anime"] .an-q:has(.good,.bad) .an-k::before{animation:an-choc .3s}
+@keyframes an-choc{30%{transform:rotate(-8deg) scale(1.16)}60%{transform:rotate(12deg) scale(.96)}}
+:root[data-tab="anime"] .an-opt{border-radius:12px}
+:root[data-tab="anime"] .an-opt i{border-radius:4px;background:var(--encre);color:#fff;transform:skewX(-8deg)}
+:root[data-tab="anime"] .an-score{box-shadow:6px 6px 0 rgba(26,7,11,.55)}
+:root[data-tab="anime"] .an-score .an-k{height:120px}:root[data-tab="anime"] .an-score .an-k::before{width:158px;height:158px;right:50%;margin-right:-79px;bottom:-20px}
+:root[data-tab="anime"] .an-score h3{position:relative;z-index:2;text-shadow:0 0 0 #fff}
+:root[data-tab="anime"] .an-score h3 b{-webkit-text-stroke:0}
+
+/* Undercover : les trois rôles posent en couverture */
+:root[data-tab="anime"] .an-hero::before{content:"";display:block;height:min(19dvh,168px);margin:0 0 9px;border:3px solid var(--encre);box-shadow:5px 5px 0 rgba(26,7,11,.55);background:url(img/anime-dessins/under.webp) 50% 0/auto 128% no-repeat,url(img/anime-dessins/civil.webp) 4% -4px/auto 122% no-repeat,url(img/anime-dessins/white.webp) 96% -8px/auto 122% no-repeat,repeating-conic-gradient(from 3deg at 50% 60%,#ffd21f 0 5deg,#ffb700 5deg 11deg)}
+:root[data-tab="anime"] .an-hero .mw-title{font-size:clamp(2.4rem,12.5vw,3.3rem)}:root[data-tab="anime"] #anUc .an-hero .mw-lead{margin-top:4px;color:#fff}
+:root[data-tab="anime"] .mw-card{border-radius:12px;padding:13px 18px 14px}
+:root[data-tab="anime"] .mw-modes{margin-top:14px;gap:16px}
+:root[data-tab="anime"] .mw-rolepics .mw-pic{border:3px solid var(--encre);background:#ffd21f}
+/* passer le téléphone : une bulle qui crie */
+:root[data-tab="anime"] #anUc .mw-pass:not(.mw-wait){margin-inline:-8px;padding:62px 46px 66px;border:0;border-radius:0;background:var(--bulle) 50%/100% 100% no-repeat}
+:root[data-tab="anime"] #anUc .mw-pass:not(.mw-wait) b{color:#c9202c}
+:root[data-tab="anime"] .mw-pick button.on{background:var(--encre)!important;color:#ffd21f}
+/* rôles : le personnage à l'encre, sans médaillon */
+:root[data-tab="anime"] .mw-word .an-white{align-items:flex-end;background:var(--lignes) 50%/100% 100%,var(--encre)}
+:root[data-tab="anime"] .mw-word .an-white img{height:104%;margin-bottom:-4%}
+:root[data-tab="anime"] .mw-reveal.mw-civil{background:repeating-conic-gradient(from 3deg at 50% 46%,rgba(255,255,255,.17) 0 5deg,transparent 5deg 13deg),#0f7a45}
+:root[data-tab="anime"] :is(.mw-reveal,.mw-end){box-shadow:6px 6px 0 rgba(26,7,11,.55)}
+:root[data-tab="anime"] .mw-reveal:not(.mw-small)>.mw-pic{width:min(74vw,38dvh);margin-bottom:-6px}
+:root[data-tab="anime"] .mw-reveal.mw-white:not(.mw-small)>.mw-pic{width:min(62vw,28dvh)}
+:root[data-tab="anime"] .mw-end>.mw-pic{width:150px;height:150px;margin-bottom:0}
+:root[data-tab="anime"] .mw-end-civils{background:repeating-conic-gradient(from 3deg at 50% 40%,rgba(255,255,255,.17) 0 5deg,transparent 5deg 13deg),#0f7a45}
+@media(max-height:700px){:root[data-tab="anime"] .an-q .an-k{height:76px;margin-top:18px}:root[data-tab="anime"] .an-q .an-k::before{width:108px;height:108px}}
+@media(max-height:600px){:root[data-tab="anime"] .an-q .an-k{height:56px;margin-top:12px}:root[data-tab="anime"] .an-q .an-k::before{width:80px;height:80px}:root[data-tab="anime"] .an-hero::before{height:110px;margin-bottom:8px}:root[data-tab="anime"] .an-score .an-k{height:84px}:root[data-tab="anime"] .an-score .an-k::before{width:112px;height:112px;margin-right:-56px}}
+/* ces mêmes objets servent d'enseignes au Grand Quiz quand il joue l'anime */
+.qz-th .qz-sig{width:60px;height:60px;margin:-3px 0}.qz-intro .qz-sig{width:min(52vw,30dvh,230px);height:min(52vw,30dvh,230px);margin:0 auto 6px;border-radius:0;font-size:0;animation:qz-tombe .62s cubic-bezier(.2,1.25,.4,1)}
+.qz-time .qz-sig{width:40px;height:40px;margin:-5px 0;border-radius:0}.qz-choisis .qz-sig{width:42px;height:42px;margin:-5px 0;border-radius:0}

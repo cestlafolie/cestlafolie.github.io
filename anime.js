@@ -49,7 +49,7 @@ const PHOTOS = {
   'Enma': 'enma.jpg',
 };
 // descriptif affiché sous le nom : obligatoire pour chacun, 2 à 6 mots, jamais le nom de l’autre personnage du duo
-precharge('anime', Object.values(PHOTOS).map(f => 'img/anime/' + f));
+precharge('anime', 'trame civil under white naruto mha dbz onepiece aot demon jjk hxh deathnote pokemon bleach opm chainsaw spy fma haikyu'.split(' ').map(k => `img/anime-dessins/${k}.webp`).concat(Object.values(PHOTOS).map(f => 'img/anime/' + f)));
 const INFOS = {
   'Naruto': 'Équipe 7, futur Hokage', 'Sakura': 'Équipe 7, ninja médecin', 'Sasuke': 'Équipe 7, dernier des Uchiha', 'Kakashi': 'Maître de l’équipe 7', 'Sai': 'Équipe 7, ninja dessinateur', 'Yamato': 'Équipe 7, ninja du bois',
   'Hinata': 'Équipe 8, clan Hyûga', 'Kiba': 'Équipe 8, maître d’Akamaru', 'Shino': 'Équipe 8, ninja aux insectes', 'Kurenai': 'Maître de l’équipe 8', 'Akamaru': 'Chien de Kiba', 'Shikamaru': 'Équipe 10, le stratège',
@@ -1261,7 +1261,7 @@ createUndercover({
   about: w => INFOS[w] || '',
   hero: `<div class="mw-hero an-hero"><h2 class="mw-title">Under<span>cover</span></h2><p class="mw-lead">Tout le monde a le même personnage. Sauf l’intrus, qui en a un proche.</p></div>`,
   picture: w => {
-    if (w === null) return '<div class="an-avatar an-white"><img src="img/role-white.svg" alt=""></div>';   // même format que les autres cartes : de loin, rien ne la distingue
+    if (w === null) return '<div class="an-avatar an-white"><img src="img/anime-dessins/white.webp" alt=""></div>';   // même format que les autres cartes : de loin, rien ne la distingue
     const a = animeOf(w);
     if (PHOTOS[w]) return `<div class="an-avatar an-photo" style="--ac:${COLORS[a] || '#5b5fef'}"><img src="img/anime/${PHOTOS[w]}" alt=""></div>`;
     return `<div class="an-avatar" style="--ac:${COLORS[a] || '#5b5fef'}"><i>${esc(initials(w))}</i><em>${esc(a || '')}</em></div>`;
