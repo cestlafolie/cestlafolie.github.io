@@ -65,6 +65,10 @@ function tweenText(el, to, fmt, ms = 450) {
     },
     lg() { const s = lire('lg_v1'); return s && (s.mode === 'local' ? s.g && s.g.phase !== 'end' && 'Partie en cours' : s.mode && s.online && !deadRoom(s.online.code, s.at) && salon(s.online.code)); },
   };
+  Object.assign(reprise, {
+    qui() { const s = lire('qui_v1'); return s && s.me && !deadRoom(s.me.code, s.at) && salon(s.me.code); },
+    mots() { const s = lire('mots_v1'); return s && s.g && s.g.ph !== 'fin' && Date.now() - s.at < 12 * 3600e3 && 'Partie en cours'; },
+  });
   const salon = code => 'Partie ' + code + ' en cours';
   function undercover(k) {
     const m = lire(k + '_mode'), c = lire(k + '_cur'), r = c && lire(k + '_room_' + c), l = lire(k + '_local');
@@ -143,7 +147,7 @@ function tweenText(el, to, fmt, ms = 450) {
 
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ouvrir(b));
   // la flèche remonte d'un cran dans les réglages, sinon elle revient aux jeux (la partie en cours reste ouverte)
-  $('homeB').onclick = () => { const up = document.querySelector('.module.active .lg-back.up, #mod-mw.active .mw-back, #mod-anime.active[data-sub="uc"] .mw-back'); up ? up.click() : fermer(); };
+  $('homeB').onclick = () => { const up = document.querySelector('.module.active .lg-back.up, .module.active .nj-up, #mod-mw.active .mw-back, #mod-anime.active[data-sub="uc"] .mw-back'); up ? up.click() : fermer(); };
   // l'adresse peut contenir une précision après « / » (ex. #mw/ABCD = rejoindre la partie ABCD)
   const tabOf = () => { try { return decodeURIComponent(location.hash.slice(1)).split('/')[0]; } catch { return ''; } };
   // geste Retour, lien : sans animation, le téléphone joue déjà la sienne

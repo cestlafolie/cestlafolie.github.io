@@ -56,6 +56,7 @@ function qr(text) {
   for (let x = N - 1; x > 0; x -= 2) { if (x === 6) x--; for (let i = 0; i < N; i++) { const y = up ? N - 1 - i : i; for (const c of [x, x - 1]) if (M[y][c] === null) M[y][c] = (S[k++] || 0) ^ ((y + c) % 2 ? 0 : 1); } up = !up; }
   return `<svg class="qz-qr" viewBox="-3 -3 ${N + 6} ${N + 6}" role="img" aria-label="QR code de la partie" shape-rendering="crispEdges"><path d="${M.flatMap((l, y) => l.map((v, x) => v ? `M${x} ${y}h1v1h-1z` : '')).join('')}"/></svg>`;
 }
+window.qr = qr;   // sert aussi à Qui de nous ?
 
 // ---------- ce que le téléphone retient ----------
 // me : mon identité dans la salle ; set : réglages ; seen : questions déjà jouées

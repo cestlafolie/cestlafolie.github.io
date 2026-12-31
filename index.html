@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://ntfy.hostux.net" crossorigin>
 <link rel="preload" href="polices/Fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="polices/Nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=20261231g">
-<link rel="stylesheet" href="decors.css?v=20261231g">
+<link rel="stylesheet" href="styles.css?v=20261231i">
+<link rel="stylesheet" href="decors.css?v=20261231i">
 </head>
 <body>
 <header class="top">
@@ -54,6 +54,18 @@
       <button class="m-b m-lg" data-go="lg">
         <span class="m-art" aria-hidden="true"><img src="img/menu/lg.svg" alt="" width="32" height="32"></span>
         <span class="m-txt"><span class="m-nom">Loup-Garou</span> <span class="m-desc">Le village contre les loups</span></span>
+      </button>
+      <button class="m-b m-qui" data-go="qui">
+        <span class="m-art" aria-hidden="true"><img src="img/menu/qui.svg" alt="" width="32" height="32"></span>
+        <span class="m-txt"><span class="m-nom">Qui de nous ?</span></span>
+      </button>
+      <button class="m-b m-mots" data-go="mots">
+        <span class="m-art" aria-hidden="true"><img src="img/menu/mots.svg" alt="" width="32" height="32"></span>
+        <span class="m-txt"><span class="m-nom">Mot sur le front</span></span>
+      </button>
+      <button class="m-b m-av" data-go="av">
+        <span class="m-art" aria-hidden="true"><img src="img/menu/av.svg" alt="" width="32" height="32"></span>
+        <span class="m-txt"><span class="m-nom">Action ou vérité</span></span>
       </button>
       <button class="m-b m-tirage" data-go="roue">
         <span class="m-art" aria-hidden="true"><img src="img/menu/tirage.svg" alt="" width="32" height="32"></span>
@@ -184,6 +196,11 @@
     <div class="an-pane an-pane-uc" id="anUc"></div>
   </section>
 
+  <!-- ===== Jeux de soirée ===== -->
+  <section class="module nj" id="mod-qui" data-title="Qui de nous ?"><div id="quiView"></div></section>
+  <section class="module nj" id="mod-mots" data-title="Mot sur le front"><div id="motsView"></div></section>
+  <section class="module nj" id="mod-av" data-title="Action ou vérité"><div id="avView"></div></section>
+
   <!-- ===== Module : Loup-Garou ===== -->
   <section class="module lg" id="mod-lg" data-title="Loup-Garou">
     <div id="lgView"></div>
@@ -195,14 +212,18 @@
 <div class="dep" id="vDep" role="dialog" aria-label="Résultat du vote" hidden></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261231g"></script>
-<script src="vote.js?v=20261231g"></script>
-<script src="roue.js?v=20261231g"></script>
-<script src="mw.js?v=20261231g"></script>
-<script src="anime.js?v=20261231g"></script>
-<script src="lg.js?v=20261231g"></script>
-<script src="quiz-data.js?v=20261231g"></script>
-<script src="quiz.js?v=20261231g"></script>
+<script src="app.js?v=20261231i"></script>
+<script src="vote.js?v=20261231i"></script>
+<script src="roue.js?v=20261231i"></script>
+<script src="mw.js?v=20261231i"></script>
+<script src="anime.js?v=20261231i"></script>
+<script src="lg.js?v=20261231i"></script>
+<script src="quiz-data.js?v=20261231i"></script>
+<script src="quiz.js?v=20261231i"></script>
+<script src="soiree-data.js?v=20261231i"></script>
+<script src="qui.js?v=20261231i"></script>
+<script src="mots.js?v=20261231i"></script>
+<script src="av.js?v=20261231i"></script>
 <script>/* garde le site dans le téléphone : il s'ouvre même sans réseau */if("serviceWorker" in navigator&&(location.protocol==="https:"||/[?&]sw/.test(location.search)))addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script>
 </body>
 </html>
