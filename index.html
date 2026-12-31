@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://ntfy.hostux.net" crossorigin>
 <link rel="preload" href="polices/Fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="polices/Nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=20261231f">
-<link rel="stylesheet" href="decors.css?v=20261231f">
+<link rel="stylesheet" href="styles.css?v=20261231g">
+<link rel="stylesheet" href="decors.css?v=20261231g">
 </head>
 <body>
 <header class="top">
@@ -152,6 +152,12 @@
           <p aria-live="polite"><b id="rTeamN">2</b> <span id="rTeamOf">équipes</span></p>
           <button id="rTeamPlus" aria-label="Plus d’équipes">+</button>
         </div>
+        <div class="r-stepper">
+          <button id="rParMinus" aria-label="Moins de personnes par équipe">−</button>
+          <p aria-live="polite"><b id="rParN">2</b> <span>par équipe</span></p>
+          <button id="rParPlus" aria-label="Plus de personnes par équipe">+</button>
+        </div>
+        <p class="r-res" id="rTeamRes"></p>
       </div>
       <button class="r-go" id="rSpin">Lancer</button>
     </div>
@@ -189,14 +195,14 @@
 <div class="dep" id="vDep" role="dialog" aria-label="Résultat du vote" hidden></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261231f"></script>
-<script src="vote.js?v=20261231f"></script>
-<script src="roue.js?v=20261231f"></script>
-<script src="mw.js?v=20261231f"></script>
-<script src="anime.js?v=20261231f"></script>
-<script src="lg.js?v=20261231f"></script>
-<script src="quiz-data.js?v=20261231f"></script>
-<script src="quiz.js?v=20261231f"></script>
+<script src="app.js?v=20261231g"></script>
+<script src="vote.js?v=20261231g"></script>
+<script src="roue.js?v=20261231g"></script>
+<script src="mw.js?v=20261231g"></script>
+<script src="anime.js?v=20261231g"></script>
+<script src="lg.js?v=20261231g"></script>
+<script src="quiz-data.js?v=20261231g"></script>
+<script src="quiz.js?v=20261231g"></script>
 <script>/* garde le site dans le téléphone : il s'ouvre même sans réseau */if("serviceWorker" in navigator&&(location.protocol==="https:"||/[?&]sw/.test(location.search)))addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script>
 </body>
 </html>

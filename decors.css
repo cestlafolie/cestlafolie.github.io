@@ -220,6 +220,7 @@
 .roue .r-foot{background:linear-gradient(rgba(242,242,247,0),#f2f2f7 20px);padding-top:16px}
 .roue .r-check{font-weight:500}.roue .r-check span{background:#d3d3da}.roue .r-check span::after{box-shadow:0 1px 3px rgba(0,0,0,.25)}.roue .r-check input:checked+span{background:#1f9d49}.roue .r-check input:checked+span::after{background:#fff}.roue .r-check input:focus-visible+span{outline-color:var(--acc)}
 .roue .r-stepper button{border-radius:14px;font-weight:600}.roue .r-stepper p{font-weight:600}
+.roue #rOptsTeams{flex-direction:column;gap:8px;align-items:stretch;padding-bottom:6px}.roue .r-stepper button{height:46px}.roue .r-res{text-align:center;font-size:.95rem;color:#5f5f66}.roue .r-res:empty{display:none}
 .roue .r-go{min-height:60px;padding:12px 16px;border-radius:18px;box-shadow:none;font:600 1.2rem var(--app)}.roue .r-go:active:not(:disabled){transform:none;box-shadow:none;opacity:.8}
 .roue .r-go:disabled{background:#dcdce2;color:#5f5f66}
 /* la lumière court : tout pâlit, une case à la fois prend sa couleur */

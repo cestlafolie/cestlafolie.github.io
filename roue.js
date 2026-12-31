@@ -24,13 +24,14 @@ const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- état local
-function blank() { return { players: [], mode: 'solo', teams: 2, remove: false, last: null }; }
+function blank() { return { players: [], mode: 'solo', teams: 2, par: 0, remove: false, last: null }; }
 function sanitize(o) {
   const s = blank();
   if (o && Array.isArray(o.players)) s.players = o.players.filter(p => p && typeof p.name === 'string' && p.name.trim()).slice(0, MAX)
     .map(p => ({ name: p.name.slice(0, 24), out: !!p.out }));
   if (o && (o.mode === 'solo' || o.mode === 'teams')) s.mode = o.mode;
   if (o && Number.isInteger(o.teams)) s.teams = Math.max(2, Math.min(8, o.teams));
+  if (o && Number.isInteger(o.par)) s.par = Math.max(0, Math.min(MAX, o.par));   // personnes par équipe ; 0 = c'est le nombre d'équipes qui commande
   if (o) s.remove = !!o.remove;
   if (o && o.last && o.last.type === 'solo' && typeof o.last.name === 'string') s.last = { type: 'solo', name: o.last.name, out: !!o.last.out };
   if (o && o.last && o.last.type === 'teams' && Array.isArray(o.last.teams)) s.last = { type: 'teams', teams: o.last.teams.filter(Array.isArray).map(t => t.filter(n => typeof n === 'string')) };
@@ -60,7 +61,7 @@ const OPS = {
   add: (s, o) => { if (typeof o.name === 'string' && s.players.length < MAX && !s.players.some(p => same(p.name, o.name))) s.players.push({ name: o.name, out: false }); },
   del: (s, o) => { s.players = s.players.filter(p => p.name !== o.name); },
   out: (s, o) => { const p = s.players.find(x => x.name === o.name); if (p) p.out = !!o.v; },
-  mode: (s, o) => { s.mode = o.v; }, remove: (s, o) => { s.remove = !!o.v; }, teams: (s, o) => { s.teams = o.v; },
+  mode: (s, o) => { s.mode = o.v; }, remove: (s, o) => { s.remove = !!o.v; }, teams: (s, o) => { s.teams = o.v; s.par = 0; }, par: (s, o) => { s.par = o.v; },
   back: s => { s.players.forEach(p => p.out = false); },
   clear: s => { s.players = []; s.last = null; },
   draw: (s, o) => {   // base : le tirage que voyait celui qui a lancé. Deux tirages de même base se sont croisés
@@ -277,13 +278,24 @@ function renderPlayers() {
   $('rEdit').hidden = !n; $('rEdit').textContent = edit ? 'Terminé' : 'Modifier';
 }
 
+// combien d'équipes ? Soit on l'a choisi, soit on a choisi le nombre de personnes : on prend alors le nombre d'équipes qui s'en
+// approche le plus, sans laisser quelqu'un tout seul. Les équipes ont toujours la même taille, à une personne près
+function nbEquipes(n, par) {
+  const borne = k => Math.max(2, Math.min(k, 8, Math.max(2, n)));
+  if (!par) return borne(st.teams);
+  const k = borne(Math.round(n / par)); return k > 2 && par > 1 && Math.floor(n / k) < 2 ? k - 1 : k;
+}
+const parMin = n => { let p = 1; while (p < n && Math.round(n / p) > 8) p++; return n > 3 ? Math.max(2, p) : 1; }, parMax = n => Math.max(1, Math.ceil(n / 2));
+const parEquipe = n => st.par ? Math.max(parMin(n), Math.min(st.par, parMax(n))) : Math.max(1, Math.round(n / nbEquipes(n)));
 function renderControls() {
   document.querySelectorAll('.r-mode-b').forEach(b => { const on = b.dataset.mode === st.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('mod-roue').dataset.mode = st.mode;
   $('rRemove').checked = st.remove;
-  const n = active().length, k = Math.max(2, Math.min(st.teams, Math.max(2, n), 8)), each = Math.floor(n / k);
+  const n = active().length, p = parEquipe(n), k = nbEquipes(n, st.par && p), each = Math.floor(n / k), plus = n % k;
   $('rTeamN').textContent = k;
-  $('rTeamOf').textContent = n < k ? 'équipes' : n === k ? 'équipes d’une personne' : 'équipes de ' + each + (n % k ? ' ou ' + (each + 1) : '');
+  $('rParN').textContent = p; $('rParMinus').disabled = p <= parMin(n); $('rParPlus').disabled = p >= parMax(n);
+  const de = (q, t) => q + (q > 1 ? ' équipes de ' : ' équipe de ') + t;   // ce que ça donnera vraiment
+  $('rTeamRes').textContent = n < k ? '' : plus ? de(plus, each + 1) + ' et ' + de(k - plus, each) : de(k, each);
   $('rTeamMinus').disabled = k <= 2; $('rTeamPlus').disabled = k >= Math.min(8, n);
   const stuck = n < 2 && st.players.length >= 2;   // assez de prénoms, mais trop de gens de côté
   $('rFoot').hidden = !st.players.length; $('mod-roue').classList.toggle('court', n < 2);
@@ -307,8 +319,10 @@ $('rAdd').onsubmit = e => {
 };
 document.querySelectorAll('.r-mode-b').forEach(b => b.onclick = () => { if (running || st.mode === b.dataset.mode) return; commit({ t: 'mode', v: b.dataset.mode }); });
 $('rRemove').onchange = e => { if (running) { e.target.checked = st.remove; return; } commit({ t: 'remove', v: e.target.checked }); };
-$('rTeamMinus').onclick = () => { if (running) return; const t = Math.max(2, Math.min(st.teams, active().length, 8) - 1); commit({ t: 'teams', v: t }); };
-$('rTeamPlus').onclick = () => { if (running) return; const t = Math.min(8, Math.max(2, active().length), Math.min(st.teams, 8) + 1); commit({ t: 'teams', v: t }); };
+$('rTeamMinus').onclick = () => { if (running) return; const n = active().length; commit({ t: 'teams', v: Math.max(2, nbEquipes(n, st.par && parEquipe(n)) - 1) }); };
+$('rTeamPlus').onclick = () => { if (running) return; const n = active().length; commit({ t: 'teams', v: Math.min(8, Math.max(2, n), nbEquipes(n, st.par && parEquipe(n)) + 1) }); };
+$('rParMinus').onclick = () => { if (running) return; const n = active().length; commit({ t: 'par', v: Math.max(parMin(n), parEquipe(n) - 1) }); };
+$('rParPlus').onclick = () => { if (running) return; const n = active().length; commit({ t: 'par', v: Math.min(parMax(n), parEquipe(n) + 1) }); };
 $('rBack').onclick = () => { if (running) return; commit({ t: 'back' }); };
 $('rClear').onclick = () => {
   if (running) return; const old = clone(st), n = old.players.length;
@@ -324,7 +338,7 @@ $('rSpin').onclick = () => {
     const w = rnd(n), name = list[w].name; seq = makeSeq(w, n);
     op = { t: 'draw', last: { type: 'solo', name, ...mark }, out: st.remove ? name : null };
   } else {
-    const k = Math.max(2, Math.min(st.teams, n, 8)), teams = Array.from({ length: k }, () => []);
+    const k = nbEquipes(n, st.par && parEquipe(n)), teams = Array.from({ length: k }, () => []);
     seq = shuffle([...Array(n).keys()]);
     shuffle(list).forEach((p, idx) => teams[idx % k].push(p.name));
     op = { t: 'draw', last: { type: 'teams', teams, ...mark } };
