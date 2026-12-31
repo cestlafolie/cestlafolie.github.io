@@ -1,11 +1,12 @@
 // ===== Module : Loup-Garou =====
 // En ligne : tout le monde rejoint la partie, on choisit qui est le narrateur ; son téléphone distribue les cartes,
-// les voit toutes et note les éliminations. Sur un seul téléphone :
+// et les voit toutes. Le téléphone d'un joueur ne montre QUE sa carte : les nuits, les votes et les morts se jouent en vrai,
+// et ce que le narrateur note dans son tableau reste sur son téléphone. Sur un seul téléphone :
 // 1. On ajoute les joueurs, on choisit le narrateur et les rôles.
 // 2. On se passe le téléphone : chacun découvre son rôle en secret.
 // 3. Le téléphone revient au narrateur : tous les joueurs sur un écran. Il touche un prénom pour voir la carte,
 //    note les éliminations, et l'appli dit qui gagne. « Commencer la nuit » lui souffle qui appeler et quoi dire :
-//    tout ce qu'il y note est facultatif, et rien n'arrive aux joueurs avant le matin.
+//    tout ce qu'il y note est facultatif.
 (() => {
 const V = $('lgView');
 stableHTML(V);
@@ -78,7 +79,6 @@ function mountAll(html) {
 }
 function render() {
   keepAwake('lg', S.mode !== 'player' && !!S.g && S.g.phase !== 'end');
-  V.dataset.ciel = ciel();
   if (!S.mode) return home();
   if (S.mode !== 'local' && !S.online) return entry();
   if (S.mode === 'player') return playerView();
@@ -87,12 +87,6 @@ function render() {
   (g.phase === 'board' && g.nuit && !g.nuit.pause ? nuit : { deal, handoff, board, end }[g.phase])();
   mountAll(g.phase === 'board' && sel != null ? sheet() : '');
   if (lastAt && g.phase !== lastAt) scrollTo(0, 0); lastAt = g.phase;
-  if (S.mode === 'host') pushStatus();
-}
-// heure du décor (voir decors.css) : nuit, aube, ou la fin. Il ne dépend jamais du rôle de quelqu'un
-function ciel() {
-  if (S.mode === 'player') { const st = P.card && P.st; return !st ? 'soir' : st.winner ? 'fin-' + st.winner : /^Nuit/.test(st.phase) ? 'nuit' : /en vie/.test(st.phase) ? 'aube' : 'soir'; }
-  const g = S.mode && S.g; return !g ? 'soir' : g.phase === 'end' ? 'fin-' + g.winner : g.phase !== 'board' ? 'soir' : g.nuit ? 'nuit' : g.n || g.out.length ? 'aube' : 'soir';
 }
 function home() {
   V.innerHTML = `<div class="lg-hero">${icon('loup', 'big')}<div><h2>Loup-Garou</h2><p>Le village se réveille… mais certains ne sont pas ce qu\u2019ils prétendent.</p></div></div>
@@ -139,7 +133,7 @@ function start() {
   if (S.mode === 'host') S.players = others().map(p => p.name);
   const c = cfg(), deck = [];
   if (!canStart(c)) {   // des joueurs sont partis depuis la dernière partie : on revient aux réglages
-    S.g = null; hush(); save(); if (S.mode === 'host') { R.lastSt = ''; R.chan?.publish({ k: 'lobby' }).catch(netFail); }
+    S.g = null; hush(); save(); if (S.mode === 'host') { R.chan?.publish({ k: 'lobby' }).catch(netFail); }
     toast(n() < 5 ? 'Il faut au moins 5 joueurs' : 'Les rôles ne correspondent plus au nombre de joueurs', 3500); return render();
   }
   Object.entries(c).forEach(([r, k]) => { for (let i = 0; i < k; i++) deck.push(r); });
@@ -320,7 +314,7 @@ function sheet() {   // la carte d'un joueur, en grand, et ce qu'on peut noter d
   return `<div class="lg-all open${montre ? ' lg-montre' : ''}" role="dialog" tabindex="-1" aria-modal="true" aria-label="Carte de ${nm}"><div class="lg-all-in"><div class="lg-all-h"><b>${nm}</b></div>
     <div class="lg-card lg-c-${isWolf(i) ? 'loups' : r.camp}${p.alive ? '' : ' out'}">${icon(p.role, 'big')}<b>${r.n}</b>${tags.length ? `<em>${tags.join(', ')}</em>` : ''}<p>${r.d}</p></div>
     ${montre ? '' : p.alive ? `<button class="lg-go lg-tue" data-a="kill" data-i="${i}">Éliminer ${nm}</button>` : `<p class="lg-muted lg-mid">${nm} est hors du jeu.</p><button class="lg-go lg-go-2" data-a="revive" data-i="${i}">Une erreur ? Remettre ${nm} en jeu</button>`}
-    ${!montre && p.alive && g.nuit && S.mode === 'host' ? '<p class="lg-muted lg-mid">Affiché aussitôt sur tous les téléphones, avant le matin.</p>' : ''}
+    
     ${montre ? '' : b.join('')}<div class="act"><button class="lg-go${montre ? '' : ' lg-go-2'}" data-a="close">${montre ? 'Cacher la carte' : 'Fermer'}</button></div></div></div>`;
 }
 function winner() {
@@ -370,7 +364,7 @@ V.addEventListener('click', e => {
   if (a === 'r+' || a === 'r-') { const c = Object.assign({}, cfg()); const r = b.dataset.r; c[r] = Math.max(0, Math.min(r === 'loup' ? 6 : 1, (c[r] || 0) + (a === 'r+' ? 1 : -1))); S.cfg = c; S.custom = true; save(); return render(); }
   if (a === 'auto') { S.custom = false; S.cfg = null; S.noMayor = false; save(); return render(); }
   if (a === 'start') return start();
-  if (a === 'quit' || a === 'quit-end') { if (a === 'quit' && !confirm('Arrêter la partie en cours ?')) return; S.g = null; hush(); save(); if (S.mode === 'host') { R.lastSt = ''; R.chan?.publish({ k: 'lobby' }).catch(netFail); } return render(); }
+  if (a === 'quit' || a === 'quit-end') { if (a === 'quit' && !confirm('Arrêter la partie en cours ?')) return; S.g = null; hush(); save(); if (S.mode === 'host') { R.chan?.publish({ k: 'lobby' }).catch(netFail); } return render(); }
   if (a === 'show') { g.shown = true; save(); return render(); }
   if (a === 'hide') { g.shown = false; g.di++; if (g.di >= g.p.length) g.phase = 'handoff'; save(); return render(); }
   // --- le tableau
@@ -422,13 +416,13 @@ async function seal(priv, pub, obj) { const k = await shared(priv, pub), iv = cr
 async function unseal(priv, pub, box) { const k = await shared(priv, pub); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, k, unb64(box.ct)))); }
 
 // S.online : mon identité dans la salle { code, pid, name, priv, pub }, gardée si la page est rechargée
-const R = { chan: null, net: null, ready: false, people: [], narr: null, lastSt: '' };
-const P = { card: null, neuf: false, st: null, names: null, pids: null, shown: false, gid: null, out: false };   // ce que voit un joueur
+const R = { chan: null, net: null, ready: false, people: [], narr: null };
+const P = { card: null, neuf: false, names: null, pids: null, shown: false, gid: null, out: false };   // ce que voit un joueur
 let flip = false;   // la carte vient d'être retournée : elle ne tourne pas à chaque message reçu
 let fresh = false;   // partie tout juste créée : son code doit être libre
 let cardQ = Promise.resolve();   // les cartes sont déchiffrées dans l'ordre d'arrivée
 const others = () => R.people.filter(p => p.pid !== S.online.pid);
-const clearCard = () => Object.assign(P, { card: null, neuf: false, st: null, names: null, pids: null, shown: false, gid: null, out: false });
+const clearCard = () => Object.assign(P, { card: null, neuf: false, names: null, pids: null, shown: false, gid: null, out: false });
 const netLine = () => `<p class="lg-net ${R.net || ''}"><i></i>${R.net === 'on' ? 'Connecté' : R.net === 'offline' ? 'Hors ligne' : 'Connexion…'}, partie ${esc(S.online.code)}</p>`;
 
 function entry() {   // créer ou rejoindre
@@ -447,7 +441,7 @@ async function joinRoom(code, name, create) {
 }
 function connectRoom() {
   if (R.chan) R.chan.close();
-  Object.assign(R, { net: null, ready: false, used: false, people: [], narr: null, lastSt: '' }); clearCard();
+  Object.assign(R, { net: null, ready: false, used: false, people: [], narr: null }); clearCard();
   if (onTabNow('lg')) history.replaceState(null, '', '#lg/' + S.online.code);
   const chan = R.chan = roomTopic(topic(S.online.code), {
     relay: relayOf(S.online.code),
@@ -495,10 +489,6 @@ function receive(d) {
   } else if (d.k === 'card' && d.gid === P.gid && d.box && d.box[me.pid]) {
     // sans vibration ni message : à côté, tout le monde comprendrait que cette carte a changé
     cardQ = cardQ.then(() => unseal(me.priv, d.hostPub, d.box[me.pid])).then(x => { if (P.gid !== d.gid) return; P.card = x; P.shown = false; P.neuf = true; render(); }).catch(() => {});
-  } else if (d.k === 'st' && d.gid === P.gid) {
-    const i = P.pids ? P.pids.indexOf(me.pid) : -1, av = P.st; P.st = d;
-    if (/^Nuit/.test(d.phase) && !(av && av.phase === d.phase)) P.shown = false;   // la nuit tombe : la carte se cache
-    if (R.ready && av && i >= 0 && av.alive[i] && !d.alive[i]) { buzz([60, 40, 120]); scrollTo(0, 0); }
   }
   else if (d.k === 'lobby') clearCard();
 }
@@ -523,7 +513,7 @@ async function hostStart(roles) {
     try { await R.chan.publish(msg); } catch (e) { return netFail(e); }
     if (S.mode !== 'host') return;
     S.g = newGame(pl.map(p => p.name), roles, 'board'); S.g.gid = gid; S.g.pids = pl.map(p => p.pid);
-    R.lastSt = ''; hush(); save(); render();
+    hush(); save(); render();
   } finally { starting = false; }
 }
 function resendCards(idx) {   // nouvelle carte chiffrée (Voleur, Enfant Sauvage devenu loup, couple)
@@ -535,19 +525,9 @@ function tellLove() {   // chaque téléphone du couple l'écrit sur sa carte
   const g = S.g, av = g.dit || [], now = g.lovers.length === 2 ? g.lovers.slice() : [];
   if (S.mode !== 'host' || av.join() === now.join()) return; g.dit = now; resendCards([...new Set([...av, ...now])]);
 }
-let stT = null;
-function pushStatus() {   // les joueurs voient qui est encore en vie et qui est Maire (jamais les rôles des vivants)
-  const g = S.g; if (!g || !R.chan || !g.gid) return;
-  const phaseTxt = g.phase === 'end' ? 'Fin de partie' : g.nuit ? 'Nuit ' + g.n : g.out.length || g.n ? alive().length + ' en vie' : 'La partie commence';
-  const m = mayorNow(), st = { k: 'st', gid: g.gid, phase: phaseTxt, mayor: m >= 0 && g.p[m].alive ? m : null, heir: needHeir() ? m : null, alive: g.p.map(p => p.alive), dead: g.p.map(p => p.alive ? null : p.role), winner: g.winner || null, last: g.nuit || g.phase === 'end' ? [] : g.n ? g.out.slice(g.tir) : g.out.slice(-1),
-    roles: g.phase === 'end' ? g.p.map(p => p.role) : null, fin: g.phase === 'end' ? { out: g.out, love: g.lovers, wild: g.wild } : null };
-  const sig = JSON.stringify(st); if (sig === R.lastSt) return; R.lastSt = sig;
-  clearTimeout(stT); const chan = R.chan; stT = setTimeout(() => chan.publish(st).catch(e => { if (R.lastSt === sig) R.lastSt = ''; netFail(e); }), 150);
-}
-
 // ----- joueur -----
 function playerView() {
-  const me = S.online, st = P.st, narr = R.people.find(p => p.pid === R.narr);
+  const me = S.online, narr = R.people.find(p => p.pid === R.narr);
   const foot = `<p class="lg-pied">${narr ? 'Narrateur : ' + esc(narr.name) + '. ' : ''}Partie ${esc(me.code)}.</p><div class="lg-pied"><button class="lg-link" data-a="take-narr">${narr ? 'Prendre la place du narrateur' : 'Devenir le narrateur'}</button><button class="lg-link" data-a="pl-leave">Quitter la partie</button></div>`;
   if (!R.ready) { V.innerHTML = netLine() + `<div class="lg-pass"><span>${esc(me.name)}</span><b>Connexion à la partie…</b></div><button class="lg-link" data-a="pl-leave">Quitter la partie</button>`; return; }
   if (!P.card) {
@@ -557,18 +537,8 @@ function playerView() {
       <div class="lg-pick lg-board">${gens.map(p => maison('div', [], '', p.name, p.pid === me.pid ? ['toi'] : [])).join('')}</div>${RULES()}` + foot;
     return;
   }
-  const c = P.card, r = ROLES[c.role], i = P.pids ? P.pids.indexOf(me.pid) : P.names ? P.names.indexOf(me.name) : -1, fini = st && st.winner, dead = st && !fini && i >= 0 && st.alive && !st.alive[i], noir = st && !fini && /^Nuit/.test(st.phase);
-  const L = st && P.names ? P.names.map((name, k) => ({ name, k })) : [], fin = fini && st.fin && st.roles ? L.map(p => ({ name: p.name, role: st.roles[p.k], wild: st.roles[p.k] === 'sauvage' && st.fin.wild, love: st.fin.love.includes(p.k), rang: st.fin.out.indexOf(p.k) + 1 })) : null;
-  const carte = `<button class="lg-cardbtn${flip ? '' : ' fixe'}${P.shown && !dead && !fini ? ' plein' : ''}" data-a="pl-show">${P.shown ? `<div class="lg-card lg-c-${r.camp}">${icon(c.wild ? 'loup' : c.role, 'big')}<b>${c.wild ? 'Loup-Garou' : r.n}</b>${c.love ? `<em>En couple avec ${esc(c.love)}</em>` : ''}<p>${c.wild ? 'Ton modèle est mort : l’Enfant Sauvage que tu étais chasse désormais avec les loups.' : r.d}</p></div><span>Toucher pour cacher</span>` : `<div class="lg-back-card">${icon('dos', 'big')}<b>Ta carte</b></div><span>${P.neuf ? '<b>Ta carte a changé.</b> ' : ''}Toucher pour voir, à l’abri des regards</span>`}</button>`;
-  // ce que la personne éliminée doit encore faire
-  const adieu = dead ? [c.role === 'chasseur' && !c.wild ? 'Avant de te taire, tire ta dernière balle : dis qui tu emportes.' : '', st.heir === i ? 'Tu étais Maire : dis qui prend ta place.' : ''].filter(Boolean).join(' ') : '';
-  V.innerHTML = (fini ? endHTML(st.winner, fin && i >= 0 && st.winner !== 'personne' ? (wins(st.winner, fin[i]) ? 'Tu gagnes la partie.' : 'Tu perds la partie.') : '') : netLine()) +
-    (dead ? `<div class="lg-death"><b>Paix à ton âme</b><span>${adieu || 'Tu ne joues plus : ne dis plus rien !'}</span></div>` : '') +
-    (st && !fini && !dead ? `<div class="lg-etat${noir ? ' lg-noir' : ''}"><b>${esc(st.phase)}</b>${noir ? '<span>Ferme les yeux.</span>' : ''}</div>` : '') +
-    (st && !fini && !noir ? (st.last || []).filter(k => k !== i).map(k => `<div class="lg-note">${icon(st.dead[k], 'sm')}<span>Le village a perdu <b>${esc(P.names[k])}</b> : ${ROLES[st.dead[k]].n}.</span></div>`).join('') : '') +
-    (st && !fini && !noir && P.names && P.names[st.mayor] ? `<div class="lg-note">${icon('maire', 'sm')}<span>${st.mayor === i ? '<b>Tu es Maire</b> : ta voix compte double.' : `<b>${esc(P.names[st.mayor])}</b> est Maire : voix double.`}</span></div>` : '') + carte + (dead ? `<h4 class="lg-do lg-mid">${esc(st.phase)}</h4>` : '') +
-    (fini ? '<p class="lg-muted lg-mid">Reste sur cette page : le narrateur peut relancer une partie.</p>' + (fin ? quiHTML(st.winner, fin) : '') :
-      L.length ? `<div class="lg-pick lg-board">${L.map(p => maison('div', [!st.alive[p.k] && 'out'], '', p.name, [p.k === i ? 'toi' : '', st.dead[p.k] ? ROLES[st.dead[p.k]].n : '', st.mayor === p.k ? 'Maire' : ''].filter(Boolean))).join('')}</div>` : '') + foot;
+  const c = P.card, r = ROLES[c.role];
+  V.innerHTML = netLine() + `<button class="lg-cardbtn${flip ? '' : ' fixe'}${P.shown ? ' plein' : ''}" data-a="pl-show">${P.shown ? `<div class="lg-card lg-c-${r.camp}">${icon(c.wild ? 'loup' : c.role, 'big')}<b>${c.wild ? 'Loup-Garou' : r.n}</b>${c.love ? `<em>En couple avec ${esc(c.love)}</em>` : ''}<p>${c.wild ? 'Ton modèle est mort : l’Enfant Sauvage que tu étais chasse désormais avec les loups.' : r.d}</p></div><span>Toucher pour cacher</span>` : `<div class="lg-back-card">${icon('dos', 'big')}<b>Ta carte</b></div><span>${P.neuf ? '<b>Ta carte a changé.</b> ' : ''}Toucher pour voir, à l’abri des regards</span>`}</button>` + foot;
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (P.shown) { P.shown = false; render(); } if (S.g && S.g.phase === 'deal' && S.g.shown) { S.g.shown = false; save(); render(); } if (sel != null || showRoles) { hush(); render(); } });   // téléphone verrouillé : la carte se cache
 

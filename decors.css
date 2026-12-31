@@ -67,19 +67,11 @@
 #lgView:has(>.lg-card)>.lg-card{margin-block:auto 0!important}#lgView:has(>.lg-card)>.lg-k{display:none}
 .lg .lg-cardbtn{margin-top:0}.lg .lg-cardbtn>span{padding:2px 24px 0;margin:6px -16px 0;text-align:left;font-weight:500;color:var(--soft)}
 #lgView:has(>.lg-cardbtn) .lg-pied{text-align:left;padding:0 8px}#lgView:has(>.lg-cardbtn) div.lg-pied{justify-content:flex-start}
-/* s'il y a quelque chose au-dessus de la carte, elle reste dans la page */
-.lg :is(.lg-etat,.lg-death,.lg-net:not(.on),.lg-end,.lg-attente)~.lg-cardbtn:not(.plein) :is(.lg-card,.lg-back-card){display:grid;grid-template-columns:104px 1fr;gap:0 16px;align-items:center;margin:14px 0 0!important;padding:14px;border-radius:18px;background:#15131c;box-shadow:none}
-.lg :is(.lg-etat,.lg-death,.lg-net:not(.on),.lg-end,.lg-attente)~.lg-cardbtn:not(.plein) .lg-ico{grid-row:1/9;position:static;width:104px!important;margin:0;transform:none;-webkit-mask:none;mask:none;border-radius:12px;filter:none}
-.lg :is(.lg-etat,.lg-death,.lg-net:not(.on),.lg-end,.lg-attente)~.lg-cardbtn:not(.plein) :is(.lg-card,.lg-back-card)>b{align-self:end;margin:0;font-size:2.1rem;line-height:1}
-.lg :is(.lg-etat,.lg-death,.lg-net:not(.on),.lg-end,.lg-attente)~.lg-cardbtn:not(.plein) .lg-card p{align-self:start;font-size:.96rem;line-height:1.35}
-.lg :is(.lg-etat,.lg-death,.lg-net:not(.on),.lg-end,.lg-attente)~.lg-cardbtn:not(.plein) .lg-back-card{min-height:112px}
-.lg :is(.lg-etat,.lg-death,.lg-net:not(.on),.lg-end,.lg-attente)~.lg-cardbtn:not(.plein)>span{margin:8px 0 0;padding:0 4px}
-.lg .lg-death~.lg-cardbtn .lg-ico{filter:grayscale(1) brightness(.7)}
-.lg-death~.lg-cardbtn :is(.lg-card,.lg-back-card)::after{display:none}
+/* sur le téléphone d'un joueur : sa carte, rien d'autre. Face cachée, la même lune pour tout le monde */
+#lgView:has(>.lg-cardbtn){display:flex;flex-direction:column;min-height:calc(100dvh - 104px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}#lgView>.lg-cardbtn:not(.plein){margin-block:auto}#lgView:has(>.lg-cardbtn) .lg-net{position:relative;z-index:2}
 /* en ligne, on touche « Ta carte » : elle couvre tout, on touche n'importe où pour la cacher */
 .lg .lg-cardbtn.plein{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end;max-width:480px;margin:0 auto;padding:0 16px calc(24px + env(safe-area-inset-bottom));background:#07070b;box-shadow:0 0 0 100vmax #07070b}
 .lg .lg-cardbtn.plein .lg-card .lg-ico{margin-top:0;--ph:60dvh}.lg .lg-cardbtn.plein>span{margin-top:18px;padding:16px 24px;margin-inline:0;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(232,200,115,.65);color:var(--or);text-align:center;font-weight:600}
-.lg .lg-cardbtn:not(.plein) .lg-back-card{grid-template-rows:1fr}.lg .lg-cardbtn:not(.plein) .lg-back-card .lg-ico{grid-row:1!important}.lg .lg-cardbtn:not(.plein) .lg-back-card>b{align-self:center!important}
 /* passer le téléphone */
 .lg .lg-pass{padding:0;text-align:left}.lg .lg-pass span{font-weight:500;font-size:1.15rem}.lg .lg-pass b{font:400 clamp(3.4rem,18vw,5rem)/.95 var(--ft);color:#fff}
 .lg-fen{gap:6px}.lg .lg-fen i{width:9px;height:9px;border-radius:50%;background:#37313f}.lg .lg-fen .on{background:var(--or)}
@@ -110,13 +102,6 @@
 .lg .lg-all .lg-card .lg-ico,.lg .lg-all:not(.lg-montre) .lg-card .lg-ico{--ph:40dvh;margin-top:-62px}.lg .lg-montre .lg-card .lg-ico{--ph:58dvh!important}
 .lg .lg-all:not(.lg-montre) .lg-card>b{font-size:3rem;margin-top:-44px}
 .lg .lg-card.out{opacity:1}.lg .lg-card.out .lg-ico{filter:grayscale(1) brightness(.6)}
-/* nuit : l'écran d'un joueur ne dit rien et n'éclaire rien */
-:root:has(#mod-lg.active .lg-noir){--fond:#000}
-.lg .lg-etat{text-align:left}.lg .lg-etat b{font:400 clamp(3.4rem,18vw,5rem)/.95 var(--ft)}
-.lg .lg-noir~.lg-cardbtn .lg-back-card{background:#0d0b12;min-height:112px;padding:14px}.lg .lg-noir~.lg-cardbtn .lg-back-card .lg-ico{width:104px;filter:brightness(.45)}
-/* mort */
-:root:has(#mod-lg.active .lg-death){--fond:#07070b}
-.lg .lg-death{text-align:left}.lg .lg-death b{font:400 min(17vw,4.8rem)/.95 var(--ft);color:#ff5b70;white-space:normal}.lg .lg-death span{color:#d5ccdf}
 /* fin */
 :root:has(#mod-lg.active .lg-e-village){--fond:#07070b;--tx:#fff;--soft:#d5ccdf;--voile:rgba(255,255,255,.1);--p:#e8c873;--p2:#e8c873;--pt:#17120a}
 :root:has(#mod-lg.active :is(.lg-e-loups,.lg-e-loupblanc)){--fond:#07070b;--soft:#d5ccdf}
