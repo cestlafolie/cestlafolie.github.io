@@ -112,6 +112,7 @@
 .lg .lg-end:not(:has(.lg-ico)) b{margin-top:6px}
 @media(max-height:600px){.lg .lg-hero:has(+.lg-mode){--ph:38dvh}.lg .lg-hero p{display:none}.lg .lg-mode span{display:none}.lg .lg-mode{padding:14px 18px}.lg :is(.lg-card,.lg-back-card) .lg-ico{--ph:46dvh}.lg .lg-end .lg-ico{--ph:36dvh}.lg .lg-all .lg-card .lg-ico,.lg .lg-all:not(.lg-montre) .lg-card .lg-ico{--ph:32dvh}}
 @media(max-width:350px){.lg .lg-board b{font-size:.95rem}.lg .lg-top b{font-size:2rem}}
+:root[data-tab="lg"]:has(#mod-lg.active .lg-end .lg-ico) .top-title{visibility:hidden}
 /* ============================== LE GRAND QUIZ : quatre blocs ==============================
    Blanc, une seule police, et les quatre réponses qui remplissent la moitié de l'écran */
 :root[data-tab="quiz"]{--fond:#fff;--motif:none;--tx:#111;--soft:#5d6068;--line:#e4e5ea;--voile:#eef0f4;--p:#1368ce;--p2:#1368ce;--pt:#fff;--fe:#fff;--fx:#111;--fs:#5d6068;--fl:#e4e5ea;--bord:transparent;--pale:#eef0f4;--acc:#1368ce;--acct:#fff;--acc2:#1368ce;--nuit:#111;--foc:#1368ce;--me:#1368ce;--met:#fff;--jaune:#bd7c00;--creux:none;--ft:"Outfit",var(--app);--fc:"Outfit",var(--app);--r1:#d81a39;--r2:#1368ce;--r3:#bd7c00;--r4:#237f0b}
