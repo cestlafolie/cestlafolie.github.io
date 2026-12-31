@@ -46,8 +46,8 @@ const store = {
 };
 const THING = CFG.wordLabel ? 'personnage' : 'mot';   // ce que chacun reçoit en secret
 const ROLE = { civil: 'Civil', under: 'Undercover', white: 'Mister White' };
-const DESSINS = CFG.band ? 'img/mw/' : 'img/anime-dessins/';   // les trois mêmes personnages : en volume pour Mystère White, à l'encre pour Anime
-const rolePic = (role, cls = '') => `<img class="mw-pic mw-p-${role} ${cls}" src="${DESSINS}${role}.webp" alt="">`;
+const DESSINS = CFG.band ? 'img/mw/' : 'img/anime-icones/', EXT = CFG.band ? '.webp' : '.svg';
+const rolePic = (role, cls = '') => `<img class="mw-pic mw-p-${role} ${cls}" src="${DESSINS}${role}${EXT}" alt="">`;
 if (CFG.band) precharge('mw', 'civil under white mur chapeau papier empreinte'.split(' ').map(k => DESSINS + k + '.webp'));
 const PLURAL = { civil: 'Civils', under: 'Undercover', white: 'Mister White' };
 

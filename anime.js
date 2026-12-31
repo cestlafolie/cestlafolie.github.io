@@ -49,7 +49,9 @@ const PHOTOS = {
   'Enma': 'enma.jpg',
 };
 // descriptif affiché sous le nom : obligatoire pour chacun, 2 à 6 mots, jamais le nom de l’autre personnage du duo
-precharge('anime', 'trame civil under white naruto mha dbz onepiece aot demon jjk hxh deathnote pokemon bleach opm chainsaw spy fma haikyu'.split(' ').map(k => `img/anime-dessins/${k}.webp`).concat(Object.values(PHOTOS).map(f => 'img/anime/' + f)));
+const DESSINS = { 'Naruto': 'naruto', 'My Hero Academia': 'mha', 'Dragon Ball Z': 'dbz', 'One Piece': 'onepiece', 'L’Attaque des Titans': 'aot', 'Demon Slayer': 'demon', 'Jujutsu Kaisen': 'jjk', 'Hunter x Hunter': 'hxh', 'Death Note': 'deathnote', 'Pokémon': 'pokemon', 'Bleach': 'bleach', 'One Punch Man': 'opm', 'Chainsaw Man': 'chainsaw', 'Spy x Family': 'spy', 'Fullmetal Alchemist': 'fma', 'Haikyu!!': 'haikyu' };
+const dessin = a => `img/anime-icones/${DESSINS[a] || 'melange'}.svg`;   // un petit dessin par anime, sans logo ni personnage
+precharge('anime', Object.keys(DESSINS).map(dessin).concat('melange civil under white'.split(' ').map(k => `img/anime-icones/${k}.svg`)).concat(Object.values(PHOTOS).map(f => 'img/anime/' + f)));
 const INFOS = {
   'Naruto': 'Équipe 7, futur Hokage', 'Sakura': 'Équipe 7, ninja médecin', 'Sasuke': 'Équipe 7, dernier des Uchiha', 'Kakashi': 'Maître de l’équipe 7', 'Sai': 'Équipe 7, ninja dessinateur', 'Yamato': 'Équipe 7, ninja du bois',
   'Hinata': 'Équipe 8, clan Hyûga', 'Kiba': 'Équipe 8, maître d’Akamaru', 'Shino': 'Équipe 8, ninja aux insectes', 'Kurenai': 'Maître de l’équipe 8', 'Akamaru': 'Chien de Kiba', 'Shikamaru': 'Équipe 10, le stratège',
@@ -1241,7 +1243,7 @@ const QUIZ = {
   ],
 };
 
-window.ANIME = { quiz: QUIZ, couleurs: COLORS };   // le Grand Quiz s'en sert pour jouer à plusieurs, chacun sur son téléphone
+window.ANIME = { quiz: QUIZ, couleurs: COLORS, dessin };   // le Grand Quiz s'en sert pour jouer à plusieurs, chacun sur son téléphone
 // ---------- sous-onglets ----------
 const root = $('mod-anime');
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -1261,7 +1263,7 @@ createUndercover({
   about: w => INFOS[w] || '',
   hero: `<div class="mw-hero an-hero"><h2 class="mw-title">Under<span>cover</span></h2><p class="mw-lead">Tout le monde a le même personnage. Sauf l’intrus, qui en a un proche.</p></div>`,
   picture: w => {
-    if (w === null) return '<div class="an-avatar an-white"><img src="img/anime-dessins/white.webp" alt=""></div>';   // même format que les autres cartes : de loin, rien ne la distingue
+    if (w === null) return '<div class="an-avatar an-white"><img src="img/anime-icones/white.svg" alt=""></div>';   // même format que les autres cartes : de loin, rien ne la distingue
     const a = animeOf(w);
     if (PHOTOS[w]) return `<div class="an-avatar an-photo" style="--ac:${COLORS[a] || '#5b5fef'}"><img src="img/anime/${PHOTOS[w]}" alt=""></div>`;
     return `<div class="an-avatar" style="--ac:${COLORS[a] || '#5b5fef'}"><i>${esc(initials(w))}</i><em>${esc(a || '')}</em></div>`;
@@ -1287,7 +1289,7 @@ function quizHome() {
   const b = best();
   const tile = (a, ac) => `
     <button class="an-tile${a === MIX ? ' an-tile-mix' : ''}" data-anime="${esc(a)}" style="--ac:${ac}"${b[a] != null ? ` aria-label="${esc(a)}, record ${b[a]} sur ${PER_GAME}"` : ''}>
-      <span class="an-tile-n">${esc(a)}</span>
+      <img class="an-ic" src="${dessin(a)}" alt="" width="32" height="32"><span class="an-tile-n">${esc(a)}</span>
       <span class="an-tile-s">${b[a] != null ? b[a] + '/' + PER_GAME : ''}</span>
     </button>`;
   QV.innerHTML = `<button class="an-ens" data-q="ensemble"><b>Jouer tous ensemble</b><span>Chacun sur son téléphone, avec un code</span></button><p class="an-seul">Ou sur un seul téléphone</p><div class="an-grid">${tile(MIX, MIX_COLOR)}${Object.keys(QUIZ).map(a => tile(a, COLORS[a])).join('')}</div>`;
@@ -1314,7 +1316,7 @@ function passe() {
   keepQuiz();
   const n = Q.duel.length + 1;
   poser(`<div class="an-q" style="--ac:${COLORS[Q.anime] || MIX_COLOR}">${haut('')}
-    <div class="an-score an-passe"><p class="an-k"><span>${esc(Q.anime)}</span></p><h3 tabindex="-1">Passe le téléphone</h3><b>${Math.max(...Q.duel)}<small>/${Q.qs.length}</small></b><p>C’est le score à battre, avec les mêmes questions.</p></div>
+    <div class="an-score an-passe"><p class="an-k"><img class="an-ic" src="${dessin(Q.anime)}" alt="" width="32" height="32"><span>${esc(Q.anime)}</span></p><h3 tabindex="-1">Passe le téléphone</h3><b>${Math.max(...Q.duel)}<small>/${Q.qs.length}</small></b><p>C’est le score à battre, avec les mêmes questions.</p></div>
     <button class="an-big" data-q="go">Joueur ${n}, à toi</button></div>`);
 }
 function question() {
@@ -1322,7 +1324,7 @@ function question() {
   keepQuiz();
   poser(`<div class="an-q" style="--ac:${ac}">
     ${haut(suite())}
-    <p class="an-k"><span>${esc(it.a)}</span></p>
+    <p class="an-k"><img class="an-ic" src="${dessin(it.a)}" alt="" width="32" height="32"><span>${esc(it.a)}</span></p>
     <h3 class="an-question" tabindex="-1">${esp(it.q)}</h3>
     <div class="an-opts">${it.opts.map((o, k) => `<button class="an-opt" data-q="pick" data-k="${k}"><i aria-hidden="true">${'ABCD'[k]}</i><span>${esc(o)}</span></button>`).join('')}</div>
     <p class="an-dit" role="status"></p>
@@ -1354,7 +1356,7 @@ function fin() {
   const s = Q.score, n = Q.qs.length, r = s / n, ac = COLORS[Q.anime] || MIX_COLOR, b = best(), av = b[Q.anime];
   const rates = Q.qs.filter((x, j) => Q.log[j] !== undefined && Q.log[j] !== x.good);
   const erreurs = rates.length ? `<details class="mw-rules an-rates"><summary>${rates.length > 1 ? 'Les ' + rates.length + ' erreurs' : 'L’erreur'}</summary>${rates.map(x => `<p>${esp(x.q)}<br><b>${esc(x.good)}</b></p>`).join('')}</details>` : '';
-  const tete = cls => `<div class="an-score ${cls}" style="--ac:${ac}"><p class="an-k"><span>${esc(Q.anime)}</span></p>`;
+  const tete = cls => `<div class="an-score ${cls}" style="--ac:${ac}"><p class="an-k"><img class="an-ic" src="${dessin(Q.anime)}" alt="" width="32" height="32"><span>${esc(Q.anime)}</span></p>`;
   if (Q.duel) {   // un défi ne compte pas dans le record : les réponses ont pu être vues
     const T = [...Q.duel, s], m = Math.max(...T), g = T.flatMap((x, j) => x === m ? [j + 1] : []);
     return poser(`${tete(g.length === 1 ? 'an-rec' : '')}<h3 tabindex="-1">${g.length > 1 ? 'Égalité' : 'Joueur ' + g[0] + ' gagne'}</h3>

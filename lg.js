@@ -16,9 +16,9 @@ const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- rôles ----------
-precharge('lg', 'amoureux ancetre bouc chasseur corbeau cupidon garde grandloup idiot loup loupblanc maire petite sauvage sorciere villageois voleur voyante'.split(' ').map(r => `img/lg/g-${r}.webp`).concat('dos cadre anneau maisons lune nuit aube'.split(' ').map(x => `img/lg/${x}.webp`)));
-// portraits gravés : le même or pour tous les rôles, de loin aucune carte ne se distingue
-const icon = (r, cls = '') => `<img class="lg-ico lg-i-${r} ${cls}" src="img/lg/${r === 'dos' ? '' : 'g-'}${r}.webp" alt="">`;
+precharge('lg', 'amoureux ancetre bouc chasseur corbeau cupidon garde grandloup idiot loup loupblanc maire petite sauvage sorciere villageois voleur voyante'.split(' ').map(r => `img/lg/p-${r}.webp`).concat('img/lg/p-dos.webp'));
+// portraits : le même violet pour tous les rôles, de loin aucune carte ne se distingue
+const icon = (r, cls = '') => `<img class="lg-ico lg-i-${r} ${cls}" src="img/lg/p-${r}.webp" alt="">`;
 const ROLES = {
   loup: { n: 'Loup-Garou', camp: 'loups', d: 'Chaque nuit, avec les autres loups, tu choisis une victime. Le jour, fais-toi passer pour un villageois.' },
   grandloup: { n: 'Grand Méchant Loup', camp: 'loups', d: 'Tu chasses avec les loups. Tant qu’aucun loup n’est mort, tu dévores en plus une seconde victime, seul, chaque nuit.' },
@@ -559,7 +559,7 @@ function playerView() {
   }
   const c = P.card, r = ROLES[c.role], i = P.pids ? P.pids.indexOf(me.pid) : P.names ? P.names.indexOf(me.name) : -1, fini = st && st.winner, dead = st && !fini && i >= 0 && st.alive && !st.alive[i], noir = st && !fini && /^Nuit/.test(st.phase);
   const L = st && P.names ? P.names.map((name, k) => ({ name, k })) : [], fin = fini && st.fin && st.roles ? L.map(p => ({ name: p.name, role: st.roles[p.k], wild: st.roles[p.k] === 'sauvage' && st.fin.wild, love: st.fin.love.includes(p.k), rang: st.fin.out.indexOf(p.k) + 1 })) : null;
-  const carte = `<button class="lg-cardbtn${flip ? '' : ' fixe'}" data-a="pl-show">${P.shown ? `<div class="lg-card lg-c-${r.camp}">${icon(c.wild ? 'loup' : c.role, 'big')}<b>${c.wild ? 'Loup-Garou' : r.n}</b>${c.love ? `<em>En couple avec ${esc(c.love)}</em>` : ''}<p>${c.wild ? 'Ton modèle est mort : l’Enfant Sauvage que tu étais chasse désormais avec les loups.' : r.d}</p></div><span>Toucher pour cacher</span>` : `<div class="lg-back-card">${icon('dos', 'big')}<b>Ta carte</b></div><span>${P.neuf ? '<b>Ta carte a changé.</b> ' : ''}Toucher pour voir, à l’abri des regards</span>`}</button>`;
+  const carte = `<button class="lg-cardbtn${flip ? '' : ' fixe'}${P.shown && !dead && !fini ? ' plein' : ''}" data-a="pl-show">${P.shown ? `<div class="lg-card lg-c-${r.camp}">${icon(c.wild ? 'loup' : c.role, 'big')}<b>${c.wild ? 'Loup-Garou' : r.n}</b>${c.love ? `<em>En couple avec ${esc(c.love)}</em>` : ''}<p>${c.wild ? 'Ton modèle est mort : l’Enfant Sauvage que tu étais chasse désormais avec les loups.' : r.d}</p></div><span>Toucher pour cacher</span>` : `<div class="lg-back-card">${icon('dos', 'big')}<b>Ta carte</b></div><span>${P.neuf ? '<b>Ta carte a changé.</b> ' : ''}Toucher pour voir, à l’abri des regards</span>`}</button>`;
   // ce que la personne éliminée doit encore faire
   const adieu = dead ? [c.role === 'chasseur' && !c.wild ? 'Avant de te taire, tire ta dernière balle : dis qui tu emportes.' : '', st.heir === i ? 'Tu étais Maire : dis qui prend ta place.' : ''].filter(Boolean).join(' ') : '';
   V.innerHTML = (fini ? endHTML(st.winner, fin && i >= 0 && st.winner !== 'personne' ? (wins(st.winner, fin[i]) ? 'Tu gagnes la partie.' : 'Tu perds la partie.') : '') : netLine()) +

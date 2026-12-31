@@ -12,4 +12,8 @@ via le paquet world-atlas (Mike Bostock, licence ISC).
 Portraits gravés du Loup-Garou (img/lg/g-*.webp, dos.webp) : gravure calculée à partir des illustrations
 déjà présentes sur le site.
 
+Icônes à plat (img/menu, img/anime-icones, img/quiz/*.svg) : Fluent Emoji, Microsoft, licence MIT.
+
+Portraits plein écran du Loup-Garou (img/lg/p-*.webp) : illustrations du site, passées dans une même teinte violette.
+
 Polices : voir polices/LICENCES.txt (SIL Open Font License).

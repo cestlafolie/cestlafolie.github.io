@@ -1,3 +1,4 @@
 Polices libres, sous licence SIL Open Font License 1.1 (https://openfontlicense.org), copiées depuis Google Fonts :
-Lilita One, Nunito, Archivo Black, Bangers, Almendra, Alfa Slab One, Texturina (chiffres seulement).
+Lilita One, Nunito, Archivo Black, Bangers, Almendra, Alfa Slab One, Texturina (chiffres seulement),
+Outfit, Fredoka, Instrument Serif, Germania One, Jost.
 Elles sont servies par le site lui-même : affichage plus rapide, et les jeux restent lisibles sans réseau.

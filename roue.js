@@ -89,12 +89,14 @@ function post(id) {
 let rateT = null, vuRes = ''; try { vuRes = localStorage.getItem('roue_vu') || ''; } catch {}
 const montrerRate = () => { if (!running && st.last && $('rFlood').hidden && key(st.last) !== vuRes && onTabNow('roue')) openFlood(st.last, null, left(st, st.last)); };
 const live = roomTopic(TOPIC, {
+  seul3: true,
   active: () => onTabNow('roue'),
   onStatus: s => { setSync(s); if (s === 'on') waiting.forEach((w, id) => { if (w.failed) post(id); }); },
-  onReady: () => { if (!cur && st.players.length) live.publish({ k: 'state', s: st }).catch(netFail); },   // le serveur a oublié : on renvoie la copie locale
+  onReady: () => { if (!cur && st.players.length) live.publish({ k: 'state', r: 1, s: st }).catch(netFail); },   // le serveur a oublié : on renvoie la copie locale (r : un rappel)
   onMessage: (d, m, ready) => {
     if (!d.s || !['op', 'state', 'draw'].includes(d.k)) return;
     if (d.id) { if (done.has(d.id)) return; done.add(d.id); }   // reçu deux fois
+    if (d.r && cur) return;   // un rappel arrivé après un vrai ajout n'efface rien : tous les téléphones voient le même ordre, donc la même liste
     const own = waiting.delete(d.id);
     cur = cur && d.op ? applyOp(cur, d.op) : sanitize(d.s);
     if (d.k === 'draw' && !own && ready && !running && Array.isArray(d.seq) && m.time > heure() / 1000 - 20)
@@ -114,7 +116,7 @@ let undo = null;   // ce qu'on vient d'enlever sur ce téléphone : { txt, op }
 // ---- grille : la seule liste de joueurs. Les absents du tirage sont à la fin, hors de cells()
 const pen = document.createElement('canvas').getContext('2d');
 function fit(name, width, max, min) {   // taille qui fait tenir le mot le plus long sur une ligne
-  pen.font = '400 100px "Lilita One"';
+  pen.font = '700 100px -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",Roboto,sans-serif';
   return Math.max(min, Math.min(max, width / Math.max(...name.replace(/-/g, '- ').split(/\s+/).map(x => pen.measureText(x).width)) * 100));
 }
 let known = null;   // prénoms déjà affichés : les nouveaux arrivent en bondissant

@@ -28,9 +28,9 @@ const GRACE = 2500;    // temps laissé aux dernières réponses pour arriver
 const RELAIS = 3000;   // le téléphone qui mène a ce retard : un autre prend sa place
 // un objet par thème (img/quiz), et sa couleur
 const ICO = { fete: '#c23b7a', histoire: '#a5642a', geo: '#1f7fb8', sciences: '#7a4fd0', nature: '#2f8f4a', cinema: '#c4452f', musique: '#d0407f', sport: '#d9741b', foot: '#2f8f4a', jeux: '#5a4fcf', dessins: '#c9489b', marques: '#b04a2f', cuisine: '#b8860b', arts: '#3f63d6', langue: '#138a8a', insolite: '#6a6f86' };
-precharge('quiz', Object.keys(ICO).concat('plateau pupitre coupe touches'.split(' ')).map(k => `img/quiz/${k}.webp`));
-const sigle = n => (n.match(/[A-ZÉ]/g) || []).join('').slice(0, 3) || n[0];
-const ico = k => /^a\d/.test(k) && QUIZ[k] ? `<i class="qz-ico qz-sig" style="--t:${window.ANIME.couleurs[QUIZ[k].n]}" aria-hidden="true">${sigle(QUIZ[k].n)}</i>` : ICO[k] ? `<i class="qz-ico qz-obj" style="--t:${ICO[k]}" aria-hidden="true"><img src="img/quiz/${k}.webp" alt="" width="240" height="240"></i>` : '';
+precharge('quiz', Object.keys(ICO).map(k => `img/quiz/${k}.svg`));
+const dessin = (src, coul) => `<i class="qz-ico qz-obj" style="--t:${coul}" aria-hidden="true"><img src="${src}" alt="" width="32" height="32"></i>`;
+const ico = k => /^a\d/.test(k) && QUIZ[k] ? dessin(window.ANIME.dessin(QUIZ[k].n), window.ANIME.couleurs[QUIZ[k].n]) : ICO[k] ? dessin(`img/quiz/${k}.svg`, ICO[k]) : '';
 const themeOf = x => x.dk && x.dk[x.n - 1] ? x.dk[x.n - 1].split('.')[0] : '';
 const THEMES = Object.keys(QUIZ);
 // les questions d'anime (anime.js) se jouent aussi à plusieurs : un thème par anime, à part de la culture générale
@@ -153,7 +153,7 @@ function tellOne(msg, turn) {   // une réponse : un serveur, aussitôt un autre
 }
 const netOn = () => N.st.some(s => s === 'on');
 function drop() { N.tok = null; N.chans.forEach(c => c.close()); Object.assign(N, { chans: [], st: [], rd: [], ready: false, sent: {} }); }
-const avance = () => { if (!avance.fait) { avance.fait = [...Object.keys(ICO), 'coupe'].map(k => Object.assign(new Image(), { src: `img/quiz/${k}.webp` })); } };   // les objets des thèmes sont là avant la première annonce
+const avance = () => { if (!avance.fait) { avance.fait = Object.keys(ICO).map(k => Object.assign(new Image(), { src: `img/quiz/${k}.svg` })); } };   // les objets des thèmes sont là avant la première annonce
 function connect(create) {
   avance();
   drop(); G = empty(); ids = new Set(); T0 = null; N.create = create;
@@ -361,12 +361,13 @@ function enjeu(r) {   // ce qui se joue pour moi, en une phrase
   if (me.rk === 1) { const o = T.filter(z => z.rk === 1 && z !== me).map(z => nameOf(z.p)); return o.length ? `À égalité en tête avec ${et(o.slice(0, 2))}.` : `Tu mènes, ${pt(me.tot - T[1].tot)} devant ${nameOf(T[1].p)}.`; }
   const up = T[me.rk - 2]; return `${pt(up.tot - me.tot)} derrière ${nameOf(up.p)}.`;
 }
+const bref = x => x.o.every(o => o.length < 11) ? ' bref' : '';   // réponses courtes : écrites en plus grand
 const intro = x => head(x) + `<div class="qz-card qz-intro">${x.dbl ? `<h2>Dernière question</h2><p>Les points comptent double. ${esc(enjeu(G.rv[x.n - 1]))}</p>` : `${ico(themeOf(x))}<h2>${esc(x.th)}</h2>`}</div><div class="qz-opts qz-vide" aria-hidden="true">${'<button disabled><i></i></button>'.repeat(4)}</div><div class="qz-pied"></div>`;
 const quest = x => `<h2 class="qz-q ${x.q.length < 42 ? 'court' : x.q.length > 70 ? 'long' : ''}"><span>${typo(x.q).replace(/\S+-\S+/g, '<span class="nb">$&</span>')}</span></h2>`;
 function question(x) {
   const a = ansOf(x.n)[S.me.pid];
   return head(x) + `<div class="qz-card"><p class="qz-time"><span class="qz-sec" role="timer"></span><small>${x.dbl ? 'Points doublés' : ico(themeOf(x)) + esc(x.th)}</small></p>${quest(x)}</div>
-    <div class="qz-opts">${mix(x).map(c => `<button data-a="ans" data-c="${c}" class="${a ? a.c === c ? 'on' : 'off' : ''}"${a ? ' disabled' : ''}><i></i><span>${esc(x.o[c])}</span></button>`).join('')}</div>
+    <div class="qz-opts${bref(x)}">${mix(x).map(c => `<button data-a="ans" data-c="${c}" class="${a ? a.c === c ? 'on' : 'off' : ''}"${a ? ' disabled' : ''}><i></i><span>${esc(x.o[c])}</span></button>`).join('')}</div>
     <div class="qz-pied"><p class="qz-wait"></p>${isLead() && a ? '<button data-a="cut">Passer</button>' : ''}</div>`;
 }
 // classement : r.s = { joueur: [total, gagné, série, bonnes réponses, a répondu] }
@@ -385,7 +386,7 @@ function answer(x) {
   const r = G.rv[x.n], me = r.s[S.me.pid], A = ansOf(x.n), mine = A[S.me.pid], ok = right(mine, x), nb = c => folks().filter(p => A[p] && A[p].c === c).length;
   const bonus = ok && me ? 100 * Math.min(me[2] - 1, 5) : 0;
   return head(x) + `<div class="qz-card qz-dit ${ok ? 'ok' : 'ko'}"><p class="qz-time"><span class="qz-res">${ok ? 'Bonne réponse' : mine ? 'Raté' : 'Pas de réponse'}</span>${ok && me && me[4] ? `<b>+${pts(me[1])}</b>` : ''}</p>${quest(x)}</div>
-    <div class="qz-opts fini">${mix(x).map(c => `<button disabled class="${c === 0 ? 'vrai' : 'off'}${mine && mine.c === c ? ' on' : ''}"><i></i><span>${esc(x.o[c])}</span>${nb(c) ? `<b>${nb(c)}</b>` : ''}</button>`).join('')}</div>
+    <div class="qz-opts fini${bref(x)}">${mix(x).map(c => `<button disabled class="${c === 0 ? 'vrai' : 'off'}${mine && mine.c === c ? ' on' : ''}"><i></i><span>${esc(x.o[c])}</span>${nb(c) ? `<b>${nb(c)}</b>` : ''}</button>`).join('')}</div>
     <div class="qz-pied"><p class="qz-stat">${bonus ? `${me[2]} de suite, ${bonus} points de bonus.` : r.fast ? `Réponse la plus rapide : ${esc(nameOf(r.fast[0]))}, ${secs(r.fast[1])}` : 'Personne n’a trouvé.'}</p></div>`;
 }
 function ranking(x) {

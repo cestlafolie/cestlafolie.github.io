@@ -296,7 +296,8 @@ function liveTopic(topic, { onMessage, onStatus, onReady, active, relay, spare }
 // d'une personne le bloque, personne n'est coupé des autres. Le premier serveur fait foi pour l'ordre (le même pour
 // tous) ; ce qui n'arrive que par le second attend une seconde le premier, puis passe quand même. Le troisième ne sert
 // qu'au trop-plein : à quinze sur le même Wi-Fi, les deux premiers finissent par freiner cette connexion.
-function roomTopic(topic, { onMessage, onStatus, onReady, active, relay }) {
+// seul3 : les deux premiers refusent même l'écoute (Wi-Fi saturé), le jeu accepte de vivre avec ce que donne le troisième
+function roomTopic(topic, { onMessage, onStatus, onReady, active, relay, seul3 }) {
   const vus = new Set(), etat = ['wait', 'wait', 'wait'], ko = [false, false, false], pret = [false, false];
   let attente = [], muet = false, ready = false, closed = false;
   let lot = [[], []], lotT = null, lotDebut = 0;   // rattrapage : à l'ouverture, on réunit les deux historiques avant de les lire
@@ -329,15 +330,16 @@ function roomTopic(topic, { onMessage, onStatus, onReady, active, relay }) {
     if (ready || closed || !(pret[0] && pret[1]) && force !== true && !pret.some((p, i) => p && ko[1 - i])) return;
     vider(true); ready = true; if (onReady) onReady();
   }
+  let pret3 = false; const secours = () => { if (seul3 && !ready && pret3 && ko[0] && ko[1] && etat[2] === 'on') commencer(true); };
   const ch = (relay ? [1, 2, 0] : [0, 1, 2]).map((srv, i) => liveTopic(topic, {
     relay: srv, spare: i > 0, active,
     onStatus: s => {
       const av = etat[i]; etat[i] = s;
       if (i === 2) return onStatus && onStatus(etat.includes('on') ? 'on' : s);
-      if (s === 'on') { ko[i] = false; rattraper(); } else { if (s === 'wait' && av !== 'offline' && (!active || active())) ko[i] = true; commencer(); }
+      if (s === 'on') { ko[i] = false; rattraper(); } else { if (s === 'wait' && av !== 'offline' && (!active || active())) ko[i] = true; commencer(); secours(); }
       if (onStatus) onStatus(etat.includes('on') ? 'on' : s);
     },
-    onReady: () => { if (i === 2) return; pret[i] = true; commencer(); if (!ready) setTimeout(() => commencer(true), 1500); },
+    onReady: () => { if (i === 2) { pret3 = true; return secours(); } pret[i] = true; commencer(); if (!ready) setTimeout(() => commencer(true), 1500); },
     onMessage: (d, m) => recu(i, d, m),
   }));
   // envoyé mais jamais revenu : le réseau a changé (Wi-Fi vers 4G) et la connexion n'est plus qu'une apparence, on la rouvre
